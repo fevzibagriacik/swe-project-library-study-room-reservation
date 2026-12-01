@@ -4,7 +4,7 @@
             "type": "java",
             "name": "Spring Boot-LmsBackApplication<lms-back>",
             "request": "launch",
-            "cwd": "${workspaceFolder}",
+            "cwd": "${workspaceFolder}/lms-back",
             "mainClass": "net.softwareengineering.lms_back.LmsBackApplication",
             "projectName": "lms-back",
             "args": "",
