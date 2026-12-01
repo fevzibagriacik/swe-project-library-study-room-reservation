@@ -1,1 +1,2 @@
-"/data/*.db" 
+"/lms-back/data/*.db" 
+lms-back/data/app.db
