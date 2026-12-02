@@ -323,7 +323,240 @@ OT-03, OT-05, OT-09 and assumptions A-02–A-04 go to the next client session.
 
 ## 3. Scenario Analysis
 
-*To be completed in KAN-19.*
+Technique: scenario analysis (elicitation technique 2) · Jira: KAN-19
+Prepared by: Taşkın · Based on: client profile (Section 1) and client interview (Section 2)
+Review with the simulated client: see Section 3.8
+
+The scenarios walk through real use step by step to find rules that the profile and the
+interview do not cover. Each scenario lists the initial state, the main flow, exceptions
+and variations (including concurrent activity), the final state and the open questions.
+Open questions are **not** answered by the team; they are asked to the simulated client
+and the answers are recorded in Section 3.8.
+
+Common facts used in the examples: the library is open 08:00–22:00; "today" is
+Monday 2026-12-14; times are the library's local time (A-01).
+
+### 3.1 Scenario S-01: Normal booking
+
+**Actor:** Member (Ayşe, synthetic)
+**Rules involved:** BR-02, BR-03, BR-04, BR-08, BR-10, REQ-C5, REQ-C6, REQ-C7, REQ-C8, REQ-C11, REQ-C13
+
+**Initial state:** Ayşe is logged in, is not blocked and has no booking for Tuesday
+2026-12-15. Individual room I-05 is free on Tuesday from 08:00 to 22:00. Tuesday is not a
+closed day.
+
+**Main flow:**
+1. Ayşe searches for free places on Tuesday, 10:00–12:00, ground floor, type "individual room".
+2. The system lists the free individual rooms for that interval, including I-05.
+3. Ayşe selects I-05, 10:00–12:00, and confirms.
+4. The system checks: full hours, 1–3 hours, inside opening hours, inside the 14-day window,
+   daily total ≤ 3 hours, member not blocked, not a closed day, place not closed for
+   maintenance, no overlapping booking for I-05.
+5. The system creates the booking with state Confirmed.
+
+**Final state:** One Confirmed booking (Ayşe, I-05, Tuesday 10:00–12:00). I-05 is shown as
+booked for 10:00–12:00. Ayşe's booking list shows the booking. Ayşe has 2 of 3 daily hours
+used on Tuesday.
+
+**Exceptions and variations:**
+
+| # | Variation | Expected result | Basis |
+|---|-----------|-----------------|-------|
+| E1 | Ayşe requests 10:30–12:00 | Rejected: not on full hours; no booking created | BR-02, REQ-C5 |
+| E2 | Ayşe requests 10:00–14:00 (4 hours) | Rejected: longer than 3 hours | BR-03, REQ-C5 |
+| E3 | Ayşe requests 21:00–23:00 | Rejected: ends after closing | REQ-C5 |
+| E4 | Ayşe requests a place on Monday 2026-12-28 (today + 14 days) | Rejected: outside today + 13 days | REQ-C7 |
+| E5 | Ayşe already has 10:00–12:00 on Tuesday and requests a seat 14:00–16:00 on Tuesday | Rejected: 4 hours > 3-hour daily limit | REQ-C6 |
+| E6 | Ayşe is blocked | Rejected: blocked members cannot book | REQ-C11 |
+| E7 | Tuesday is entered as a closed day | No place is listed as free; a booking request is rejected | REQ-C13 |
+| E8 | Today at 10:20 Ayşe books a free seat for 10:00–11:00 | Accepted; counts as a full hour | BR-08, REQ-C8 |
+| E9 | Ayşe already has seat 12 on Tuesday 10:00–11:00 and requests room I-05 for 10:00–11:00 | **Not covered by any rule** (see SQ-01) | – |
+
+**Open questions:** SQ-01, SQ-02, SQ-03 (Section 3.8).
+
+### 3.2 Scenario S-02: Conflicting and simultaneous requests
+
+**Actors:** Member A, Member B (synthetic)
+**Rules involved:** BR-10, REQ-C6, risk R-01
+
+**Initial state:** Member A has a Confirmed booking for group room G-05 on Tuesday
+10:00–12:00. Member B has no booking on Tuesday.
+
+**Main flow:**
+1. Member B selects G-05 on Tuesday 11:00–13:00 and confirms.
+2. The system finds that 11:00–13:00 overlaps A's 10:00–12:00.
+3. The system rejects the request and shows the reason.
+
+**Final state:** A's booking is unchanged. No booking is created for B. B's daily hours are unchanged.
+
+**Exceptions and variations:**
+
+| # | Variation | Expected result | Basis |
+|---|-----------|-----------------|-------|
+| E1 | B requests 12:00–13:00 (back-to-back) | Accepted | BR-10 |
+| E2 | B requests 09:00–10:00 (ends when A's starts) | Accepted | BR-10 |
+| E3 | B requests exactly 10:00–12:00 | Rejected | BR-10 |
+| E4 | B requests 10:00–11:00 (inside A's interval) | Rejected | BR-10 |
+| E5 | B requests 09:00–12:00 (A's interval is inside B's) | Rejected | BR-10 |
+| E6 | A's booking was cancelled; B requests 11:00–13:00 | Accepted: a cancelled booking does not block the place | BR-07 |
+| E7 | **Concurrent:** A and B both request free room I-07, Tuesday 14:00–15:00, at the same moment | Exactly one booking is created; the other request is rejected as overlapping | BR-10, R-01 |
+| E8 | **Concurrent, same member:** A has 2 hours on Tuesday and sends two 1-hour requests for different places at the same moment (two browser tabs) | At most one may succeed; the daily total must not exceed 3 hours | REQ-C6 |
+
+**Open questions:** SQ-04, SQ-05 (Section 3.8).
+
+### 3.3 Scenario S-03: Cancellation
+
+**Actors:** Member (Ayşe), another member (Can), staff member (synthetic)
+**Rules involved:** BR-07, BR-11, BR-14, REQ-C6, REQ-C10
+
+**Initial state:** Ayşe has a Confirmed booking for I-05 on Tuesday 10:00–13:00 (3 hours).
+It is Monday, 15:00.
+
+**Main flow:**
+1. Ayşe opens her booking list and selects the I-05 booking.
+2. Ayşe cancels it.
+3. The system checks that Ayşe is the booker and that the booking is Confirmed.
+4. The system sets the booking state to Cancelled.
+
+**Final state:** The booking is Cancelled. I-05 is free on Tuesday 10:00–13:00 and another
+member can book it. Ayşe still has 3 of 3 daily hours used on Tuesday (REQ-C6: cancelled
+hours count).
+
+**Exceptions and variations:**
+
+| # | Variation | Expected result | Basis |
+|---|-----------|-----------------|-------|
+| E1 | Can tries to cancel Ayşe's booking | Rejected; booking unchanged | BR-11 |
+| E2 | A staff member cancels Ayşe's booking (no-show) | Accepted; booking Cancelled | BR-14, REQ-C10 |
+| E3 | Ayşe cancels on Tuesday at 11:20, during the booking | The remaining hours become free immediately; **which hours are "remaining" is not defined** (see SQ-06) | BR-07 |
+| E4 | Ayşe tries to cancel a booking that is already Cancelled | **Not defined** (see SQ-08) | – |
+| E5 | Ayşe tries to cancel a booking that ended yesterday | **Not defined** (see SQ-08) | – |
+
+**Open questions:** SQ-06, SQ-07, SQ-08 (Section 3.8).
+
+### 3.4 Scenario S-04: Group room booking
+
+**Actor:** Member (Deniz, synthetic)
+**Rules involved:** BR-09, BR-10, REQ-C12, OT-03, OT-05
+
+**Initial state:** Group room G-01 (capacity 8) is free on Wednesday 14:00–16:00. Deniz has
+no booking on Wednesday.
+
+**Main flow:**
+1. Deniz searches for group rooms on Wednesday 14:00–16:00 and selects G-01.
+2. Deniz enters the name and email of the group members.
+3. The system checks the number of people against the capacity and the normal booking rules.
+4. The system creates the booking with state Confirmed.
+
+**Final state:** One Confirmed booking for G-01 with Deniz as booker and the group member
+list stored. Deniz has 2 of 3 daily hours used on Wednesday.
+
+**Exceptions and variations:**
+
+| # | Variation | Expected result | Basis |
+|---|-----------|-----------------|-------|
+| E1 | Deniz enters fewer people than the capacity | Rejected | REQ-C12 |
+| E2 | Deniz enters more people than the capacity | Rejected | BR-09 |
+| E3 | The same email appears twice in the list | **Not defined** (see SQ-10) | – |
+| E4 | A group member already used 3 hours on Wednesday | Depends on OT-03 (still open) | OT-03 |
+
+**Open questions:** SQ-09, SQ-10, SQ-15 (OT-03), SQ-16 (OT-05) (Section 3.8).
+
+### 3.5 Scenario S-05: Place closed for maintenance
+
+**Actors:** Staff member; members with affected bookings (synthetic)
+**Rules involved:** BR-12, BR-13, REQ-C9, assumptions A-02, A-03
+
+**Initial state:** On Thursday 2026-12-17, group room G-05 (capacity 4) has two Confirmed
+bookings: X 10:00–12:00 and Y 12:00–13:00. All other 4-person rooms (G-03, G-04,
+G-07 … G-14) are booked 10:00–13:00, except G-06, which is free 10:00–12:00 but booked
+12:00–13:00. G-01 (capacity 8) is booked all day. G-02 (capacity 6) is free all day.
+
+**Main flow:**
+1. A staff member closes G-05 on Thursday 10:00–14:00 for maintenance.
+2. The system finds the bookings inside the closed period (X and Y).
+3. For X the only free 4-person room for 10:00–12:00 is G-06; the system moves X there.
+4. For Y no 4-person room is free at 12:00–13:00. The free larger room with the lowest
+   number is G-02 (A-03); the system moves Y there.
+5. Both members see the new place in their booking list.
+
+**Final state:** G-05 cannot be booked on Thursday 10:00–14:00. X is in G-06 and Y is in
+G-02 for the same hours. The daily hours of the members of X and Y do not change.
+
+**Exceptions and variations:**
+
+| # | Variation | Expected result | Basis |
+|---|-----------|-----------------|-------|
+| E1 | No free place of the same type (or larger group room) exists | The booking is cancelled; the member sees it | REQ-C9, OT-02 |
+| E2 | A booking for 09:00–11:00 is only partly inside the closed period | **Not defined** (see SQ-11) | – |
+| E3 | Y moves to G-02 (6 people) but has a list of 4 people, while REQ-C12 requires people = capacity | **Conflict between REQ-C9 and REQ-C12** (see SQ-12) | – |
+| E4 | **Concurrent:** a member books G-06 10:00–11:00 while the system relocates X to G-06 | Only one of them may get G-06; no double booking | BR-10, R-01 |
+| E5 | The staff member closes a place for a period that has already started | **Not defined** (see SQ-13) | – |
+| E6 | G-01 (8 people) were also free: by A-03 (lowest number) Y would move to G-01 instead of the smaller G-02 | **A-03 may waste large rooms** (see SQ-14) | A-02, A-03 |
+
+**Open questions:** SQ-11, SQ-12, SQ-13, SQ-14 (Section 3.8).
+
+### 3.6 Findings
+
+- SF-01: The overlap rule (BR-10) is defined per place, but no rule covers one member
+  holding two places at the same time (S-01 E9).
+- SF-02: Concurrency affects two rules, not one: the place overlap (S-02 E7) and the
+  member's daily limit (S-02 E8). Both need a test with two competing requests.
+- SF-03: Cancelling during a booking (BR-07) does not define which hours become free,
+  and the Confirmed → Cancelled state model has no partly cancelled booking (S-03 E3).
+- SF-04: Relocation (REQ-C9) conflicts with the group-size rule (REQ-C12) when a group
+  moves to a larger room (S-05 E3).
+- SF-05: Bookings that are only partly inside a maintenance period, and closures that
+  start in the past, are not covered (S-05 E2, E5).
+- SF-06: Assumption A-03 (lowest place number) can move a small group into the largest
+  room while a smaller suitable room is free (S-05 E6).
+
+### 3.7 New or Changed Requirement Candidates
+
+These candidates are **not approved**. They are confirmed or rejected with the client in
+Section 3.8.
+
+| ID | Requirement candidate | Source | Status |
+|----|-----------------------|--------|--------|
+| REQ-C16 (new) | A member shall not hold two bookings whose intervals overlap, even for different places. | S-01 E9, SF-01 | Waits for SQ-01 |
+| REQ-C17 (new) | When two requests for the same place and overlapping intervals arrive at the same time, the system shall create at most one booking. | S-02 E7, R-01, SF-02 | Proposed by the team; SQ-05 |
+| REQ-C18 (new) | When several requests by the same member arrive at the same time, the daily limit (REQ-C6) shall still hold. | S-02 E8, SF-02 | Proposed by the team |
+| REQ-C19 (new) | A rejected booking request shall show the reason (for example overlap, daily limit, outside opening hours). | S-01, S-02 | Waits for SQ-04 |
+| REQ-C20 (new) | Only a Confirmed booking that has not ended shall be cancellable. | S-03 E4, E5 | Waits for SQ-08 |
+| REQ-C3 (changed) | Cancellation during a booking frees only the hours defined by the client's answer. | S-03 E3, SF-03 | Waits for SQ-06 |
+| REQ-C6 (changed) | Defines on which day booked hours count, whether staff-cancelled hours count, and whether group members' hours count. | S-01 E5, S-03 E2, S-04 E4 | Waits for SQ-02, SQ-07, SQ-15 |
+| REQ-C9 (changed) | Relocation rules for partly affected bookings, for group size in a larger room, for closures that have already started and for choosing among several free places. | S-05, SF-04, SF-05, SF-06 | Waits for SQ-11 … SQ-14 |
+| REQ-C12 (changed) | Defines whether the booker is counted in the group size, whether duplicate group members are allowed and whether group members must be registered members. | S-04 | Waits for SQ-09, SQ-10, SQ-16 |
+
+### 3.8 Review with the Simulated Client
+
+Date: *to be filled in* · Simulated client: Library Manager (role-played by Serhat)
+Participants: *to be filled in*
+
+> Answers in this table are simulated client statements and are recorded during the session.
+
+| ID | Scenario | Question | Answer (simulated) |
+|----|----------|----------|--------------------|
+| SQ-01 | S-01 E9 | May a member book two different places for the same hours (for example a seat and an individual room)? | |
+| SQ-02 | S-01 E5 | Do the daily hours count on the day the place is used, or on the day the booking is made? | |
+| SQ-03 | S-01 | What happens to the future bookings of a member who is blocked? (OT-09) | |
+| SQ-04 | S-02 | When a request is rejected, what should the member see? Should the system suggest another free place or time? | |
+| SQ-05 | S-02 E7 | When two members request the same place at the same moment, is "first request processed wins" acceptable? | |
+| SQ-06 | S-03 E3 | If a member cancels at 11:20 during a 10:00–13:00 booking, which hours become free: 11:00–13:00 or 12:00–13:00? | |
+| SQ-07 | S-03 E2 | Do hours cancelled by staff still count toward the member's daily limit? Should the member see who cancelled? | |
+| SQ-08 | S-03 E4, E5 | Can a booking be cancelled after it has ended or after it was already cancelled? | |
+| SQ-09 | S-04 | Is the booker counted in the group size (for G-01: booker + 7 others, or booker + 8 others)? | |
+| SQ-10 | S-04 E3 | May the same person (same email) appear twice in a group list? | |
+| SQ-11 | S-05 E2 | If a booking is only partly inside a maintenance period, is the whole booking moved or only the affected hours? | |
+| SQ-12 | S-05 E3 | When a group moves to a larger room, is the rule "people = capacity" waived for that booking? | |
+| SQ-13 | S-05 E5 | Can staff close a place for a period that has already started? What happens to the booking that is in use? | |
+| SQ-14 | S-05 E6 | When several places are free for a relocation, which one is chosen: the lowest number (A-03), the smallest suitable capacity, or a place on the same floor (A-02)? | |
+| SQ-15 | S-04 E4 | Do the hours of a group booking count toward the daily limit of every group member or only of the booker? (OT-03) | |
+| SQ-16 | S-04 | Must group members be registered library members? (OT-05, A-04) | |
+
+After the session, the decided answers are added to Section 1.15, the candidates in
+Section 3.7 get the status "accepted" or "rejected", and any changed fact is recorded in
+`docs/08-change-and-risk-log.md`.
 
 ## 4. Independent Requirement Review
 
