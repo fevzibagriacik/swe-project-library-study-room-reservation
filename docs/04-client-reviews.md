@@ -229,7 +229,97 @@ Presentation: summary numbers first, then tables or simple charts; selectable da
 
 ## 2. Client Interview
 
-*To be completed in KAN-18.*
+Date: 2026-12-02 · Format: face to face · Duration: 25 min
+Simulated client: Library Manager (role-played by Serhat)
+Interviewer: Ömer · Note taker: Ömer
+
+> All client statements in this section are simulated and do not come from a real organization.
+
+### 2.1 Questions and Answers
+
+| Q-ID | Topic | Question | Source | Answer (simulated) |
+|------|-------|----------|--------|--------------------|
+| Q-01 | Scope | Should all 324 places be bookable in the first version? | 1.5, BR-01 | Yes, all open seats, individual rooms and group rooms. |
+| Q-02 | Scope | Do open seats and rooms follow the same booking rules? | BR-02–BR-05 | Yes, the same rules apply to all place types. |
+| Q-03 | Duration and daily limit | Can one booking last 1 to 3 full hours, and may a member book at most 3 hours per day in total, across all place types? | BR-02, BR-03, BR-05 | Yes. The daily limit is 3 hours, not 2. |
+| Q-04 | Daily limit | Do cancelled or partly used hours still count toward the daily limit? | BR-05, BR-07 | Yes. Booked hours count in full, also after a cancellation or if the member leaves early. Otherwise members could book and cancel again and again. |
+| Q-05 | Booking window | Does "up to 14 days ahead" include today? | BR-04 | Yes: today and the next 13 days. |
+| Q-06 | Started hour | If a member books an hour that has already started, does it count as a full hour? | BR-08 | Yes. |
+| Q-07 | Planned maintenance | When staff close a place for planned maintenance, what happens to the bookings in that period? | BR-12 | Each booking is moved to a free place of the same type (for group rooms, the same or a larger capacity) for the same hours. If no place is free, the booking is cancelled. The member sees the change in their booking list. |
+| Q-08 | Emergency maintenance | Should emergency maintenance work the same way as planned maintenance? | BR-13, OT-02 | Yes, the same rule applies. |
+| Q-09 | No-shows | Should the system decide when a booking is a no-show? | BR-14 | No. Staff decide and cancel an unused booking by hand. |
+| Q-10 | Warn and block | When is a member warned or blocked, for how long, and who removes a block? | BR-15, OT-08 | Staff decide everything. Staff warn, block and unblock members by hand; a block does not end automatically. |
+| Q-11 | Group rooms | Which data of group members may we store? How many people must a group room booking have? Do the hours count toward every group member's daily limit? | BR-09, OT-03, OT-04 | The name and email of each group member are stored. The number of people must equal the room capacity. The daily limit question is still open (OT-03). |
+| Q-12 | Accessibility | How should the priority of seats 95–100 work in the system? | 1.5 | The seats are marked. Any member may book them; the system does not check the priority. |
+| Q-13 | Closed days | Who enters public holidays and other closed days? | 1.4 | Staff. |
+| Q-14 | Exception | Is the booking-rate exception (BR-06) part of the first version? | BR-06, OT-07 | No. |
+| Q-15 | Usage report | Which numbers should the usage report show? | BR-16, 1.12 | The number of bookings per day and per place type. No-shows are not shown. |
+| Q-16 | Priorities | If not everything is ready by 2027-01-01, which features can wait? | 1.11 | The usage report. |
+| Q-17 | Acceptance | How will you decide that the first version is acceptable? | G1–G5 | The main scenario (search, book, overlap rejected, cancel) works end to end in a demo. |
+
+### 2.2 Differences from Proposal Assumptions (proposal v1.1)
+
+The proposal recorded the team's initial assumptions before the client profile and this
+interview. It is not changed; the client's statements below replace those assumptions
+in the requirements.
+
+| Proposal assumption | Client statement (simulated) | Result |
+|---------------------|------------------------------|--------|
+| University library with 6 group study rooms (2–8 people) | District library with 324 places: 288 open seats, 20 individual rooms, 16 group rooms (profile 1.5) | The profile values are used |
+| Only rooms are booked | All places are bookable under the same rules (Q-01, Q-02) | REQ-C4 |
+| Reservations of 30–180 minutes (REQ-C2) | Full hours, 1–3 hours per booking (Q-03) | REQ-C5 replaces the duration part of REQ-C2 |
+| No daily limit in the MVP | At most 3 hours per member per day; cancelled hours count (Q-03, Q-04) | REQ-C6. Change challenge (1) "at most 2 bookings per day" is still valid |
+| Effect of maintenance decided by the client | Relocation to a free place of the same type, otherwise cancellation (Q-07, Q-08) | REQ-C9 |
+| Roles: student and administrator | Members and library staff; the client decides which staff members are administrators (profile 1.2) | Roles are defined in the SRS |
+
+### 2.3 Findings
+
+- F-01: All place types use one rule set, so the system needs one place model with a type, floor and capacity (Q-01, Q-02).
+- F-02: The daily limit counts booked hours, not used hours, to stop members from booking and cancelling repeatedly (Q-04).
+- F-03: No-shows, warnings, blocks and closed days are staff decisions; the system records them but uses no automatic thresholds (Q-09, Q-10, Q-13).
+- F-04: Maintenance needs relocation logic, which the proposal did not include (Q-07, Q-08).
+- F-05: A group room booking always lists exactly as many people as the room capacity (Q-11).
+- F-06: The usage report has the lowest priority (Q-15, Q-16).
+- F-07: The final acceptance is a demo of the main scenario; acceptance tests follow this scenario (Q-17).
+- F-08: Several answers change facts of profile version 1.2: BR-05 (3 hours per day instead of 2), BR-06 (removed), BR-09 (group size equals capacity), BR-12 and BR-13 (relocation or cancellation), the priorities in 1.11 and the usage report in 1.12. The profile (Section 1) and `docs/08-change-and-risk-log.md` are updated in a separate Jira item; until then, the answers in this section apply.
+
+### 2.4 Assumptions
+
+- A-01: All times use the library's local time; "today" is the library's calendar day.
+- A-02: A relocated booking may move to another floor.
+- A-03: If several places are free for a relocation, the system chooses the one with the lowest place number.
+- A-04: Group members do not need their own accounts; only the member who books logs in (see OT-05).
+
+### 2.5 Open Topics after the Interview
+
+| ID | Topic | State after the interview |
+|----|-------|---------------------------|
+| OT-02 | Emergency maintenance when no free place of the same type exists | Decided 2026-12-02: the booking is cancelled (Q-07, Q-08) |
+| OT-03 | Group bookings and the daily limit | Still open (Q-11) |
+| OT-04 | Minimum number of people for a group study room | Decided 2026-12-02: equal to the room capacity (Q-11) |
+| OT-05 | Must group members be registered library members | Still open; assumption A-04 |
+| OT-07 | Booking rate in BR-06 | Not needed: BR-06 is not in the first version (Q-14) |
+| OT-08 | Block duration and automatic end | Decided 2026-12-02: no automatic end; staff remove a block (Q-10) |
+| OT-09 | What happens to the future bookings of a blocked member | New; not decided |
+
+OT-03, OT-05, OT-09 and assumptions A-02–A-04 go to the next client session.
+
+### 2.6 Requirement Candidates
+
+| ID | Requirement candidate | Source | Priority (MoSCoW) |
+|----|-----------------------|--------|-------------------|
+| REQ-C4 | The system shall offer all 324 places (open seats, individual rooms, group rooms) for booking, each with a type, floor and capacity, under the same booking rules. | Q-01, Q-02 | Must |
+| REQ-C5 | A booking shall start and end on full hours within opening hours (08:00–22:00) and last 1, 2 or 3 hours. | Q-03, BR-02, BR-03 | Must |
+| REQ-C6 | The total booked hours of a member on one day shall not exceed 3 hours across all place types. Cancelled and partly used hours count toward this limit. | Q-03, Q-04, BR-05 | Must |
+| REQ-C7 | A member shall be able to book only for today and the next 13 days. | Q-05, BR-04 | Must |
+| REQ-C8 | A member shall be able to book an hour that has already started; it counts as a full hour. | Q-06, BR-08 | Must |
+| REQ-C9 | When staff close a place for maintenance, the system shall move each affected booking to a free place of the same type (for group rooms, the same or a larger capacity) for the same hours, or cancel it if no place is free. The member shall see the change in their booking list. | Q-07, Q-08, BR-12, BR-13 | Must |
+| REQ-C10 | Staff shall be able to cancel any booking, for example a no-show. | Q-09, BR-14 | Must |
+| REQ-C11 | Staff shall be able to warn, block and unblock a member. A blocked member cannot create bookings. | Q-10, BR-15 | Must |
+| REQ-C12 | A group room booking shall include the name and email of each group member, and the number of people shall equal the room capacity. | Q-11, BR-09 | Must |
+| REQ-C13 | Staff shall be able to enter closed days; no bookings are possible on closed days. | Q-13 | Must |
+| REQ-C14 | Accessibility seats (95–100) shall be marked in the place list. | Q-12 | Should |
+| REQ-C15 | The system shall show staff a usage report with the number of bookings per day and per place type. | Q-15, Q-16, BR-16 | Could |
 
 ## 3. Scenario Analysis
 
