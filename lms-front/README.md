@@ -5,9 +5,6 @@ React + Vite frontend for the Library Study Room Reservation System.
 ## Requirements
 - Node.js 20.19+ or 22.12+
 - Backend (`lms-back`) running on http://localhost:8080
-## Requirements
-- Node.js 20.19+ or 22.12+
-- Backend (`lms-back`) running on http://localhost:8080
 
 ## Commands
 ```
