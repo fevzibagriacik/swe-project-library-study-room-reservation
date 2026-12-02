@@ -1,7 +1,7 @@
 # Project Proposal: Library Study Room Reservation System
 
 Course: Software Engineering Semester Project · Topic 1 (Study Room and Laboratory Reservation)
-Version: 1.0 · Date: 2026-11-29 · Status: Submitted for instructor approval
+Version: 1.1 · Date: 2026-12-02
 
 ## 1. Team and Method
 
@@ -39,7 +39,9 @@ members ask the questions in client interviews.
 
 - **Context:** The library has 6 group study rooms with different capacities
   (2–8 people). It is open 08:00–22:00. Rooms are currently booked with a paper
-  sheet at the front desk or taken on a first-come basis.
+  sheet at the front desk or taken on a first-come basis. The number of rooms,
+  capacities and opening hours are initial assumptions; they will be confirmed in
+  the client brief and the client interview.
 - **Goals:** fair access to rooms, no double bookings, less work at the front desk,
   and basic usage information for planning.
 - **Decision authority:** approves scope, booking rules and acceptance of the final product.
@@ -59,12 +61,13 @@ a few users, and staff spend time managing the sheet.
 ## 4. System Boundary and Interfaces
 
 **Inside the system:** room catalogue, availability search, reservation creation,
-cancellation, a student's own reservation list, administrator view and room maintenance status.
+cancellation, a student's own reservation list, administrator view, room maintenance status
+and basic role-based login.
 
 **Interfaces:**
 - Web user interface (React single-page application) for students and staff.
 - REST API (Spring Boot) used by the web interface.
-- PostgreSQL database for rooms, users and reservations.
+- SQLite database for rooms, users and reservations.
 
 **Simulated or out of scope:** university single sign-on is replaced by seeded
 synthetic users and simple role-based login; no real student data is used.
@@ -75,9 +78,14 @@ synthetic users and simple role-based login; no real student data is used.
 2. **Create reservation:** book a room for a time interval, checked against all rules.
 3. **Cancel reservation:** the owner or an administrator cancels a reservation; the slot becomes free.
 4. **My reservations:** a student sees their upcoming and past reservations.
-5. **Administrator view:** see all reservations and mark a room as under maintenance.
+5. **Administrator view:** see all reservations and mark a room as under maintenance; the
+   effect on existing reservations is decided by the client.
+6. **Basic login:** seeded student and administrator accounts; the role decides what a
+   user may see and do.
 
-**Reservation states:** Requested → Confirmed → Cancelled or Completed.
+**Reservation states:** Confirmed → Cancelled or Completed. A reservation becomes
+Completed after its end time. An approval step (state Requested) is not part of the
+MVP; it is a planned change challenge (see Section 14).
 
 ## 6. Deferred Features
 
@@ -95,29 +103,33 @@ synthetic users and simple role-based login; no real student data is used.
 | Library security staff | Affected without using | Know which rooms are in use; all rooms empty at closing time | Late bookings delay closing checks | None; input on opening-hour rules | Via the Library Manager (simulated) |
 | University IT unit | Affected without using | Low maintenance, secure data, standard deployment | May restrict hosting and integrations | Approves deployment environment | Assumptions recorded; confirmed by role-player |
 
+All stakeholders are simulated and role-played by team members; their statements are
+labeled as simulated.
+
 ## 8. Feasibility
 
-- **Technology:** Java 21, Spring Boot, React and PostgreSQL are well documented; the
-  team has used Java and SQL in earlier courses.
+- **Technology:** Java 21, Spring Boot, React and SQLite are well documented.
 - **Team capability:** All members have used Java and SQL in earlier courses; Spring Boot,
   React, Docker and TDD are new to most members. Gaps are covered by early skeleton work,
   code reviews and short knowledge-sharing in the weekly meeting.
 - **Data:** synthetic seed data only (rooms, users, reservations).
-- **Infrastructure:** Docker Compose runs the API, web client and database on one machine.
-- **Time:** the MVP is limited to five capabilities; optional features are deferred.
+- **Infrastructure:** Docker Compose runs the API and the web client on one machine; the
+  SQLite database file is kept in a Docker volume.
+- **Time:** the MVP is limited to six capabilities; optional features are deferred.
 - **External systems:** none required; single sign-on is simulated.
 
 ## 9. Initial Risk Register
 
 | ID | Risk | Likelihood | Impact | Owner | Mitigation |
 |----|------|------------|--------|-------|------------|
-| R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Database constraint plus locking; multi-thread integration test |
-| R-02 | Team is new to Spring Boot, TDD or Docker; early work is slow | High | Medium | Taşkın | Skeleton in week 1; small first TDD cycles; knowledge-sharing in weekly meetings |
+| R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Overlap check and insert run in one transaction; SQLite allows one writer at a time, so competing writes are serialized; a multi-threaded integration test verifies that only one of two competing requests creates a reservation |
+| R-02 | Team is new to Spring Boot, TDD or Docker; early work is slow | High | Medium | Taşkın | Backend and frontend skeletons first; small first TDD cycles; knowledge-sharing in weekly meetings |
 | R-03 | Scope grows beyond the MVP | Medium | High | Ömer | Deferred feature list; scope changes only through backlog and change log |
-| R-04 | Requirements are ambiguous because the client is simulated | Medium | Medium | Serhat | Two elicitation techniques; Given–When–Then criteria; independent review |
+| R-04 | Requirements are ambiguous because the client is simulated | Medium | Medium | Ömer | Two elicitation techniques; Given–When–Then criteria; independent review |
 | R-05 | Members' schedules conflict; reviews and merges wait too long | High | Medium | Fevzi | WIP limits; check Review before pulling new work; blocked policy |
+| R-06 | Simulated client answers are inconsistent or change without a record, because the role-player is also a developer | Medium | Medium | Serhat | Fixed client brief kept in the repository; every client answer recorded in `docs/04-client-reviews.md`; changes to agreed rules only through the change log |
 
-The highest risks are reviewed at each checkpoint.
+The highest risks are reviewed in each weekly meeting.
 
 ## 10. Stack and Planned Toolchain
 
@@ -125,7 +137,7 @@ The highest risks are reviewed at each checkpoint.
 |------|------|
 | Backend | Java 21, Spring Boot, Maven Wrapper |
 | Testing | JUnit 5, Spring Boot Test, JaCoCo (≥ 80% line coverage on core logic) |
-| Database | PostgreSQL |
+| Database | SQLite (Hibernate community dialect) |
 | Frontend | React (Vite) |
 | Packaging and deployment | Docker Compose; health check via `/actuator/health` |
 | Version control | GitHub (protected `main`, pull requests, 1 required review, merge commits) |
@@ -133,8 +145,24 @@ The highest risks are reviewed at each checkpoint.
 | Work tracking | Jira Cloud (Kanban board with WIP limits) |
 
 **Integration:** Every branch, commit and pull request includes the Jira key
-(for example `KAN-12-overlap-rule`, `[KAN-12] Add failing test for overlap rule`).
+(for example `KAN-x-overlap-rule`, `[KAN-x] Add failing test for overlap rule`).
 The GitHub for Jira app shows this development work on each Jira issue.
+
+### Testing approach
+
+- **Unit tests (JUnit 5):** reservation rules are developed test-first: overlap, adjacent
+  intervals, opening hours, invalid duration, cancellation authority and cancelled reservations.
+- **Integration tests:** at least three, using Spring Boot Test and MockMvc against a SQLite
+  test database; they cover the REST API, persistence and two competing requests.
+- **Acceptance tests:** at least three scenarios of the main workflow, automated at API level
+  and linked to Given–When–Then acceptance criteria.
+- **UI tests:** not automated unless a user-facing workflow needs it; the web interface is
+  checked in prototype reviews.
+- **Coverage:** JaCoCo; at least 80% line coverage on the core business logic (reservation
+  rules and services). Controllers, configuration and generated code are excluded.
+- **Fault injection:** for the overlap rule, a small fault is introduced in an isolated copy
+  to show that a test detects it; the correct code is then restored.
+- **CI:** all tests run on every pull request; a pull request is merged only when CI passes.
 
 ## 11. Candidate Requirements
 
@@ -166,31 +194,22 @@ and creates no new reservation.
 ## 14. Feedback and Independent Review
 
 - **Elicitation:** a structured interview with the simulated client (based on the client
-  brief) and a scenario analysis session in week 1. Questions, findings, assumptions and
-  requirement candidates are recorded in `docs/04-client-reviews.md`.
+  brief) and a scenario analysis session. Questions, findings, assumptions and requirement
+  candidates are recorded in `docs/04-client-reviews.md`.
 - **Ongoing feedback:** a short client review in each weekly meeting and a prototype
   review of the web interface.
-- **Independent review:** at least one requirement review in week 2 by the instructor
-  or another project team; the reviewer and date are arranged in a separate Jira item,
-  and issues and decisions are recorded.
-- **Planned change challenge:** a daily quota of at most two active reservations per
-  student (to be confirmed with the instructor).
+- **Independent review:** at least one requirement review by the instructor or another
+  project team; the reviewer and date are arranged in a separate Jira item, and issues
+  and decisions are recorded.
+- **Planned change challenges:** (1) a quota of at most two reservations per student
+  per day; (2) an approval requirement for one room category, which adds the state
+  Requested before Confirmed. The client decides which change is introduced and
+  when; each change is recorded in the change log.
 
 ## 15. Schedule
 
-Work flows continuously on the Kanban board. The team plans to complete all work in
-five weeks, inside the six-week project limit, and keeps the remaining time as a buffer.
-Week 1 started on 2026-11-28 with the first team meeting. The exact dates of the
-progress report and the final delivery are set by the instructor.
-
-| Week | Focus | Checkpoint |
-|------|-------|------------|
-| 1 | Setup, proposal, elicitation, first prioritized requirements, CI, first TDD cycle | Project launch |
-| 2 | First usable workflow, initial SRS and UML, independent requirement review | First tested increment |
-| 3 | First requirement change, change challenge analysis, initial NFR checks, first test deployment | Progress report (end of week 3) |
-| 4 | Change challenge implemented, integration and acceptance tests, UI, health check, rollback | Change review |
-| 5 | Independent setup, client acceptance, release v1.0.0, evidence index, final report | Release preparation |
-| – | Demo rehearsal and buffer | Final delivery and defense (end of project week 6) |
+Work flows continuously on the Kanban board from 2026-11-28 (first team meeting) to the
+final deadline of 2027-01-01.
 
 ## 16. Use of AI Tools
 
