@@ -33,8 +33,8 @@ client's facts are elicitation results, not changes; they are listed in
    acceptance criteria and tests, the implementation change and the regression results
    are linked here. Tests replaced because the old behavior is no longer required are named.
 
-**Decision values:** Requested · Accepted · Rejected · Deferred
-**Implementation values:** Not started · In progress (KAN-x) · Done (PR) · Not needed
+- **Decision values:** Requested · Accepted · Rejected · Deferred
+- **Implementation values:** Not started · In progress (KAN-x) · Done (PR) · Not needed
 
 ### 1.3 Changes
 
@@ -44,7 +44,7 @@ client's facts are elicitation results, not changes; they are listed in
 | CR-02 | 2026-12-02 | Library Manager (simulated), Q-14 | Booking-rate exception (more than the daily limit when the booking rate is below 75 %) removed from the first version | Client decision in the interview; no further reason stated | BR-06; OT-07 no longer needed | Removes one rule from the MVP; no code or tests yet | Accepted by the client, 2026-12-02 (Q-14) | Profile not updated yet (F-08); not needed in code |
 | CR-03 | 2026-12-02 | Library Manager (simulated), Q-11 | Group room booking: the number of people must equal the room capacity (before: cannot exceed it) | Settles OT-04 (minimum group size) | BR-09 → REQ-C12 | Stricter validation for group bookings; conflicts with relocation into a larger room (SF-04, risk R-07) | Accepted by the client, 2026-12-02 (Q-11) | Profile not updated yet (F-08); code not started |
 | CR-04 | 2026-12-02 | Library Manager (simulated), Q-07, Q-08 | Planned and emergency maintenance follow the same rule: each affected booking moves to a free place of the same type (group rooms: same or larger capacity) for the same hours, otherwise it is cancelled | Settles OT-02 (no free place of the same type) | BR-12, BR-13 → REQ-C9 | Adds relocation logic that the proposal did not include (F-04); open questions SQ-11 … SQ-14 | Accepted by the client, 2026-12-02 (Q-07, Q-08) | Profile not updated yet (F-08); code not started |
-| CR-05 | 2026-12-02 | Library Manager (simulated), Q-15, Q-16 | Usage report reduced to the number of bookings per day and per place type, without no-shows; it is the feature that can wait | Client decision in the interview; no further reason stated | BR-16, profile 1.11 and 1.12 → REQ-C15 (Could) | Smaller report; lowest priority in the backlog | Accepted by the client, 2026-12-02 (Q-15, Q-16) | Profile not updated yet (F-08); code not started |
+| CR-05 | 2026-12-02 | Library Manager (simulated), Q-15, Q-16 | Usage report reduced to the number of bookings per day and per place type, without no-shows; it is the feature that can wait | Client decision in the interview; no further reason stated | BR-16, profile 1.11 and 1.12 → REQ-C15 (Could) | Smaller report; lowest priority (F-06) | Accepted by the client, 2026-12-02 (Q-15, Q-16) | Profile not updated yet (F-08); code not started |
 
 ### 1.4 Notes
 
@@ -59,6 +59,7 @@ client's facts are elicitation results, not changes; they are listed in
 ## 2. Risk Register
 
 Likelihood and impact use the scale of the proposal: Low, Medium, High.
+
 **Status values:** Open · Closed (reason and date) · Occurred (see the related item)
 
 | ID | Risk | Likelihood | Impact | Owner | Mitigation | Status | Identified | Related | Last reviewed |
