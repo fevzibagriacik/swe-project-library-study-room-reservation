@@ -45,10 +45,11 @@ client's facts are elicitation results, not changes; they are listed in
 | CR-03 | 2026-12-02 | Library Manager (simulated), Q-11 | Group room booking: the number of people must equal the room capacity (before: cannot exceed it) | Settles OT-04 (minimum group size) | BR-09 → REQ-C12 | Stricter validation for group bookings; conflicts with relocation into a larger room (SF-04, risk R-07) | Accepted by the client, 2026-12-02 (Q-11) | Profile not updated yet (F-08); code not started |
 | CR-04 | 2026-12-02 | Library Manager (simulated), Q-07, Q-08 | Planned and emergency maintenance follow the same rule: each affected booking moves to a free place of the same type (group rooms: same or larger capacity) for the same hours, otherwise it is cancelled | Settles OT-02 (no free place of the same type) | BR-12, BR-13 → REQ-C9 | Adds relocation logic that the proposal did not include (F-04); open questions SQ-11 … SQ-14 | Accepted by the client, 2026-12-02 (Q-07, Q-08) | Profile not updated yet (F-08); code not started |
 | CR-05 | 2026-12-02 | Library Manager (simulated), Q-15, Q-16 | Usage report reduced to the number of bookings per day and per place type, without no-shows; it is the feature that can wait | Client decision in the interview; no further reason stated | BR-16, profile 1.11 and 1.12 → REQ-C15 (Could) | Smaller report; lowest priority (F-06) | Accepted by the client, 2026-12-02 (Q-15, Q-16) | Profile not updated yet (F-08); code not started |
+| CR-06 | 2026-12-03 | Team (found in the KAN-15 review) | Priority of warn and block: profile 1.11 lists "Staff warn and block members (BR-15)" under Should have, but REQ-C11 (Section 2.6) is Must | No client answer makes it Must (Q-10 only covers who decides and how a block ends); the client decides the MVP scope (profile 1.2) | BR-15, profile 1.11 → REQ-C11 | If Must: warn, block and unblock are in the MVP and a booking request must reject a blocked member (S-01 E6); if Should: they can wait. No code or tests yet | Requested | Waits for the client's decision (separate item); code not started |
 
 ### 1.4 Notes
 
-- CR-01 … CR-05 happened before any booking rule was implemented. The course guide also
+- CR-01 … CR-06 happened before any booking rule was implemented. The course guide also
   asks for a change that affects an existing implemented rule; that change is still to come.
 - The proposal (Section 14) plans two change challenges: (1) at most two reservations per
   member per day, (2) an approval step (state Requested) for one room category. The client
@@ -64,7 +65,7 @@ Likelihood and impact use the scale of the proposal: Low, Medium, High.
 
 | ID | Risk | Likelihood | Impact | Owner | Mitigation | Status | Identified | Related | Last reviewed |
 |----|------|------------|--------|-------|------------|--------|------------|---------|---------------|
-| R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Overlap check and insert run in one transaction; SQLite allows one writer at a time, so competing writes are serialized; a multi-threaded integration test verifies that only one of two competing requests creates a reservation | Open | Proposal v1.1 | REQ-C1, REQ-C17, S-02 E7, SQ-05 | – |
+| R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Overlap check and insert run in one transaction; SQLite allows one writer at a time, so competing writes are serialized; a multi-threaded integration test verifies that only one of two competing requests creates a reservation | Open | Proposal v1.1 | REQ-C1, REQ-C17, REQ-C18, S-02 E7, S-02 E8, S-05 E4, SQ-05 | – |
 | R-02 | Team is new to Spring Boot, TDD or Docker; early work is slow | High | Medium | Taşkın | Backend and frontend skeletons first; small first TDD cycles; knowledge-sharing in weekly meetings | Open | Proposal v1.1 | – | – |
 | R-03 | Scope grows beyond the MVP | Medium | High | Ömer | Deferred feature list; scope changes only through backlog and change log | Open | Proposal v1.1 | CR-04 | – |
 | R-04 | Requirements are ambiguous because the client is simulated | Medium | Medium | Ömer | Two elicitation techniques; Given–When–Then criteria; independent review | Open | Proposal v1.1 | SQ-01 … SQ-16, R-07 | – |
@@ -93,4 +94,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 
 | Date | Change | Jira |
 |------|--------|------|
-| 2026-12-03 | Initial log: baseline, CR-01 … CR-05, risks R-01 … R-07, checkpoint review table | KAN-15 |
+| 2026-12-03 | Initial log: baseline, CR-01 … CR-06, risks R-01 … R-07, checkpoint review table | KAN-15 |
