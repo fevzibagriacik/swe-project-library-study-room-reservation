@@ -427,7 +427,7 @@ hours count).
 | # | Variation | Expected result | Basis |
 |---|-----------|-----------------|-------|
 | E1 | Can tries to cancel Ayşe's booking | Rejected; booking unchanged | BR-11 |
-| E2 | A staff member cancels Ayşe's booking (no-show) | Accepted; booking Cancelled | BR-14, REQ-C10 |
+| E2 | Tuesday 10:30: Ayşe has not come and the library is almost full; a staff member cancels the booking as a no-show | Accepted; booking Cancelled; which hours become free follows SQ-06 | BR-14, REQ-C10 |
 | E3 | Ayşe cancels on Tuesday at 11:20, during the booking | The remaining hours become free immediately; **which hours are "remaining" is not defined** (see SQ-06) | BR-07 |
 | E4 | Ayşe tries to cancel a booking that is already Cancelled | **Not defined** (see SQ-08) | – |
 | E5 | Ayşe tries to cancel a booking that ended yesterday | **Not defined** (see SQ-08) | – |
@@ -475,13 +475,15 @@ G-07 … G-14) are booked 10:00–13:00, except G-06, which is free 10:00–12:0
 **Main flow:**
 1. A staff member closes G-05 on Thursday 10:00–14:00 for maintenance.
 2. The system finds the bookings inside the closed period (X and Y).
-3. For X the only free 4-person room for 10:00–12:00 is G-06; the system moves X there.
-4. For Y no 4-person room is free at 12:00–13:00. The free larger room with the lowest
-   number is G-02 (A-03); the system moves Y there.
+3. For X (10:00–12:00) two places are valid under REQ-C9: G-02 (6 people) and G-06
+   (4 people). By A-03 the system chooses the lowest place number, G-02, and moves X there.
+4. For Y (12:00–13:00) no 4-person room is free. G-02 is still free at 12:00–13:00
+   (X ends at 12:00, BR-10); by A-03 the system moves Y there.
 5. Both members see the new place in their booking list.
 
-**Final state:** G-05 cannot be booked on Thursday 10:00–14:00. X is in G-06 and Y is in
-G-02 for the same hours. The daily hours of the members of X and Y do not change.
+**Final state:** G-05 cannot be booked on Thursday 10:00–14:00. X and Y are both in G-02,
+back-to-back (X 10:00–12:00, Y 12:00–13:00). G-06 stays free 10:00–12:00. The daily hours
+of the members of X and Y do not change.
 
 **Exceptions and variations:**
 
@@ -489,10 +491,10 @@ G-02 for the same hours. The daily hours of the members of X and Y do not change
 |---|-----------|-----------------|-------|
 | E1 | No free place of the same type (or larger group room) exists | The booking is cancelled; the member sees it | REQ-C9, OT-02 |
 | E2 | A booking for 09:00–11:00 is only partly inside the closed period | **Not defined** (see SQ-11) | – |
-| E3 | Y moves to G-02 (6 people) but has a list of 4 people, while REQ-C12 requires people = capacity | **Conflict between REQ-C9 and REQ-C12** (see SQ-12) | – |
-| E4 | **Concurrent:** a member books G-06 10:00–11:00 while the system relocates X to G-06 | Only one of them may get G-06; no double booking | BR-10, R-01 |
+| E3 | X and Y move to G-02 (6 people) but each has a list of 4 people, while REQ-C12 requires people = capacity | **Conflict between REQ-C9 and REQ-C12** (see SQ-12) | – |
+| E4 | **Concurrent:** a member books G-02 10:00–11:00 while the system relocates X to G-02 | Only one of them may get G-02; no double booking | BR-10, R-01 |
 | E5 | The staff member closes a place for a period that has already started | **Not defined** (see SQ-13) | – |
-| E6 | G-01 (8 people) were also free: by A-03 (lowest number) Y would move to G-01 instead of the smaller G-02 | **A-03 may waste large rooms** (see SQ-14) | A-02, A-03 |
+| E6 | G-01 (8 people) were also free: by A-03 (lowest number) X and Y would move to G-01 instead of the smaller G-02 or G-06 | **A-03 may waste large rooms** (see SQ-14) | A-02, A-03 |
 
 **Open questions:** SQ-11, SQ-12, SQ-13, SQ-14 (Section 3.8).
 
@@ -508,8 +510,9 @@ G-02 for the same hours. The daily hours of the members of X and Y do not change
   moves to a larger room (S-05 E3).
 - SF-05: Bookings that are only partly inside a maintenance period, and closures that
   start in the past, are not covered (S-05 E2, E5).
-- SF-06: Assumption A-03 (lowest place number) can move a small group into the largest
-  room while a smaller suitable room is free (S-05 E6).
+- SF-06: Assumption A-03 (lowest place number) can move a small group into a larger
+  room while a smaller suitable room is free: X goes to G-02 although G-06 is free
+  (S-05 main flow), and with G-01 free both would go to the largest room (S-05 E6).
 
 ### 3.7 New or Changed Requirement Candidates
 
@@ -523,7 +526,7 @@ Section 3.8.
 | REQ-C18 (new) | When several requests by the same member arrive at the same time, the daily limit (REQ-C6) shall still hold. | S-02 E8, SF-02 | Proposed by the team |
 | REQ-C19 (new) | A rejected booking request shall show the reason (for example overlap, daily limit, outside opening hours). | S-01, S-02 | Waits for SQ-04 |
 | REQ-C20 (new) | Only a Confirmed booking that has not ended shall be cancellable. | S-03 E4, E5 | Waits for SQ-08 |
-| REQ-C3 (changed) | Cancellation during a booking frees only the hours defined by the client's answer. | S-03 E3, SF-03 | Waits for SQ-06 |
+| REQ-C21 (new) | A member shall be able to cancel a booking at any time, also during the booked time; the remaining hours become free immediately. Which hours count as "remaining" follows the client's answer. | BR-07, S-03 E3, SF-03 | Waits for SQ-06 |
 | REQ-C6 (changed) | Defines on which day booked hours count, whether staff-cancelled hours count, and whether group members' hours count. | S-01 E5, S-03 E2, S-04 E4 | Waits for SQ-02, SQ-07, SQ-15 |
 | REQ-C9 (changed) | Relocation rules for partly affected bookings, for group size in a larger room, for closures that have already started and for choosing among several free places. | S-05, SF-04, SF-05, SF-06 | Waits for SQ-11 … SQ-14 |
 | REQ-C12 (changed) | Defines whether the booker is counted in the group size, whether duplicate group members are allowed and whether group members must be registered members. | S-04 | Waits for SQ-09, SQ-10, SQ-16 |
