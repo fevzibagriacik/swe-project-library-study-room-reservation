@@ -1,0 +1,97 @@
+# Change and Risk Log
+
+Jira: KAN-15 · Created: 2026-12-03
+
+This document holds the requirement change log and the risk register
+(working agreement, Section 7). Client statements referred to here are simulated
+(see `docs/04-client-reviews.md`, Section 1).
+
+---
+
+## 1. Requirement Change Log
+
+### 1.1 Baseline
+
+The first baseline is the state of 2026-12-02 before the client interview:
+
+- Proposal v1.1 (`docs/01-proposal.md`): candidate requirements REQ-C1 … REQ-C3.
+- Client profile v1.2 (`docs/04-client-reviews.md`, Section 1): booking rules BR-01 … BR-16.
+
+Every later change to a fact or rule of this baseline is recorded below (client profile 1.14,
+rule 5). Differences between the proposal's initial assumptions and the
+client's facts are elicitation results, not changes; they are listed in
+`docs/04-client-reviews.md`, Section 2.2. When the SRS baseline is created, it is added here.
+
+### 1.2 How a change is recorded
+
+1. The change gets the next ID (CR-xx) and the decision "Requested".
+2. The team writes the affected requirements and the impact on documents, code and tests.
+3. The client decides on scope and booking rules (profile 1.2); the team decides on
+   development requirements. The decision is written with its date and source.
+4. The implementation status is updated with the Jira item and the pull request.
+5. If the change affects an implemented rule, the original criterion, the revised
+   acceptance criteria and tests, the implementation change and the regression results
+   are linked here. Tests replaced because the old behavior is no longer required are named.
+
+- **Decision values:** Requested · Accepted · Rejected · Deferred
+- **Implementation values:** Not started · In progress (KAN-x) · Done (PR) · Not needed
+
+### 1.3 Changes
+
+| ID | Date | Requester | Change | Reason | Affected requirements | Impact | Decision | Implementation status |
+|----|------|-----------|--------|--------|-----------------------|--------|----------|-----------------------|
+| CR-01 | 2026-12-02 | Library Manager (simulated), client interview Q-03 | Daily limit raised from 2 to 3 booked hours per member, across all place types | Client decision in the interview; no further reason stated | BR-05 → REQ-C6 | Documents only (profile 1.9, SRS); no code or tests yet | Accepted by the client, 2026-12-02 (Q-03) | Profile not updated yet (F-08); code not started |
+| CR-02 | 2026-12-02 | Library Manager (simulated), Q-14 | Booking-rate exception (more than the daily limit when the booking rate is below 75 %) removed from the first version | Client decision in the interview; no further reason stated | BR-06; OT-07 no longer needed | Removes one rule from the MVP; no code or tests yet | Accepted by the client, 2026-12-02 (Q-14) | Profile not updated yet (F-08); not needed in code |
+| CR-03 | 2026-12-02 | Library Manager (simulated), Q-11 | Group room booking: the number of people must equal the room capacity (before: cannot exceed it) | Settles OT-04 (minimum group size) | BR-09 → REQ-C12 | Stricter validation for group bookings; conflicts with relocation into a larger room (SF-04, risk R-07) | Accepted by the client, 2026-12-02 (Q-11) | Profile not updated yet (F-08); code not started |
+| CR-04 | 2026-12-02 | Library Manager (simulated), Q-07, Q-08 | Planned and emergency maintenance follow the same rule: each affected booking moves to a free place of the same type (group rooms: same or larger capacity) for the same hours, otherwise it is cancelled | Settles OT-02 (no free place of the same type) | BR-12, BR-13 → REQ-C9 | Adds relocation logic that the proposal did not include (F-04); open questions SQ-11 … SQ-14 | Accepted by the client, 2026-12-02 (Q-07, Q-08) | Profile not updated yet (F-08); code not started |
+| CR-05 | 2026-12-02 | Library Manager (simulated), Q-15, Q-16 | Usage report reduced to the number of bookings per day and per place type, without no-shows; it is the feature that can wait | Client decision in the interview; no further reason stated | BR-16, profile 1.11 and 1.12 → REQ-C15 (Could) | Smaller report; lowest priority (F-06) | Accepted by the client, 2026-12-02 (Q-15, Q-16) | Profile not updated yet (F-08); code not started |
+| CR-06 | 2026-12-03 | Team (found in the KAN-15 review) | Priority of warn and block: profile 1.11 lists "Staff warn and block members (BR-15)" under Should have, but REQ-C11 (Section 2.6) is Must | No client answer makes it Must (Q-10 only covers who decides and how a block ends); the client decides the MVP scope (profile 1.2) | BR-15, profile 1.11 → REQ-C11 | If Must: warn, block and unblock are in the MVP and a booking request must reject a blocked member (S-01 E6); if Should: they can wait. No code or tests yet | Requested | Waits for the client's decision (separate item); code not started |
+
+### 1.4 Notes
+
+- CR-01 … CR-06 happened before any booking rule was implemented. The course guide also
+  asks for a change that affects an existing implemented rule; that change is still to come.
+- The proposal (Section 14) plans two change challenges: (1) at most two reservations per
+  member per day, (2) an approval step (state Requested) for one room category. The client
+  decides which one is introduced and when. Neither has been requested yet.
+
+---
+
+## 2. Risk Register
+
+Likelihood and impact use the scale of the proposal: Low, Medium, High.
+
+**Status values:** Open · Closed (reason and date) · Occurred (see the related item)
+
+| ID | Risk | Likelihood | Impact | Owner | Mitigation | Status | Identified | Related | Last reviewed |
+|----|------|------------|--------|-------|------------|--------|------------|---------|---------------|
+| R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Overlap check and insert run in one transaction; SQLite allows one writer at a time, so competing writes are serialized; a multi-threaded integration test verifies that only one of two competing requests creates a reservation | Open | Proposal v1.1 | REQ-C1, REQ-C17, REQ-C18, S-02 E7, S-02 E8, S-05 E4, SQ-05 | – |
+| R-02 | Team is new to Spring Boot, TDD or Docker; early work is slow | High | Medium | Taşkın | Backend and frontend skeletons first; small first TDD cycles; knowledge-sharing in weekly meetings | Open | Proposal v1.1 | – | – |
+| R-03 | Scope grows beyond the MVP | Medium | High | Ömer | Deferred feature list; scope changes only through backlog and change log | Open | Proposal v1.1 | CR-04 | – |
+| R-04 | Requirements are ambiguous because the client is simulated | Medium | Medium | Ömer | Two elicitation techniques; Given–When–Then criteria; independent review | Open | Proposal v1.1 | SQ-01 … SQ-16, R-07 | – |
+| R-05 | Members' schedules conflict; reviews and merges wait too long | High | Medium | Fevzi | WIP limits; check Review before pulling new work; blocked policy | Open | Proposal v1.1 | – | – |
+| R-06 | Simulated client answers are inconsistent or change without a record, because the role-player is also a developer | Medium | Medium | Serhat | Fixed client brief kept in the repository; every client answer recorded in `docs/04-client-reviews.md`; changes to agreed rules only through the change log | Open | Proposal v1.1 | CR-01 … CR-05 | – |
+| R-07 | Rules are implemented before the open client questions are answered (SQ-01 … SQ-16, OT-03, OT-05, OT-09), so code and tests follow guesses. Known conflict: moving a group to a larger room (REQ-C9) breaks "people = capacity" (REQ-C12) (SF-04) | Medium | Medium | Taşkın | Ask SQ-01 … SQ-16 in the next client session (`docs/04-client-reviews.md`, Section 3.8); an item for an affected rule enters Ready only after the answer, or with the assumption written in the SRS; the SF-04 conflict is asked as SQ-12 | Open | 2026-12-03, KAN-19 review | CR-03, CR-04, SF-04 | – |
+
+### 2.1 Risk reviews at checkpoints
+
+The highest risks are reviewed in each weekly meeting (proposal, Section 9). At each
+checkpoint the owners update likelihood, impact, mitigation and status in the register,
+set "Last reviewed", and the review is recorded below with the meeting note.
+
+| Checkpoint | Week | Review date | Meeting note | Risks reviewed | Changes to the register |
+|------------|------|-------------|--------------|----------------|-------------------------|
+| Project launch and initial requirements | 1 | | | | |
+| First tested increment and requirements baseline | 2 | | | | |
+| Integrated progress review | 3 | | | | |
+| Second increment and change review | 4 | | | | |
+| Release preparation | 5 | | | | |
+| Final delivery and defense | 6 | | | | |
+
+---
+
+## 3. Document History
+
+| Date | Change | Jira |
+|------|--------|------|
+| 2026-12-03 | Initial log: baseline, CR-01 … CR-06, risks R-01 … R-07, checkpoint review table | KAN-15 |
