@@ -36,16 +36,14 @@ client's facts are elicitation results, not changes; they are listed in
 - **Decision values:** Requested · Accepted · Rejected · Deferred
 - **Implementation values:** Not started · In progress (KAN-x) · Done (PR) · Not needed
 
-### 1.3 Changes
-
 | ID | Date | Requester | Change | Reason | Affected requirements | Impact | Decision | Implementation status |
 |----|------|-----------|--------|--------|-----------------------|--------|----------|-----------------------|
-| CR-01 | 2026-12-02 | Library Manager (simulated), client interview Q-03 | Daily limit raised from 2 to 3 booked hours per member, across all place types | Client decision in the interview; no further reason stated | BR-05 → REQ-C6 | Documents only (profile 1.9, SRS); no code or tests yet | Accepted by the client, 2026-12-02 (Q-03) | Profile not updated yet (F-08); code not started |
-| CR-02 | 2026-12-02 | Library Manager (simulated), Q-14 | Booking-rate exception (more than the daily limit when the booking rate is below 75 %) removed from the first version | Client decision in the interview; no further reason stated | BR-06; OT-07 no longer needed | Removes one rule from the MVP; no code or tests yet | Accepted by the client, 2026-12-02 (Q-14) | Profile not updated yet (F-08); not needed in code |
-| CR-03 | 2026-12-02 | Library Manager (simulated), Q-11 | Group room booking: the number of people must equal the room capacity (before: cannot exceed it) | Settles OT-04 (minimum group size) | BR-09 → REQ-C12 | Stricter validation for group bookings; conflicts with relocation into a larger room (SF-04, risk R-07) | Accepted by the client, 2026-12-02 (Q-11) | Profile not updated yet (F-08); code not started |
-| CR-04 | 2026-12-02 | Library Manager (simulated), Q-07, Q-08 | Planned and emergency maintenance follow the same rule: each affected booking moves to a free place of the same type (group rooms: same or larger capacity) for the same hours, otherwise it is cancelled | Settles OT-02 (no free place of the same type) | BR-12, BR-13 → REQ-C9 | Adds relocation logic that the proposal did not include (F-04); open questions SQ-11 … SQ-14 | Accepted by the client, 2026-12-02 (Q-07, Q-08) | Profile not updated yet (F-08); code not started |
-| CR-05 | 2026-12-02 | Library Manager (simulated), Q-15, Q-16 | Usage report reduced to the number of bookings per day and per place type, without no-shows; it is the feature that can wait | Client decision in the interview; no further reason stated | BR-16, profile 1.11 and 1.12 → REQ-C15 (Could) | Smaller report; lowest priority (F-06) | Accepted by the client, 2026-12-02 (Q-15, Q-16) | Profile not updated yet (F-08); code not started |
-| CR-06 | 2026-12-03 | Team (found in the KAN-15 review) | Priority of warn and block: profile 1.11 lists "Staff warn and block members (BR-15)" under Should have, but REQ-C11 (Section 2.6) is Must | No client answer makes it Must (Q-10 only covers who decides and how a block ends); the client decides the MVP scope (profile 1.2) | BR-15, profile 1.11 → REQ-C11 | If Must: warn, block and unblock are in the MVP and a booking request must reject a blocked member (S-01 E6); if Should: they can wait. No code or tests yet | Requested | Waits for the client's decision (separate item); code not started |
+| CR-01 | 2026-12-02 | Library Manager (simulated), client interview Q-03 | Daily limit raised from 2 to 3 booked hours per member, across all place types | Client decision in the interview; no further reason stated | BR-05 → REQ-C6 | Documents only (profile 1.9, SRS); no code or tests yet | Accepted by the client, 2026-12-02 (Q-03) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
+| CR-02 | 2026-12-02 | Library Manager (simulated), Q-14 | Booking-rate exception (more than the daily limit when the booking rate is below 75 %) removed from the first version | Client decision in the interview; no further reason stated | BR-06; OT-07 no longer needed | Removes one rule from the MVP; no code or tests yet | Accepted by the client, 2026-12-02 (Q-14) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); not needed in code |
+| CR-03 | 2026-12-02 | Library Manager (simulated), Q-11 | Group room booking: the number of people must equal the room capacity (before: cannot exceed it) | Settles OT-04 (minimum group size) | BR-09 → REQ-C12 | Stricter validation for group bookings; conflicts with relocation into a larger room (SF-04, risk R-07) | Accepted by the client, 2026-12-02 (Q-11) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
+| CR-04 | 2026-12-02 | Library Manager (simulated), Q-07, Q-08 | Planned and emergency maintenance follow the same rule: each affected booking moves to a free place of the same type (group rooms: same or larger capacity) for the same hours, otherwise it is cancelled | Settles OT-02 (no free place of the same type) | BR-12, BR-13 → REQ-C9 | Adds relocation logic that the proposal did not include (F-04); open questions SQ-11 … SQ-14 | Accepted by the client, 2026-12-02 (Q-07, Q-08) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
+| CR-05 | 2026-12-02 | Library Manager (simulated), Q-15, Q-16 | Usage report reduced to the number of bookings per day and per place type, without no-shows; it is the feature that can wait | Client decision in the interview; no further reason stated | BR-16, profile 1.11 and 1.12 → REQ-C15 (Could) | Smaller report; lowest priority (F-06) | Accepted by the client, 2026-12-02 (Q-15, Q-16) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
+| CR-06 | 2026-12-03 | Team (found in the KAN-15 review) | Priorities of warn and block and of closed days: profile 1.11 lists "Staff warn and block members (BR-15)" under Should have, but REQ-C11 (Section 2.6) is Must; closed days (REQ-C13, Q-13) are not listed in profile 1.11 | The client set the priorities in the interview: asked which features can wait, the client named only the usage report (Q-16). All other features, including warn and block and closed days, stay Must; the client decides the MVP scope (profile 1.2) | BR-15, profile 1.11 → REQ-C11, REQ-C13 | Warn, block and unblock are in the MVP and a booking request must reject a blocked member (S-01 E6); staff enter closed days and no booking is possible on them. No code or tests yet | Accepted by the client, 2026-12-02 (Q-16: only the usage report can wait) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
 
 ### 1.4 Notes
 
@@ -55,6 +53,13 @@ client's facts are elicitation results, not changes; they are listed in
   member per day, (2) an approval step (state Requested) for one room category. The client
   decides which one is introduced and when. Neither has been requested yet.
 
+- Client profile 1.14 (rule 5) and interview finding F-08 said that the profile would get
+  a new version after the interview. On 2026-12-04 the team decided to keep profile v1.2
+  as the baseline: Section 1 of `docs/04-client-reviews.md` is not changed, and the rules
+  that changed in the interview apply through this log (CR-01 … CR-06). Where the profile
+  and this log differ, this log and the interview (Section 2) apply. New facts that do not
+  change a profile rule are listed in profile Section 1.15.
+  
 ---
 
 ## 2. Risk Register
@@ -95,3 +100,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | Date | Change | Jira |
 |------|--------|------|
 | 2026-12-03 | Initial log: baseline, CR-01 … CR-06, risks R-01 … R-07, checkpoint review table | KAN-15 |
+| 2026-12-05 | CR-01 … CR-05 implementation status (profile v1.2 kept as the baseline); CR-06 accepted (Q-16) and extended to REQ-C13; note in Section 1.4 | KAN-22 |
