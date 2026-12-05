@@ -590,7 +590,9 @@ Section 3.7 get the status "accepted" or "rejected", and any changed fact is rec
 
 ## 4. Independent Requirement Review
 
-*Reviewer and date to be arranged in KAN-20.*
+*The reviewer is an agreed role-player: a team member who did not write the reviewed
+requirements. The SRS v1.0 (`docs/02-srs.md`, KAN-32) is written by Taşkın, so the reviewer
+is another member. Reviewer and date to be arranged in KAN-20, after KAN-32 is merged.*
 
 ## 5. Weekly Client Feedback
 
