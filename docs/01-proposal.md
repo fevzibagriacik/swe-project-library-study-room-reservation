@@ -1,7 +1,7 @@
 # Project Proposal: Library Study Room Reservation System
 
 Course: Software Engineering Semester Project · Topic 1 (Study Room and Laboratory Reservation)
-Version: 1.1 · Date: 2026-12-02
+Version: 1.2 · Date: 2026-12-05
 
 ## 1. Team and Method
 
@@ -198,9 +198,10 @@ and creates no new reservation.
   candidates are recorded in `docs/04-client-reviews.md`.
 - **Ongoing feedback:** a short client review in each weekly meeting and a prototype
   review of the web interface.
-- **Independent review:** at least one requirement review by the instructor or another
-  project team; the reviewer and date are arranged in a separate Jira item, and issues
-  and decisions are recorded.
+- **Independent review:** at least one requirement review of the SRS by an agreed
+  role-player: a team member who did not write the reviewed requirements. The reviewer and
+  date are arranged in a separate Jira item (KAN-20), and issues and decisions are recorded
+  in `docs/04-client-reviews.md`.
 - **Planned change challenges:** (1) a quota of at most two reservations per student
   per day; (2) an approval requirement for one room category, which adds the state
   Requested before Confirmed. The client decides which change is introduced and
