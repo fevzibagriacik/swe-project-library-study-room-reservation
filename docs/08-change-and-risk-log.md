@@ -36,6 +36,8 @@ client's facts are elicitation results, not changes; they are listed in
 - **Decision values:** Requested · Accepted · Rejected · Deferred
 - **Implementation values:** Not started · In progress (KAN-x) · Done (PR) · Not needed
 
+### 1.3 Changes
+
 | ID | Date | Requester | Change | Reason | Affected requirements | Impact | Decision | Implementation status |
 |----|------|-----------|--------|--------|-----------------------|--------|----------|-----------------------|
 | CR-01 | 2026-12-02 | Library Manager (simulated), client interview Q-03 | Daily limit raised from 2 to 3 booked hours per member, across all place types | Client decision in the interview; no further reason stated | BR-05 → REQ-C6 | Documents only (profile 1.9, SRS); no code or tests yet | Accepted by the client, 2026-12-02 (Q-03) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
@@ -44,22 +46,24 @@ client's facts are elicitation results, not changes; they are listed in
 | CR-04 | 2026-12-02 | Library Manager (simulated), Q-07, Q-08 | Planned and emergency maintenance follow the same rule: each affected booking moves to a free place of the same type (group rooms: same or larger capacity) for the same hours, otherwise it is cancelled | Settles OT-02 (no free place of the same type) | BR-12, BR-13 → REQ-C9 | Adds relocation logic that the proposal did not include (F-04); open questions SQ-11 … SQ-14 | Accepted by the client, 2026-12-02 (Q-07, Q-08) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
 | CR-05 | 2026-12-02 | Library Manager (simulated), Q-15, Q-16 | Usage report reduced to the number of bookings per day and per place type, without no-shows; it is the feature that can wait | Client decision in the interview; no further reason stated | BR-16, profile 1.11 and 1.12 → REQ-C15 (Could) | Smaller report; lowest priority (F-06) | Accepted by the client, 2026-12-02 (Q-15, Q-16) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
 | CR-06 | 2026-12-03 | Team (found in the KAN-15 review) | Priorities of warn and block and of closed days: profile 1.11 lists "Staff warn and block members (BR-15)" under Should have, but REQ-C11 (Section 2.6) is Must; closed days (REQ-C13, Q-13) are not listed in profile 1.11 | The client set the priorities in the interview: asked which features can wait, the client named only the usage report (Q-16). All other features, including warn and block and closed days, stay Must; the client decides the MVP scope (profile 1.2) | BR-15, profile 1.11 → REQ-C11, REQ-C13 | Warn, block and unblock are in the MVP and a booking request must reject a blocked member (S-01 E6); staff enter closed days and no booking is possible on them. No code or tests yet | Accepted by the client, 2026-12-02 (Q-16: only the usage report can wait) | Profile v1.2 kept as the baseline; the change applies through this log (decision: 2026-12-04); code not started |
+| CR-07 | 2026-12-05 | Library Manager (simulated), scenario review SQ-12 | Maintenance relocation of a group room booking: only to a free room with the same capacity (before: the same or a larger capacity); otherwise the booking is cancelled | Resolves the conflict between REQ-C9 and REQ-C12 (SF-04): in a larger room "people = capacity" would not hold. Team proposal, accepted by the client | Q-07, BR-13, CR-04 → REQ-C9; REQ-C12 unchanged | Simpler relocation (one capacity); S-05 updated (X → G-06, Y cancelled). No code or tests yet | Accepted by the client, 2026-12-05 (SQ-12) | Code not started |
+| CR-08 | 2026-12-05 | Library Manager (simulated), SQ-07, SQ-11, SQ-13 | Exceptions to "cancelled hours count toward the daily limit" (Q-04): hours lost through maintenance (no free place, or closure of a booking in use) never count; for other cancellations by staff (for example a no-show), staff decide in each case whether the hours count | Hours lost through maintenance are not the member's fault; staff judge the other cases | Q-04, BR-05, BR-14 → REQ-C6, REQ-C9, REQ-C10 | The daily-limit calculation must know why a booking was cancelled; the staff cancel function needs a "counts toward the limit" choice. No code or tests yet | Accepted by the client, 2026-12-05 (SQ-07, SQ-11, SQ-13) | Code not started |
 
 ### 1.4 Notes
 
-- CR-01 … CR-06 happened before any booking rule was implemented. The course guide also
+- CR-01 … CR-08 happened before any booking rule was implemented. The course guide also
   asks for a change that affects an existing implemented rule; that change is still to come.
 - The proposal (Section 14) plans two change challenges: (1) at most two reservations per
   member per day, (2) an approval step (state Requested) for one room category. The client
   decides which one is introduced and when. Neither has been requested yet.
-
 - Client profile 1.14 (rule 5) and interview finding F-08 said that the profile would get
   a new version after the interview. On 2026-12-04 the team decided to keep profile v1.2
   as the baseline: Section 1 of `docs/04-client-reviews.md` is not changed, and the rules
-  that changed in the interview apply through this log (CR-01 … CR-06). Where the profile
-  and this log differ, this log and the interview (Section 2) apply. New facts that do not
-  change a profile rule are listed in profile Section 1.15.
-  
+  that changed in the interview and in the scenario review apply through this log
+  (CR-01 … CR-08). Where the profile and this log differ, this log and the client answers
+  (Sections 2 and 3.8) apply. New facts that do not change a profile rule are listed in
+  profile Section 1.15.
+
 ---
 
 ## 2. Risk Register
@@ -72,11 +76,11 @@ Likelihood and impact use the scale of the proposal: Low, Medium, High.
 |----|------|------------|--------|-------|------------|--------|------------|---------|---------------|
 | R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Overlap check and insert run in one transaction; SQLite allows one writer at a time, so competing writes are serialized; a multi-threaded integration test verifies that only one of two competing requests creates a reservation | Open | Proposal v1.1 | REQ-C1, REQ-C17, REQ-C18, S-02 E7, S-02 E8, S-05 E4, SQ-05 | – |
 | R-02 | Team is new to Spring Boot, TDD or Docker; early work is slow | High | Medium | Taşkın | Backend and frontend skeletons first; small first TDD cycles; knowledge-sharing in weekly meetings | Open | Proposal v1.1 | – | – |
-| R-03 | Scope grows beyond the MVP | Medium | High | Ömer | Deferred feature list; scope changes only through backlog and change log | Open | Proposal v1.1 | CR-04 | – |
+| R-03 | Scope grows beyond the MVP | Medium | High | Ömer | Deferred feature list; scope changes only through backlog and change log | Open | Proposal v1.1 | CR-01 … CR-08 | 2026-12-05 |
 | R-04 | Requirements are ambiguous because the client is simulated | Medium | Medium | Ömer | Two elicitation techniques; Given–When–Then criteria; independent review | Open | Proposal v1.1 | SQ-01 … SQ-16, R-07 | – |
 | R-05 | Members' schedules conflict; reviews and merges wait too long | High | Medium | Fevzi | WIP limits; check Review before pulling new work; blocked policy | Open | Proposal v1.1 | – | – |
 | R-06 | Simulated client answers are inconsistent or change without a record, because the role-player is also a developer | Medium | Medium | Serhat | Fixed client brief kept in the repository; every client answer recorded in `docs/04-client-reviews.md`; changes to agreed rules only through the change log | Open | Proposal v1.1 | CR-01 … CR-05 | – |
-| R-07 | Rules are implemented before the open client questions are answered (SQ-01 … SQ-16, OT-03, OT-05, OT-09), so code and tests follow guesses. Known conflict: moving a group to a larger room (REQ-C9) breaks "people = capacity" (REQ-C12) (SF-04) | Medium | Medium | Taşkın | Ask SQ-01 … SQ-16 in the next client session (`docs/04-client-reviews.md`, Section 3.8); an item for an affected rule enters Ready only after the answer, or with the assumption written in the SRS; the SF-04 conflict is asked as SQ-12 | Open | 2026-12-03, KAN-19 review | CR-03, CR-04, SF-04 | – |
+| R-07 | Rules are implemented before the open client questions are answered (SQ-01 … SQ-16, OT-03, OT-05, OT-09), so code and tests follow guesses. Known conflict: moving a group to a larger room (REQ-C9) breaks "people = capacity" (REQ-C12) (SF-04) | Medium | Medium | Taşkın | Ask SQ-01 … SQ-16 in the next client session (`docs/04-client-reviews.md`, Section 3.8); an item for an affected rule enters Ready only after the answer, or with the assumption written in the SRS; the SF-04 conflict is asked as SQ-12 | Closed (all questions answered and SF-04 resolved in the client session, 2026-12-05) | 2026-12-03, KAN-19 review | CR-03, CR-04, CR-07, CR-08, SF-04 | 2026-12-05 |
 
 ### 2.1 Risk reviews at checkpoints
 
@@ -101,3 +105,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 |------|--------|------|
 | 2026-12-03 | Initial log: baseline, CR-01 … CR-06, risks R-01 … R-07, checkpoint review table | KAN-15 |
 | 2026-12-05 | CR-01 … CR-05 implementation status (profile v1.2 kept as the baseline); CR-06 accepted (Q-16) and extended to REQ-C13; note in Section 1.4 | KAN-22 |
+| 2026-12-05 | CR-07 (SQ-12) and CR-08 (SQ-07, SQ-11, SQ-13); R-07 closed; R-03 reviewed by its owner | KAN-22 |
