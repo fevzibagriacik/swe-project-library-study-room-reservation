@@ -1,6 +1,6 @@
 # Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32 · Version: 0.2 (draft) · Date: 2026-12-05
+Jira: KAN-32 · Version: 0.3 (draft) · Date: 2026-12-05
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -501,7 +501,43 @@ before the start date is rejected.
 
 ## 8. Interfaces
 
-*To be written in KAN-32.*
+### 8.1 User interface
+
+A web application (React single-page application) that runs in the browser on phones and
+laptops; no mobile app (profile 1.10). Staff screens must be usable without training
+(profile 1.1, 1.10). The screens are designed as wireframes in `docs/10-ui-design.md`
+(KAN-33).
+
+### 8.2 REST API
+
+The web interface uses a JSON REST API under `/api`. The endpoints below are **planned**;
+the implemented state is shown in the traceability table (Section 12).
+
+| Endpoint | Purpose | Role | Requirements | Planned in |
+|----------|---------|------|--------------|------------|
+| `GET /api/places?type=&floor=` | List places | Member, staff | REQ-S-01, REQ-S-02 | KAN-27 |
+| `GET /api/places/free?date=&start=&end=&type=&floor=` | Free place search | Member, staff | REQ-S-03 | Later item |
+| `POST /api/bookings` | Create a booking (group members for group rooms) | Member | REQ-S-04 … REQ-S-14 | KAN-28 |
+| `GET /api/bookings/mine` | Own booking list | Member | REQ-S-24 | Later item |
+| `POST /api/bookings/{id}/cancel` | Cancel a booking | Booker, staff | REQ-S-15 … REQ-S-18 | Later item |
+| `GET /api/bookings` | All bookings | Staff | REQ-S-18 | Later item |
+| `POST /api/places/{id}/closures` | Close a place for maintenance | Staff | REQ-S-19 | Later item |
+| `POST /api/closed-days` | Enter a closed day | Staff | REQ-S-20 | Later item |
+| `POST /api/members/{id}/warnings`, `/block`, `/unblock` | Warn, block, unblock | Staff | REQ-S-21 | Later item |
+| `GET /api/reports/usage?from=&to=` | Usage report | Staff | REQ-S-25 | Later item |
+
+**Error format:** a rejected request returns HTTP 400 with the reason code, for example
+`{"reason": "OVERLAP"}` (REQ-S-22). A request without login returns 401; a request for a
+function of another role returns 403 (REQ-S-23).
+
+### 8.3 Database
+
+SQLite file database accessed through Spring Data JPA (proposal Section 10). Tests use a
+separate database file, not the development database.
+
+### 8.4 External systems
+
+None. Login with city systems is replaced by seeded synthetic accounts (Section 2.3).
 
 ## 9. Models
 
@@ -509,12 +545,31 @@ UML models are kept in `docs/03-uml.md` (KAN-25).
 
 ## 10. Development Requirements
 
-*To be written in KAN-32. These are organizational requirements (review, CI,
-test-first) and are kept separate from the product requirements.*
+These are organizational requirements on how the system is developed. They are not
+product functions and are decided by the team (change log 1.2, step 3).
+
+| ID | Statement | Classification | Source | Rationale | Priority | Status | Version | Verification |
+|----|-----------|----------------|--------|-----------|----------|--------|---------|--------------|
+| DEV-01 | Every pull request shall be approved by a member other than its author before it is merged into `main`. | Development · Organizational | Working agreement 4, proposal 10 | Defects and misunderstandings are found before merge | Must | Accepted | 1 | Inspection (GitHub branch rule, pull request history) |
+| DEV-02 | The CI pipeline shall build the backend and frontend and run all tests on every pull request; a pull request shall be merged only when CI passes. | Development · Organizational | Proposal 10, KAN-13 | Broken code does not reach `main` | Must | Accepted | 1 | Inspection (GitHub Actions runs) |
+| DEV-03 | Business rules (Section 6.2–6.5) shall be developed test-first; the Red, Green and Refactor commits shall stay in the branch and be recorded in `docs/06-tdd-defect-log.md`. | Development · Organizational | Working agreement 5 (Definition of Done 2), proposal 1 | Tests drive the rules and show the TDD evidence | Must | Accepted | 1 | Inspection (commit history, TDD log) |
+| DEV-04 | Branch names, commit messages and pull request titles shall contain the Jira key. | Development · Organizational | Working agreement 4 | Work items, code and reviews can be traced | Must | Accepted | 1 | Inspection (Git history, Jira) |
+| DEV-05 | Line coverage of the core business logic (booking rules and services) shall be at least 80 %, measured with JaCoCo. | Development · Organizational | Proposal 10 | Shows that the core rules are tested | Must | Accepted | 1 | Inspection (JaCoCo report in CI) |
 
 ## 11. Assumptions
 
-*To be written in KAN-32.*
+Assumptions are used where the client did not decide or cannot decide (profile 1.2).
+Each one is confirmed or replaced in a client session; a replaced assumption is recorded in
+`docs/08-change-and-risk-log.md`.
+
+| ID | Assumption | Source | Affects | State |
+|----|------------|--------|---------|-------|
+| A-01 | All times use the library's local time; "today" is the library's calendar day. | 04, Section 2.4 | REQ-S-07, REQ-S-08, REQ-S-11 | Open |
+| A-02 | A relocated booking may move to another floor. | 04, Section 2.4 | REQ-S-19 | Open; asked in SQ-14 |
+| A-03 | If several places are free for a relocation, the place with the lowest number is chosen. | 04, Section 2.4 | REQ-S-19 | Open; asked in SQ-14 (SF-06) |
+| A-04 | Group members do not need their own accounts; only the booker logs in. | 04, Section 2.4 | REQ-S-14 | Open; asked in SQ-16 |
+| A-05 | Opening hours 08:00–22:00 every day stay the same during the project; they are decided by the city library directorate, not by the client. | Profile 1.2, 1.4 | REQ-S-06 | Open |
+| A-06 | The municipality IT unit accepts a deployment with Docker Compose on one server. | Profile 1.2, 1.10; proposal 8 | Deployment | Open |
 
 ## 12. Traceability
 
@@ -526,3 +581,4 @@ test-first) and are kept separate from the product requirements.*
 |---------|------|--------|------|
 | 0.1 | 2026-12-05 | Skeleton: sections, conventions, scope, stakeholders, glossary | KAN-32 |
 | 0.2 | 2026-12-05 | User requirements REQ-U-01 … REQ-U-11, system requirements REQ-S-01 … REQ-S-25 | KAN-32 |
+| 0.3 | 2026-12-05 | Interfaces, development requirements DEV-01 … DEV-05, assumptions A-01 … A-06 | KAN-32 |
