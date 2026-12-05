@@ -61,10 +61,11 @@ WIP limit correction and is not counted. Items with a return took 1.99 days on a
 items without a return took 0.29 days. Rework after review is the main cause of long
 cycle times in week 1.
 
-**Action:** a pull request template with a self-review checklist
-(`.github/pull_request_template.md`, KAN-17). The author checks every acceptance criterion,
-the IDs and CI before asking for review. Proposed in KAN-17; to be confirmed in the week 2
-meeting.
+**Action:** a pull request template (`.github/pull_request_template.md`), agreed in the
+team meeting on 2026-12-04 (`docs/meetings/2026-12-04.md`, decision 2). It shows the Jira
+key and the Definition of Done checklist in every pull request. KAN-17 also added a
+self-review checklist: the author checks every acceptance criterion, the IDs and CI before
+asking for review.
 
 **How it is checked:** compare the share of done items returned from Review and the average
 cycle time in week 2 with week 1 (6 of 9 items; 1.42 days).
