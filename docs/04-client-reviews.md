@@ -239,11 +239,11 @@ Presentation: summary numbers first, then tables or simple charts; selectable da
 
 | Member | Read and agreed (date) | Comments |
 |--------|------------------------|----------|
-| Fevzi | | |
-| Hasan | | |
-| Serhat (role-player) | | |
+| Fevzi | 2026-12-05 | Read and agreed in the client session on 2026-12-05; recorded by Ömer |
+| Hasan | 2026-12-05 | Read and agreed in the client session on 2026-12-05; recorded by Ömer |
+| Serhat (role-player) | 2026-12-05 | Read and agreed in the client session on 2026-12-05; recorded by Ömer |
 | Ömer | 2026-12-05 | Read and agreed. Note: the "Profile version" row says 1.1, the change history (1.16) says 1.2 |
-| Taşkın | | |
+| Taşkın | 2026-12-05 | Read and agreed in the client session on 2026-12-05; recorded by Ömer |
 
 ---
 
