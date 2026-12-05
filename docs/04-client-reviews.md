@@ -143,22 +143,6 @@ Also on the ground floor, not bookable: loan and information desk, training hall
 | BR-15 | Staff can **warn** a member and **block** a member from booking, for example for not showing up on busy days or for breaking library rules. Staff can remove a block. |
 | BR-16 | The manager gets a **usage report** that is detailed but easy to read (see Section 1.12). |
 
-### 1.12 Usage report
-
-The client wants useful, detailed numbers that are still easy to read. Proposed
-contents, to be confirmed by the client in KAN-18:
-
-| Report item | Breakdown |
-|-------------|-----------|
-| Occupancy rate (% of available hours booked) | Per day and week; per floor and place type; per place |
-| Busiest hours and days | Hour of day × day of week |
-| Booked, cancelled and staff-cancelled hours | Per week |
-| Group room use | Bookings and average group size per room |
-| Members | Number of different members with a booking per week |
-| Warnings and blocks | Count per week |
-
-Presentation: summary numbers first, then tables or simple charts; selectable date range.
-
 ### 1.10 Constraints
 
 | Area | Constraint |
@@ -179,6 +163,22 @@ Presentation: summary numbers first, then tables or simple charts; selectable da
 | Cancel a booking | | Email or SMS reminders |
 | Member's own booking list | | Automatic no-show detection |
 | Staff: see all bookings, cancel any booking, close places for maintenance | | |
+
+### 1.12 Usage report
+
+The client wants useful, detailed numbers that are still easy to read. Proposed
+contents, to be confirmed by the client in KAN-18:
+
+| Report item | Breakdown |
+|-------------|-----------|
+| Occupancy rate (% of available hours booked) | Per day and week; per floor and place type; per place |
+| Busiest hours and days | Hour of day × day of week |
+| Booked, cancelled and staff-cancelled hours | Per week |
+| Group room use | Bookings and average group size per room |
+| Members | Number of different members with a booking per week |
+| Warnings and blocks | Count per week |
+
+Presentation: summary numbers first, then tables or simple charts; selectable date range.
 
 ### 1.13 Open topics (to settle in KAN-18 / KAN-19)
 
@@ -205,7 +205,12 @@ Presentation: summary numbers first, then tables or simple charts; selectable da
 
 | Date | Fact (simulated) | Source |
 |------|------------------|--------|
-| – | – | – |
+| 2026-12-02 | "Up to 14 days ahead" includes today: a member can book for today and the next 13 days. | Q-05 |
+| 2026-12-02 | A member can book an hour that has already started; it counts as a full hour. | Q-06 |
+| 2026-12-02 | Staff decide on warnings and blocks. A block does not end automatically; only staff remove it. | Q-10 |
+| 2026-12-02 | Seats 95–100 are marked as accessibility seats. Any member may book them; the system does not check the priority. | Q-12 |
+| 2026-12-02 | Staff enter public holidays and other closed days. | Q-13 |
+| 2026-12-02 | The first version is accepted when the main scenario (search, book, overlap rejected, cancel) works end to end in a demo. | Q-17 |
 
 ### 1.16 Change history
 
