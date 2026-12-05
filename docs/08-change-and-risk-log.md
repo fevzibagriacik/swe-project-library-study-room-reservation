@@ -63,6 +63,10 @@ client's facts are elicitation results, not changes; they are listed in
   (CR-01 … CR-08). Where the profile and this log differ, this log and the client answers
   (Sections 2 and 3.8) apply. New facts that do not change a profile rule are listed in
   profile Section 1.15.
+- Assumption A-04 (group members do not need their own accounts) was replaced on 2026-12-05
+  by the client's answer to SQ-16: every group member must be a registered library member
+  (OT-05 decided; `docs/04-client-reviews.md`, Section 1.15; SRS REQ-S-14). A-04 was not
+  part of the baseline (Section 1.1), so this is not a CR.
 
 ---
 
@@ -107,3 +111,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | 2026-12-05 | CR-01 … CR-05 implementation status (profile v1.2 kept as the baseline); CR-06 accepted (Q-16) and extended to REQ-C13; note in Section 1.4 | KAN-22 |
 | 2026-12-05 | CR-07 (SQ-12) and CR-08 (SQ-07, SQ-11, SQ-13); R-07 closed after the client session | KAN-22 |
 | 2026-12-05 | Week 1 risk review: R-02 and R-03 likelihood changed; mitigations of R-02, R-03, R-05, R-06 and R-07 updated; "Last reviewed" set; Section 2.1 week 1 row | KAN-22 |
+| 2026-12-05 | Note in Section 1.4: assumption A-04 replaced by SQ-16 | KAN-32 |
