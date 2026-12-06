@@ -142,6 +142,7 @@ language. Each one is refined by the system requirements in Section 6.
 | REQ-U-09 | Staff shall be able to warn and block a member and remove a block. | User · Functional | BR-15, Q-10, Q-16, CR-06 | Repeated no-shows and rule breaking (G1) | Must | REQ-U-11 | Accepted | 1 | Acceptance test |
 | REQ-U-10 | The Library Manager shall be able to see a usage report. | User · Functional | BR-16, Q-15, Q-16, CR-05 | Planning information (G5, P7) | Could | REQ-U-02 | Accepted | 1 | Demo |
 | REQ-U-11 | Members and staff shall be able to log in; what they see and do depends on their role. | User · Functional | profile 1.10, proposal Section 5 | Members' and staff functions must be separated | Must | – | Accepted | 1 | Acceptance test |
+| REQ-U-12 | A member shall receive a message in their message box when one of their bookings is changed or cancelled by someone else. | User · Functional | client review 2026-12-06 | Members learn about changes without checking every booking; email and SMS are out of scope | Should | REQ-U-04 | Accepted | 1 | Acceptance test |
 
 ## 6. System Requirements
 
@@ -413,8 +414,8 @@ the member's daily limit.
 
 **Boundaries and errors:** the system does not detect no-shows automatically. The
 member sees in their booking list that the booking was cancelled, but not who cancelled
-it (SQ-07). A cancellation caused by maintenance (REQ-S-19) is not a staff cancellation in
-this sense: its hours never count.
+it (SQ-07), and receives a message (REQ-S-26). A cancellation caused by maintenance
+(REQ-S-19) is not a staff cancellation in this sense: its hours never count.
 
 ### 6.5 Closures
 
@@ -434,7 +435,8 @@ place in the period and shall handle each affected Confirmed booking as follows:
 
 Staff can also close a place at once while a booking is in use: that booking ends
 immediately and is not moved. Hours lost through maintenance never count toward the
-daily limit (REQ-S-11). The member sees the change in their booking list.
+daily limit (REQ-S-11). The member sees the change in their booking list and receives a
+message (REQ-S-26).
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
@@ -461,7 +463,7 @@ emergency maintenance follow the same rule (Q-08). Examples (S-05):
 The system shall allow staff to enter closed days and shall reject every booking on a
 closed day. If a day is entered as closed while bookings exist on it, the system shall
 cancel all of them automatically; their hours do not count toward the daily limit, and the
-members see the cancellation in their booking list.
+members see the cancellation in their booking list and receive a message (REQ-S-26).
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
@@ -470,7 +472,7 @@ members see the cancellation in their booking list.
 **Boundaries and errors:** a request on a closed day is rejected with `CLOSED_DAY`.
 Staff enter 2026-12-31 as closed while three bookings exist on that day → all three are
 cancelled, none of their hours count, and each member sees the cancelled booking in their
-list (client review 2026-12-06).
+list and has a message in their message box (client review 2026-12-06).
 
 ### 6.6 Members and roles
 
@@ -538,6 +540,24 @@ selected date range. No-shows are not shown.
 **Boundaries and errors:** a date range with no bookings shows zero counts. An end date
 before the start date is rejected.
 
+#### REQ-S-26 Message box
+
+The system shall put a message in a member's message box whenever one of the member's
+bookings is changed or cancelled by someone other than the member: a staff cancellation
+(REQ-S-18), a relocation or cancellation because of a closure (REQ-S-19) and a
+cancellation because of a closed day (REQ-S-20). The message names the booking, what
+happened and whether the hours count toward the daily limit. A member sees only their own
+messages.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-U-12, client review 2026-12-06 | Members are notified without email or SMS, which are out of scope (proposal) | Should | REQ-S-18, REQ-S-19, REQ-S-20, REQ-S-23 | Accepted | 1 | Integration test |
+
+**Boundaries and errors:** a booking cancelled by the member themselves creates no
+message. When a group booking is affected by one of these cases, every group member gets
+the message. A member who opens another member's message is rejected with 403
+(REQ-S-23).
+
 ## 7. Non-functional Requirements
 
 *To be written in KAN-24 (IDs `NFR-xx`).*
@@ -568,6 +588,7 @@ the implemented state is shown in the traceability table (Section 12).
 | `POST /api/closed-days` | Enter a closed day | Staff | REQ-S-20 | Later item |
 | `POST /api/members/{id}/warnings`, `/block`, `/unblock` | Warn, block, unblock | Staff | REQ-S-21 | Later item |
 | `GET /api/reports/usage?from=&to=` | Usage report | Staff | REQ-S-25 | Later item |
+| `GET /api/messages/mine` | Own message box | Member | REQ-S-26 | Later item |
 
 **Error format:** a rejected request returns HTTP 400 with the reason code, for example
 `{"reason": "OVERLAP"}` (REQ-S-22). A request without login returns 401; a request for a
@@ -626,4 +647,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 0.2 | 2026-12-05 | User requirements REQ-U-01 … REQ-U-11, system requirements REQ-S-01 … REQ-S-25 | KAN-32 |
 | 0.3 | 2026-12-05 | Interfaces, development requirements DEV-01 … DEV-05, assumptions A-01 … A-06 | KAN-32 |
 | 0.4 | 2026-12-05 | Aligned with the client session of 2026-12-05 (SQ-01 … SQ-16) and CR-06 … CR-08: REQ-U-09, REQ-S-10 … REQ-S-14, REQ-S-16 … REQ-S-19, REQ-S-21, REQ-S-22, REQ-S-24, glossary, A-02 … A-04; remaining open points not asked yet | KAN-32 |
-| 1.0 | 2026-12-06 | Client review of v0.4 (`docs/04-client-reviews.md`, Section 5): open points of REQ-S-11, REQ-S-13, REQ-S-19 and REQ-S-20 decided; REQ-S-02, REQ-S-08, REQ-S-14 and REQ-S-24 confirmed. First SRS baseline | KAN-32 |
+| 1.0 | 2026-12-06 | Client review of v0.4 (`docs/04-client-reviews.md`, Section 5): open points of REQ-S-11, REQ-S-13, REQ-S-19 and REQ-S-20 decided; REQ-S-02, REQ-S-08, REQ-S-14 and REQ-S-24 confirmed; new REQ-U-12 and REQ-S-26 (message box). First SRS baseline | KAN-32 |
