@@ -47,7 +47,7 @@ class BookingTimeRulesTest {
     @CsvSource({
         "10:30, 12:00",     // S-01 E1
         "10:00, 11:30",
-        "10:00:30, 11:00"   // seconds also count
+        "10:00:30, 11:00:30"   // seconds also count
     })
     
     void rejectsTimesNotOnFullHours(String start, String end) {

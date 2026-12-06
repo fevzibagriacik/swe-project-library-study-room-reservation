@@ -8,10 +8,10 @@ import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
 
 public class BookingTimeRules {
     public void validate(LocalDateTime start, LocalDateTime end) {
-        if (Duration.between(start, end).toHours() > 3) {
-            throw new InvalidBookingTimeException("A booking can last at most 3 hours.");
+        if (start == null || end == null) {
+            throw new InvalidBookingTimeException("Start and end time are required.");
         }
-
+        
         long hours = Duration.between(start, end).toHours();
         if (hours < 1 || hours > 3) {
             throw new InvalidBookingTimeException("A booking lasts 1 to 3 hours.");
@@ -23,9 +23,7 @@ public class BookingTimeRules {
         if (start.toLocalTime().isBefore(OPENING) || end.toLocalTime().isAfter(CLOSING)) {
             throw new InvalidBookingTimeException("Bookings must be within 08:00-22:00.");
         }
-        if (start == null || end == null) {
-            throw new InvalidBookingTimeException("Start and end time are required.");
-        }
+        
         if (!start.toLocalDate().equals(end.toLocalDate())) {
             throw new InvalidBookingTimeException("A booking must start and end on the same day.");
         }
