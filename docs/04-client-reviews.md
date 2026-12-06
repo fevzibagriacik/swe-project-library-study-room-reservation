@@ -592,7 +592,92 @@ Section 3.7 get the status "accepted" or "rejected", and any changed fact is rec
 
 *The reviewer is an agreed role-player: a team member who did not write the reviewed
 requirements. The SRS v1.0 (`docs/02-srs.md`, KAN-32) is written by Taşkın, so the reviewer
-is another member. Reviewer and date to be arranged in KAN-20, after KAN-32 is merged.*
+is another member (KAN-20).*
+
+### 4.1 Review details
+
+| Item | Value |
+|------|-------|
+| Reviewed document | SRS v1.0 (`docs/02-srs.md`, commit `c104cf3`) |
+| Reviewer | Fevzi (did not write the SRS) |
+| Date | 2026-12-07 |
+| Jira | KAN-20 |
+| Criteria (course guide) | Validity, consistency, completeness, realism, verifiability, comprehensibility, traceability |
+| Method | Each requirement was read against the client profile, the interview, the scenario analysis (Sections 1–3) and the change log. For each requirement the reviewer asked: can a test with one exact expected result be written? |
+| Sources for the proposed resolutions | Existing client answers and documents where they settle the point; otherwise a team proposal. All proposed resolutions are reviewed by the simulated client (Section 4.4). |
+
+Sections 7 (non-functional requirements) and 12 (traceability) are planned in KAN-24 and
+KAN-26 and were not reviewed.
+
+### 4.2 Findings and proposed resolutions
+
+**Severity:** Major = could lead to wrong code or tests · Minor = wording, reference or a
+small gap.
+**Status values:** Proposed · Accepted · Rejected
+
+| ID | Requirement | Criterion | Finding | Proposed resolution | Basis | Severity | Status |
+|----|-------------|-----------|---------|---------------------|-------|----------|--------|
+| IR-01 | REQ-S-22, Section 6.2 | Verifiability | When a request breaks more than one rule, the SRS does not say which reason code is returned. Example: 10:30–14:30 is not on full hours and lasts 4 hours. | The checks run in a fixed order and the first failed check gives the reason (Section 4.3). 10:30–14:30 is rejected with `NOT_FULL_HOUR`. | Scenario S-01, step 4 (Section 3.1) | Major | Proposed |
+| IR-02 | REQ-S-19 | Completeness | A booking around a short closure is not covered. Example: booking 09:00–12:00, closure 10:00–11:00, no free place for 09:00–12:00. | The booking keeps only the hours before the closure: 09:00–10:00 stays and counts 1 hour; 10:00–12:00 is cancelled and does not count. A booking is one interval and is not split into two parts. | SQ-11, CR-08, SRS glossary ("Booking") | Major | Proposed |
+| IR-03 | REQ-S-19 | Completeness | Valid closure periods are not defined. Examples: a closure from Monday 10:00 to Wednesday 22:00, an end before the start (14:00–10:00), a closure that lies fully in the past, 10:30–12:00. | A closure starts and ends on full hours, its end is after its start, and its start is at the earliest the current hour. A closure may cover several days. Any other closure is rejected with `INVALID_CLOSURE`. | BR-12 ("closed hours"), SQ-13 (at 10:30 a place is closed from 10:00) | Major | Proposed |
+| IR-04 | REQ-S-21, REQ-S-14 | Completeness | It is not defined whether a blocked member may be listed in another member's group booking. REQ-S-21 rejects only the blocked member's own requests, but a listed member holds the booking (REQ-S-13) and its hours count for them (SQ-15), so the block could be bypassed. Example: Ali is blocked; Deniz books G-03 for Deniz, Ali, Can and Ece. | A group booking whose list contains a blocked member is rejected with `MEMBER_BLOCKED`. | BR-15, G1, REQ-S-13, SQ-15 | Major | Proposed |
+| IR-05 | Whole SRS | Realism | 23 system requirements are Must for the time until 2027-01-01. | No change to the SRS. The client set the priorities: only the usage report can wait (Q-16, CR-06). The scope is tracked in risk R-03. | Q-16, CR-06, `docs/08-change-and-risk-log.md` R-03 | Major | Proposed |
+| IR-06 | REQ-S-04 … REQ-S-06 | Completeness | Bookings that cross midnight and requests without a start or end time are not covered; the KAN-28 code rejects both. | REQ-S-06: a booking starts and ends on the same day; 21:00–00:00 is outside the opening hours and is rejected with `OUTSIDE_OPENING_HOURS`. A request without a start or end time is rejected with `MISSING_TIME` (team decision: technical input check). | REQ-C5 (Q-03), KAN-28 | Minor | Proposed |
+| IR-07 | REQ-S-20 | Completeness | It is not defined whether staff can enter a past day or today as a closed day. | A past day cannot be entered as closed: ended bookings stay as records (SQ-08). If today is entered, bookings that have ended stay, a booking in use ends at once and is not moved (as in SQ-13), and later bookings are cancelled; none of their hours count. | SQ-08, SQ-13, REQ-S-17 | Minor | Proposed |
+| IR-08 | REQ-S-25 | Verifiability | It is not defined which bookings the usage report counts. Example: on Monday 10 seat bookings were made and 4 of them were cancelled; does the report show 10 or 6? | The report counts only Confirmed and Completed bookings (6 in the example); cancelled bookings are not counted. A group booking counts as one booking, and a relocated booking counts once. | Q-15, G5 ("how much each place and area was used"), SRS glossary | Minor | Proposed (client question) |
+| IR-09 | REQ-S-14 | Completeness | It is not defined whether the booker's own email must be in the group list. | The booker is one of the listed people (SQ-09); the booker's email is taken from the logged-in account. | SQ-09, SQ-16 | Minor | Proposed |
+| IR-10 | REQ-S-11 | Comprehensibility | "also partly used hours" can be read in more than one way. | Use the client's wording: booked hours count in full, also after a cancellation or if the member leaves early. | Q-04, F-02 | Minor | Proposed |
+| IR-11 | REQ-S-21 | Completeness | The effect of a warning and who sees it are not defined. Example: staff warn Ali for leaving his bag on a seat; can Ali still book, and does he see the warning? | A warning is a record with date, reason and staff member. It has no automatic effect on bookings and is visible only to staff; the member is not informed in the system. | Q-10, F-03, REQ-S-26 (message box covers booking changes only) | Minor | Proposed (client question) |
+| IR-12 | DEV-04 | Consistency | DEV-04 and the working agreement (Section 4) say that pull request titles start with the Jira key, but the team keeps the title that GitHub creates from the branch name (for example "Kan 28 implement booking duration …"). | DEV-04: branch names and commit messages start with the Jira key; the pull request title is the one GitHub creates from the branch name. The working agreement is updated in the same way. | Working agreement Section 4, for example pull requests #12 and #15 | Minor | Proposed |
+| IR-13 | Section 1.4 | Traceability | The references list proposal v1.1; the current version is 1.2 (2026-12-05). | Refer to proposal v1.2. | `docs/01-proposal.md` header | Minor | Proposed |
+| IR-14 | REQ-S-12 | Validity | The requirement was accepted by the team, not by the client. | Keep it. Add Q-03 to its source: two simultaneous requests must not bypass the 3-hour daily limit that the client set. | Section 3.7 (REQ-C18), Q-03 | Minor | Proposed |
+
+### 4.3 Order of the booking checks (IR-01)
+
+A booking request is checked in this order. The first failed check gives the reason code;
+later checks are not run. Steps 2–4, 6 and 8–12 follow scenario S-01 (step 4); the other
+steps are placed next to the related check.
+
+| Step | Check | Reason code | Requirement |
+|------|-------|-------------|-------------|
+| 1 | Start and end time are given | `MISSING_TIME` | REQ-S-04 (IR-06) |
+| 2 | Start and end are full hours | `NOT_FULL_HOUR` | REQ-S-04 |
+| 3 | The booking lasts 1, 2 or 3 hours | `INVALID_DURATION` | REQ-S-05 |
+| 4 | Inside the opening hours on one day | `OUTSIDE_OPENING_HOURS` | REQ-S-06 |
+| 5 | The booking has not ended | `ENDED` | REQ-S-08 |
+| 6 | Inside the booking window | `OUTSIDE_BOOKING_WINDOW` | REQ-S-07 |
+| 7 | Group list valid (group rooms only) | `INVALID_GROUP_SIZE`, `INVALID_GROUP_MEMBER`, `DUPLICATE_GROUP_MEMBER`, `NOT_A_MEMBER` | REQ-S-14 |
+| 8 | Daily limit of the booker and of every group member | `DAILY_LIMIT` | REQ-S-11 |
+| 9 | Neither the booker nor a group member is blocked | `MEMBER_BLOCKED` | REQ-S-21 (IR-04) |
+| 10 | Not a closed day | `CLOSED_DAY` | REQ-S-20 |
+| 11 | The place is not closed for maintenance | `PLACE_CLOSED` | REQ-S-19 |
+| 12 | No overlapping booking for the place | `OVERLAP` | REQ-S-09 |
+| 13 | No overlapping booking of the booker or a group member | `MEMBER_OVERLAP` | REQ-S-13 |
+
+The group list (step 7) is checked before the daily limit and the block, because both
+checks need the list.
+
+### 4.4 Review by the simulated client
+
+The proposed resolutions are reviewed by the simulated client (Library Manager,
+role-played by Serhat). IR-08 and IR-11 are open questions for the client; the other
+resolutions follow existing client answers or are team proposals that the client confirms.
+
+| Date | Participants | Findings reviewed | Client decision (simulated) |
+|------|--------------|-------------------|-----------------------------|
+| | Fevzi (reviewer), Serhat (simulated client) | IR-01 … IR-14 | |
+
+After the client review, each finding gets the status Accepted or Rejected with the date.
+The accepted resolutions are applied in SRS v1.1 (KAN-20), and a rule that changes a
+baseline fact is recorded in `docs/08-change-and-risk-log.md`.
+
+### 4.5 Follow-up outside the SRS
+
+- The KAN-28 code (`BookingTimeRules`) checks the duration before the full hours and
+  rejects a booking over midnight with its own message. After IR-01 and IR-06 are
+  accepted, the check order and the reason codes are aligned in the next item that changes
+  the booking rules.
+- Working agreement Section 4 is updated together with DEV-04 (IR-12).
 
 ## 5. Weekly Client Feedback
 
