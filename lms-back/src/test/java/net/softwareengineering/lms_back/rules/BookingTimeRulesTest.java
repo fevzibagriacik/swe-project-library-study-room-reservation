@@ -6,6 +6,7 @@ import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -36,7 +37,9 @@ class BookingTimeRulesTest {
         "12:00, 10:00"    // end before start
     })
     void rejectsInvalidDuration(String start, String end) {
-        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(at(start), at(end)));
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(at(start), at(end)));
+        assertTrue(ex.getMessage().contains("1 to 3 hours"));
     }
 
     // it must only accept full hours so these must give errors
@@ -46,8 +49,11 @@ class BookingTimeRulesTest {
         "10:00, 11:30",
         "10:00:30, 11:00"   // seconds also count
     })
+    
     void rejectsTimesNotOnFullHours(String start, String end) {
-        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(at(start), at(end)));
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(at(start), at(end)));
+        assertTrue(ex.getMessage().contains("full hours"));
     }
 
     // boundary test with opening and closing hours
@@ -65,21 +71,33 @@ class BookingTimeRulesTest {
         "22:00, 23:00"    // fully after closing
     })
     void rejectsBookingsOutsideOpeningHours(String start, String end) {
-        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(at(start), at(end)));
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(at(start), at(end)));
+        assertTrue(ex.getMessage().contains("08:00-22:00"));
     }
 
     //midnight test(day change test)
     @Test
     void rejectsBookingOverMidnight() {
         LocalDateTime start = at("21:00");
-        LocalDateTime end = LocalDateTime.of(DAY.plusDays(1), LocalTime.of(1, 0));
-        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(start, end));
+        LocalDateTime end = LocalDateTime.of(DAY.plusDays(1), LocalTime.of(0, 0));
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(start, end));
+        assertTrue(ex.getMessage().contains("same day"));
     }
 
     //imput error test
     @Test
     void rejectsMissingTimes() {
-        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(null, at("11:00")));
-        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(at("10:00"), null));
+        InvalidBookingTimeException noStart = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(null, at("11:00")));
+        assertTrue(noStart.getMessage().contains("required"));
+
+        InvalidBookingTimeException noEnd = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(at("10:00"), null));
+        assertTrue(noEnd.getMessage().contains("required"));
     }
+
+
+    
 }
