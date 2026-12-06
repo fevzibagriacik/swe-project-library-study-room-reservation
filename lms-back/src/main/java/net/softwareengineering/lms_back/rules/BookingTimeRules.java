@@ -26,6 +26,9 @@ public class BookingTimeRules {
         if (start == null || end == null) {
             throw new InvalidBookingTimeException("Start and end time are required.");
         }
+        if (!start.toLocalDate().equals(end.toLocalDate())) {
+            throw new InvalidBookingTimeException("A booking must start and end on the same day.");
+        }
     }
 
 
