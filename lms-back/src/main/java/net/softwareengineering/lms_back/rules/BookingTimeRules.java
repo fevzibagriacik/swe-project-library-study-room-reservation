@@ -1,6 +1,7 @@
 package net.softwareengineering.lms_back.rules;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
 
@@ -19,7 +20,12 @@ public class BookingTimeRules {
         if (!isFullHour(start) || !isFullHour(end)) {
             throw new InvalidBookingTimeException("Bookings start and end on full hours.");
         }
+        if (start.toLocalTime().isBefore(OPENING) || end.toLocalTime().isAfter(CLOSING)) {
+            throw new InvalidBookingTimeException("Bookings must be within 08:00-22:00.");
+        }
+        
     }
+
 
 
 
@@ -33,4 +39,6 @@ public class BookingTimeRules {
     private static boolean isFullHour(LocalDateTime t) {
         return t.getMinute() == 0 && t.getSecond() == 0 && t.getNano() == 0;
     }
+    private static final LocalTime OPENING = LocalTime.of(8, 0);
+    private static final LocalTime CLOSING = LocalTime.of(22, 0);
 }
