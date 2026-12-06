@@ -10,5 +10,11 @@ public class BookingTimeRules {
         if (Duration.between(start, end).toHours() > 3) {
             throw new InvalidBookingTimeException("A booking can last at most 3 hours.");
         }
+
+        long hours = Duration.between(start, end).toHours();
+        if (hours < 1 || hours > 3) {
+            throw new InvalidBookingTimeException("A booking lasts 1 to 3 hours.");
+        }
+        
     }
 }
