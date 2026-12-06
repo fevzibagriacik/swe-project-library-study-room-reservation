@@ -39,7 +39,7 @@ class BookingTimeRulesTest {
     void rejectsInvalidDuration(String start, String end) {
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(at(start), at(end)));
-        assertTrue(ex.getMessage().contains("1 to 3 hours"));
+        assertTrue(ex.getMessage().contains("1 to 3 hours"), ex.getMessage());
     }
 
     // it must only accept full hours so these must give errors
@@ -53,7 +53,7 @@ class BookingTimeRulesTest {
     void rejectsTimesNotOnFullHours(String start, String end) {
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(at(start), at(end)));
-        assertTrue(ex.getMessage().contains("full hours"));
+        assertTrue(ex.getMessage().contains("full hours"), ex.getMessage());
     }
 
     // boundary test with opening and closing hours
@@ -73,7 +73,7 @@ class BookingTimeRulesTest {
     void rejectsBookingsOutsideOpeningHours(String start, String end) {
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(at(start), at(end)));
-        assertTrue(ex.getMessage().contains("08:00-22:00"));
+        assertTrue(ex.getMessage().contains("08:00-22:00"), ex.getMessage());
     }
 
     //midnight test(day change test)
@@ -83,7 +83,7 @@ class BookingTimeRulesTest {
         LocalDateTime end = LocalDateTime.of(DAY.plusDays(1), LocalTime.of(0, 0));
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(start, end));
-        assertTrue(ex.getMessage().contains("same day"));
+        assertTrue(ex.getMessage().contains("same day"), ex.getMessage());
     }
 
     //imput error test
@@ -91,11 +91,11 @@ class BookingTimeRulesTest {
     void rejectsMissingTimes() {
         InvalidBookingTimeException noStart = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(null, at("11:00")));
-        assertTrue(noStart.getMessage().contains("required"));
+        assertTrue(noStart.getMessage().contains("required"), noStart.getMessage());
 
         InvalidBookingTimeException noEnd = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(at("10:00"), null));
-        assertTrue(noEnd.getMessage().contains("required"));
+        assertTrue(noEnd.getMessage().contains("required"), noEnd.getMessage());
     }
 
 
