@@ -1,0 +1,650 @@
+# Software Requirements Specification: Library Study Room Reservation System
+
+Jira: KAN-32 · Version: 1.0 · Date: 2026-12-06
+
+> The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
+> Client statements used as sources in this document are simulated and are not evidence
+> from a real organization.
+
+---
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This document specifies the requirements of the Library Study Room Reservation System.
+It turns the requirement candidates from the client interview and the scenario analysis
+(`docs/04-client-reviews.md`, Sections 2.6 and 3.7) into classified, traceable user and
+system requirements. It is the requirements baseline for development, tests and reviews.
+
+### 1.2 Readers
+
+- The development team: to implement and test the requirements.
+- The simulated client (Library Manager): to check that the requirements match the needs.
+- The independent reviewer (KAN-20) and the instructor.
+
+### 1.3 Conventions
+
+- "Shall" marks a mandatory requirement. "Should" and "may" are not used in requirement
+  statements; optional features are expressed by the priority.
+- Requirement IDs: `REQ-U-xx` user requirements (Section 5), `REQ-S-xx` system
+  requirements (Section 6), `NFR-xx` non-functional requirements (Section 7),
+  `DEV-xx` development requirements (Section 10).
+- Classification is recorded on two separate dimensions: level (user / system) and
+  type (functional / non-functional).
+- Priority uses MoSCoW: Must, Should, Could, Won't (this version).
+- Status values: **Proposed** (waits for a client decision) · **Accepted** ·
+  **Implemented** · **Verified** · **Rejected** · **Deferred**.
+- Source codes: `Q-xx` interview question (04, Section 2.1), `SQ-xx` scenario question
+  (04, Section 3.8), `BR-xx` booking rule (04, Section 1.9), `S-xx Ex` scenario and
+  variation (04, Section 3), `CR-xx` change (08), `A-xx` assumption (Section 11),
+  `Domain` knowledge of the problem domain.
+- All times are the library's local time; "today" is the library's calendar day (A-01).
+
+### 1.4 References
+
+| Document | Content |
+|----------|---------|
+| `docs/00-working-agreement.md` | Board rules, Definition of Done |
+| `docs/01-proposal.md` (v1.1) | Initial scope, MVP, risks, stack |
+| `docs/04-client-reviews.md` | Client profile, interview, scenario analysis, reviews |
+| `docs/08-change-and-risk-log.md` | Change log (CR-xx) and risk register (R-xx) |
+| `docs/03-uml.md` | UML models (KAN-25) |
+
+## 2. Scope and System Boundary
+
+### 2.1 Product
+
+A web application with which the members of Kuzeypark District Library (fictional) book
+study places, and with which library staff manage bookings and places. It replaces the
+paper sheet at the front desk (profile 1.7, problems P1–P6).
+
+### 2.2 Inside the system
+
+- Place catalogue: 324 places (288 open seats, 20 individual rooms, 16 group rooms)
+  with type, floor and capacity (profile 1.5).
+- Free place search by date, hour, floor and type.
+- Booking creation under the booking rules; group member list for group rooms.
+- Cancellation by the booker or by staff.
+- A member's own booking list.
+- Staff functions: all bookings, cancel any booking, close places for maintenance with
+  relocation of affected bookings, closed days, warn and block members.
+- Usage report (lowest priority).
+- Simple role-based login for members and staff.
+
+### 2.3 Outside the system
+
+- Login integration with city systems: replaced by seeded synthetic accounts (profile 1.10).
+- Real member data: only synthetic data is used (profile 1.2, 1.10).
+- Not in this version (profile 1.11, proposal Section 6): calendar integration, recurring
+  bookings, email or SMS reminders, automatic no-show detection, the booking-rate
+  exception (CR-02).
+
+### 2.4 Interfaces (summary)
+
+| Interface | Users | Details |
+|-----------|-------|---------|
+| Web user interface (React SPA) | Members, staff | Section 8 |
+| REST API (Spring Boot) | Web user interface | Section 8 |
+| SQLite database | REST API | Places, users, bookings |
+
+## 3. Stakeholders
+
+All stakeholders are simulated and role-played by team members (proposal Section 7,
+profile Section 1).
+
+| Stakeholder | Type | Goals | Possible conflicts | Decision authority |
+|-------------|------|-------|--------------------|--------------------|
+| Library Manager | Client | Fair use (G1), no double bookings (G2), less front-desk work (G3), usage data (G5) | Wants strict limits; members want flexibility | Scope, booking rules, acceptance (profile 1.2) |
+| Library staff | Operate the system | Simple screens, quick handling of exceptions | Want fewer manual steps; the manager wants control | Daily operations; which staff are administrators is decided by the manager |
+| Members (mostly students) | Use the system | See free places (G4), book quickly, long sessions | Want more hours than the daily limit allows | None; give feedback |
+| Security staff | Affected without using | All places empty at 22:00 (profile 1.4) | Late bookings delay closing checks | None |
+| Municipality IT unit | Affected without using | Standard containerized deployment, low maintenance | May restrict hosting | Hosting and login integration (profile 1.2) |
+| City library directorate | Affected without using | – | – | Opening hours (profile 1.2) |
+
+## 4. Glossary
+
+| Term | Meaning |
+|------|---------|
+| Place | Anything bookable: an open seat, an individual study room or a group study room |
+| Place type | `SEAT`, `INDIVIDUAL_ROOM` or `GROUP_ROOM` |
+| Capacity | Number of people a place holds (1 for seats and individual rooms) |
+| Member | A registered library user who books places |
+| Staff | A library employee who uses the staff functions; the Library Manager decides which employees get this role (profile 1.2) |
+| Booking | A reservation of one place by one member for an interval of full hours |
+| Booker | The member who created a booking |
+| Group member | A registered library member listed in a group room booking (name and email); the booker is one of the group members (SQ-09, SQ-16) |
+| Interval | Start and end time of a booking, treated as [start, end) |
+| Overlap | Two intervals [s1, e1) and [s2, e2) overlap when s1 < e2 and s2 < e1 |
+| Daily limit | The maximum booked hours of a member on one day (3 hours, CR-01) |
+| Booking window | Today and the next 13 days (Q-05) |
+| Closed day | A day on which the library is closed, entered by staff (Q-13) |
+| Maintenance closure | A period in which staff close one place; it cannot be booked |
+| Relocation | Moving a booking affected by a maintenance closure to another free place |
+| Block | A staff action that stops a member from creating bookings until staff remove it |
+| Confirmed / Cancelled / Completed | Booking states (state diagram in `docs/03-uml.md`) |
+
+## 5. User Requirements
+
+User requirements describe what members, staff and the manager can do, in the users'
+language. Each one is refined by the system requirements in Section 6.
+
+| ID | Statement | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----|-----------|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| REQ-U-01 | A member shall be able to see which places are free for a chosen date and time, filtered by floor and place type. | User · Functional | G4, profile 1.11, Q-01 | Members check availability before coming to the library (P3) | Must | REQ-U-11 | Accepted | 1 | Acceptance test, demo |
+| REQ-U-02 | A member shall be able to book a free place for 1 to 3 full hours, within the booking rules. | User · Functional | BR-01 … BR-04, BR-08, BR-10, Q-03 | Replaces the paper sheet; prevents disputes (P1, P6) | Must | REQ-U-01 | Accepted | 1 | Acceptance test, demo |
+| REQ-U-03 | A member shall be able to book a group study room for a group by listing the group members. | User · Functional | BR-09, Q-11 | Group rooms are the busiest place type (profile 1.6) | Must | REQ-U-02 | Accepted | 1 | Acceptance test |
+| REQ-U-04 | A member shall be able to see their upcoming and past bookings, including changes made by staff or by a relocation. | User · Functional | profile 1.11, Q-07 | Members must know where and when they booked, also after a change | Must | REQ-U-02 | Accepted | 1 | Acceptance test, demo |
+| REQ-U-05 | A member shall be able to cancel their own booking, also during the booked time. | User · Functional | BR-07, BR-11 | Unused hours become free for others (P5) | Must | REQ-U-04 | Accepted | 1 | Acceptance test, demo |
+| REQ-U-06 | Staff shall be able to see all bookings and cancel any booking, for example a no-show. | User · Functional | BR-14, Q-09, profile 1.11 | Staff handle exceptions instead of sheets (G3) | Must | REQ-U-11 | Accepted | 1 | Acceptance test |
+| REQ-U-07 | Staff shall be able to close a place for maintenance; affected bookings are moved to another place or cancelled. | User · Functional | BR-12, BR-13, Q-07, Q-08, CR-04 | Maintenance must not leave members without a place | Must | REQ-U-06 | Accepted | 1 | Acceptance test |
+| REQ-U-08 | Staff shall be able to enter the days on which the library is closed. | User · Functional | Q-13, CR-06 | Public holidays and other closed days | Must | REQ-U-11 | Accepted | 1 | Acceptance test |
+| REQ-U-09 | Staff shall be able to warn and block a member and remove a block. | User · Functional | BR-15, Q-10, Q-16, CR-06 | Repeated no-shows and rule breaking (G1) | Must | REQ-U-11 | Accepted | 1 | Acceptance test |
+| REQ-U-10 | The Library Manager shall be able to see a usage report. | User · Functional | BR-16, Q-15, Q-16, CR-05 | Planning information (G5, P7) | Could | REQ-U-02 | Accepted | 1 | Demo |
+| REQ-U-11 | Members and staff shall be able to log in; what they see and do depends on their role. | User · Functional | profile 1.10, proposal Section 5 | Members' and staff functions must be separated | Must | – | Accepted | 1 | Acceptance test |
+| REQ-U-12 | A member shall receive a message in their message box when one of their bookings is changed or cancelled by someone else. | User · Functional | client review 2026-12-06 | Members learn about changes without checking every booking; email and SMS are out of scope | Should | REQ-U-04 | Accepted | 1 | Acceptance test |
+
+## 6. System Requirements
+
+System requirements state what the system does in detail. Each one lists its
+boundaries and error outcomes. A rejected request never creates or changes a booking.
+Rejection reasons are given as codes (for example `OVERLAP`); how the reason is shown
+to the member is REQ-S-22.
+
+The scenario questions SQ-01 … SQ-16 were answered in the client session on 2026-12-05
+(`docs/04-client-reviews.md`, Section 3.8). The requirements below follow those answers
+and the changes CR-06 … CR-08 (`docs/08-change-and-risk-log.md`). Points that the client
+has not been asked yet are listed as open points and are not answered by the team.
+
+### 6.1 Places and search
+
+#### REQ-S-01 Place catalogue
+
+The system shall store 324 places, each with a code, type (`SEAT`, `INDIVIDUAL_ROOM`,
+`GROUP_ROOM`), floor and capacity, as listed in profile Section 1.5, and shall apply the
+same booking rules to all place types.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C4, Q-01, Q-02, profile 1.5 | One place model for all types (F-01) | Must | – | Accepted | 1 | Integration test |
+
+**Boundaries and errors:** 288 seats (capacity 1), 20 individual rooms (capacity 1),
+16 group rooms (G-01 and G-16: 8; G-02 and G-15: 6; G-03 … G-14: 4); 384 people in total.
+Loading the synthetic data twice does not create duplicate places.
+
+#### REQ-S-02 Accessibility seats
+
+The system shall mark seats 95–100 as accessibility seats in the place list. Any member
+shall be able to book them; the system shall not check the priority.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C14, Q-12, client review 2026-12-06 | Members with disabilities find these seats | Should | REQ-S-01 | Accepted | 1 | Integration test |
+
+**Boundaries and errors:** seats 94 and 101 are not marked; seats 95 and 100 are marked.
+
+#### REQ-S-03 Free place search
+
+The system shall list the places that are free for a whole requested interval on a
+requested date, and shall filter the list by floor and place type.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-U-01, profile 1.11, S-01 | Availability before coming to the library (G4) | Must | REQ-S-01, REQ-S-09, REQ-S-18, REQ-S-20 | Accepted | 1 | Integration test, acceptance test |
+
+**Boundaries and errors:** a place is free when it has no Confirmed booking that
+overlaps the interval and no maintenance closure in it. On a closed day no place is
+listed. If no place is free, the list is empty and a message says so. The search
+interval follows REQ-S-04, REQ-S-06 and REQ-S-07; an invalid interval is rejected with
+the same reason codes.
+
+### 6.2 Booking rules
+
+#### REQ-S-04 Full hours
+
+The system shall accept a booking only if its start and end are full hours.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C5, BR-02, Q-03 | Simple, comparable slots | Must | – | Accepted | 1 | Unit test (TDD) |
+
+**Boundaries and errors:** 10:00–12:00 accepted. 10:30–12:00 and 10:00–11:30 rejected
+with `NOT_FULL_HOUR`.
+
+#### REQ-S-05 Booking duration
+
+The system shall accept a booking only if it lasts 1, 2 or 3 hours.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C5, BR-03, Q-03 | Nobody holds a place for the whole day (G1, P4) | Must | REQ-S-04 | Accepted | 1 | Unit test (TDD) |
+
+**Boundaries and errors:** 1 and 3 hours accepted. 0 hours, 4 hours, and an end before
+the start rejected with `INVALID_DURATION`.
+
+#### REQ-S-06 Opening hours
+
+The system shall accept a booking only if it starts at or after 08:00 and ends at or
+before 22:00.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C5, profile 1.4 | All places must be empty at 22:00 (security staff) | Must | REQ-S-04 | Accepted | 1 | Unit test (TDD) |
+
+**Boundaries and errors:** 08:00–09:00 and 21:00–22:00 accepted. 07:00–08:00 and
+21:00–23:00 rejected with `OUTSIDE_OPENING_HOURS`.
+
+#### REQ-S-07 Booking window
+
+The system shall accept a booking only if its date is today or one of the next 13 days.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C7, BR-04, Q-05 | Fair access; no booking far in advance | Must | – | Accepted | 1 | Unit test (TDD, fixed clock) |
+
+**Boundaries and errors:** with today = Monday 2026-12-14: 2026-12-14 and 2026-12-27
+accepted; 2026-12-13 and 2026-12-28 rejected with `OUTSIDE_BOOKING_WINDOW`. "Today"
+follows A-01.
+
+#### REQ-S-08 Started hour
+
+The system shall accept a booking for an hour that has already started; the booking
+starts at that full hour and the whole hour counts toward the daily limit.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C8, BR-08, Q-06 | Nobody waits for an empty place | Must | REQ-S-04, REQ-S-11 | Accepted | 1 | Unit test (TDD, fixed clock) |
+
+**Boundaries and errors:** at 10:20, 10:00–11:00 is accepted and counts 1 hour. A
+booking that ends at or before the current time is rejected with `ENDED` (Domain: a
+past interval cannot be used; confirmed in the client review of 2026-12-06).
+
+#### REQ-S-09 No overlapping bookings for a place
+
+The system shall reject a booking whose interval overlaps a Confirmed booking for the
+same place. Intervals [s1, e1) and [s2, e2) overlap when s1 < e2 and s2 < e1.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C1, BR-10, S-02 | No double bookings (G2, P1) | Must | REQ-S-01 | Accepted | 1 | Unit and integration test (TDD) |
+
+**Boundaries and errors:** with a Confirmed booking 10:00–12:00: identical, inner
+(10:00–11:00), enclosing (09:00–12:00) and partial (11:00–13:00) requests rejected with
+`OVERLAP`; adjacent 09:00–10:00 and 12:00–13:00 accepted; the same hours for another place
+accepted. A Cancelled booking does not block the place (S-02 E6). The existing booking
+stays unchanged.
+
+#### REQ-S-10 Simultaneous requests for a place
+
+When several requests for the same place and overlapping intervals arrive at the same
+time, the system shall create at most one booking and reject the others with `OVERLAP`.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C17, BR-10, S-02 E7, R-01, SQ-05 | BR-10 must also hold under concurrent requests (SF-02) | Must | REQ-S-09 | Accepted | 1 | Multi-threaded integration test (TDD) |
+
+**Boundaries and errors:** with 2 and with 50 parallel requests, exactly one booking
+exists afterwards. The request processed first wins; the others are rejected with
+`OVERLAP` (SQ-05).
+
+#### REQ-S-11 Daily limit
+
+The system shall reject a booking if the member's booked hours on the day the place is
+used, including the new booking, would exceed 3 hours, across all place types. The
+following hours count toward the limit:
+
+- hours of the member's Confirmed and Completed bookings;
+- hours of bookings the member cancelled, also partly used hours;
+- hours of bookings cancelled by staff, if the staff member chose that they count
+  (REQ-S-18);
+- hours of a group booking, for every group member.
+
+Hours lost through maintenance never count (REQ-S-19).
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C6, BR-05, Q-03, Q-04, CR-01, CR-08, SQ-02, SQ-07, SQ-11, SQ-13, SQ-15 | Fair access (G1); booking and cancelling again and again is not possible (F-02); hours lost through maintenance are not the member's fault (CR-08) | Must | REQ-S-05, REQ-S-18, REQ-S-19 | Accepted | 1 | Unit test (TDD) |
+
+**Boundaries and errors:** with 2 hours booked, a 1-hour booking is accepted (3 hours)
+and a 2-hour booking is rejected with `DAILY_LIMIT`. After a 3-hour booking cancelled by
+the member, any new booking on that day is rejected with `DAILY_LIMIT`. A booking made on
+Monday for Wednesday counts on Wednesday (SQ-02). A 2-hour booking cancelled by staff
+with "does not count" adds 0 hours. A 2-hour group booking for G-03 adds 2 hours to each
+of its 4 group members (SQ-15).
+A group booking that would bring any group member, not only the booker, over 3 hours is
+rejected with `DAILY_LIMIT` (client review 2026-12-06).
+
+#### REQ-S-12 Simultaneous requests of one member
+
+When several booking requests of the same member arrive at the same time, the system
+shall still keep the daily limit of REQ-S-11.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C18, S-02 E8, SF-02 | Two browser tabs must not bypass the limit | Must | REQ-S-11 | Accepted (team decision, 04 Section 3.7) | 1 | Multi-threaded integration test |
+
+**Boundaries and errors:** a member with 2 hours booked sends two 1-hour requests at the
+same time: at most one is accepted, the other is rejected with `DAILY_LIMIT`.
+
+#### REQ-S-13 One place at a time for a member
+
+The system shall reject a booking that overlaps another Confirmed booking of the same
+member, also for a different place. A member listed in a group booking holds that booking.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C16, S-01 E9, SF-01, SQ-01, Q-16 | A member uses one place at a time (P2, P4) | Must | REQ-S-09 | Accepted | 1 | Unit test |
+
+**Boundaries and errors:** seat 12 at 10:00–11:00 and I-05 at 10:00–11:00 for the same
+member → second request rejected with `MEMBER_OVERLAP`; I-05 at 11:00–12:00 accepted.
+A member listed in a group booking for G-03 at 10:00–12:00 → their own booking for seat 12
+at 10:00–11:00, or a second group booking listing them at 11:00–12:00, is rejected with
+`MEMBER_OVERLAP` (client review 2026-12-06).
+
+### 6.3 Group bookings
+
+#### REQ-S-14 Group member list
+
+For a group room booking the system shall require the name and email of each group
+member; the booker is counted as one of them. The number of people shall equal the room
+capacity, each email shall appear only once, and each email shall belong to a registered
+library member.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C12, BR-09, Q-11, CR-03, SQ-09, SQ-10, SQ-16 | Group rooms are used by full groups | Must | REQ-S-01 | Accepted | 1 | Unit test |
+
+**Boundaries and errors:** for G-03 (capacity 4) the booker and 3 others are accepted;
+3 or 5 people rejected with `INVALID_GROUP_SIZE`; a missing name or an invalid email
+rejected with `INVALID_GROUP_MEMBER`; the same email twice rejected with
+`DUPLICATE_GROUP_MEMBER`; an email that belongs to no registered member rejected with
+`NOT_A_MEMBER`. A relocation keeps the group size valid, because a group moves only to a
+room with the same capacity (REQ-S-19, CR-07).
+
+### 6.4 Cancellation
+
+#### REQ-S-15 Cancellation authority
+
+The system shall allow only the booker or a staff member to cancel a booking.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C3, BR-11 | Members cannot cancel each other's bookings | Must | REQ-S-23 | Accepted | 1 | Unit test (TDD), integration test |
+
+**Boundaries and errors:** another member's cancel request is rejected with
+`NOT_AUTHORIZED`; the booking stays unchanged (S-03 E1).
+
+#### REQ-S-16 Effect of a cancellation
+
+When a booking is cancelled, the system shall set its state to Cancelled and the place
+shall become free for the cancelled hours immediately. A member shall also be able to
+cancel during the booked time; then the hour that has started and all later hours become
+free.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | BR-07, REQ-C21, S-03, SQ-06 | Unused hours are available to others (P5) | Must | REQ-S-15 | Accepted | 1 | Unit test |
+
+**Boundaries and errors:** after a cancellation another member can book the same hours.
+A member who cancels at 11:20 during 10:00–13:00 frees 11:00–13:00 (SQ-06). The hours of
+a booking cancelled by the member still count toward the member's daily limit
+(REQ-S-11, Q-04). How such a booking is stored (SF-03) is modelled in the state diagram
+(`docs/03-uml.md`, KAN-25).
+
+#### REQ-S-17 Cancellable bookings
+
+The system shall allow cancelling only a Confirmed booking that has not ended.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C20, S-03 E4, E5, SQ-08, Q-16 | Past and cancelled bookings stay as records | Must | REQ-S-16 | Accepted | 1 | Unit test |
+
+**Boundaries and errors:** cancelling a Cancelled booking or a booking that ended
+yesterday is rejected with `NOT_CANCELLABLE`.
+
+#### REQ-S-18 Staff cancellation
+
+The system shall allow staff to cancel any Confirmed booking, also during the booked time.
+When cancelling, the staff member shall choose whether the booking's hours count toward
+the member's daily limit.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C10, BR-14, Q-09, SQ-07, CR-08 | No-shows are decided by staff, not by the system (F-03); staff judge each case (CR-08) | Must | REQ-S-15, REQ-S-16 | Accepted | 1 | Integration test |
+
+**Boundaries and errors:** the system does not detect no-shows automatically. The
+member sees in their booking list that the booking was cancelled, but not who cancelled
+it (SQ-07), and receives a message (REQ-S-26). A cancellation caused by maintenance
+(REQ-S-19) is not a staff cancellation in this sense: its hours never count.
+
+### 6.5 Closures
+
+#### REQ-S-19 Maintenance closure and relocation
+
+When staff close a place for a period, the system shall reject new bookings for that
+place in the period and shall handle each affected Confirmed booking as follows:
+
+1. The booking moves as a whole to a place of the same type that is free for all its
+   hours (for group rooms: a room with the same capacity). If several places are valid,
+   the one with the lowest place number is chosen, also on another floor.
+2. If no such place is free, the booking keeps its hours outside the closed period: the
+   hours before the period if it starts before it (SQ-11), or the hours after the period
+   if it starts inside it and ends after it (client review 2026-12-06); its other hours
+   are cancelled.
+3. Otherwise the booking is cancelled.
+
+Staff can also close a place at once while a booking is in use: that booking ends
+immediately and is not moved. Hours lost through maintenance never count toward the
+daily limit (REQ-S-11). The member sees the change in their booking list and receives a
+message (REQ-S-26).
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C9, BR-12, BR-13, Q-07, Q-08, CR-04, CR-07, CR-08, SQ-11 … SQ-14 | Members keep a place when maintenance is needed (F-04); "people = capacity" (REQ-S-14) always holds (CR-07) | Must | REQ-S-09, REQ-S-11, REQ-S-14 | Accepted | 1 | Integration test, acceptance test |
+
+**Boundaries and errors:** a booking request for a closed period is rejected with
+`PLACE_CLOSED`. A relocation must not create an overlap (REQ-S-09, S-05 E4). Planned and
+emergency maintenance follow the same rule (Q-08). Examples (S-05):
+
+- G-05 is closed 10:00–14:00. X (4 people, 10:00–12:00) moves to G-06 (4 people), not to
+  G-02 (6 people) or G-01 (8 people) (SQ-12). Y (12:00–13:00) is cancelled because no
+  4-person room is free; its hour does not count (CR-08).
+- A booking 09:00–11:00 with a closure from 10:00 moves as a whole if a place is free
+  09:00–11:00; otherwise it keeps 09:00–10:00, which counts 1 hour (SQ-11).
+- At 10:30 staff close a place from 10:00 while a booking 10:00–12:00 is in use: the
+  booking ends at once, is not moved, and none of its hours count (SQ-13).
+
+- A booking 13:00–15:00 with a closure 10:00–14:00 moves as a whole if a place is free
+  13:00–15:00; otherwise it keeps 14:00–15:00, which counts 1 hour (client review
+  2026-12-06).
+
+#### REQ-S-20 Closed days
+
+The system shall allow staff to enter closed days and shall reject every booking on a
+closed day. If a day is entered as closed while bookings exist on it, the system shall
+cancel all of them automatically; their hours do not count toward the daily limit, and the
+members see the cancellation in their booking list and receive a message (REQ-S-26).
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C13, Q-13, profile 1.4, client review 2026-12-06 | The library is closed on public holidays | Must | REQ-S-11, REQ-S-23, REQ-S-24 | Accepted | 1 | Unit test |
+
+**Boundaries and errors:** a request on a closed day is rejected with `CLOSED_DAY`.
+Staff enter 2026-12-31 as closed while three bookings exist on that day → all three are
+cancelled, none of their hours count, and each member sees the cancelled booking in their
+list and has a message in their message box (client review 2026-12-06).
+
+### 6.6 Members and roles
+
+#### REQ-S-21 Warn and block
+
+The system shall allow staff to record a warning for a member, to block a member and to
+remove a block. A blocked member's booking requests shall be rejected. A block shall end
+only when staff remove it.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C11, BR-15, Q-10, Q-16, CR-06, SQ-03 | Repeated no-shows and rule breaking (G1) | Must | REQ-S-23 | Accepted | 1 | Unit test |
+
+**Boundaries and errors:** a request by a blocked member is rejected with
+`MEMBER_BLOCKED`; after unblocking, the member can book again. The future bookings of a
+blocked member stay; staff cancel them by hand if needed (SQ-03, OT-09).
+
+#### REQ-S-22 Rejection reason
+
+When the system rejects a request, it shall tell the member the reason only; it shall not
+suggest another place or time.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C19, S-01, S-02, SQ-04, Q-16 | Members understand what to change; fewer questions at the front desk (G3) | Must | REQ-S-04 … REQ-S-21 | Accepted | 1 | Integration test |
+
+**Boundaries and errors:** the API returns the reason code with the error (Section 8);
+the user interface shows a text for each code (KAN-33).
+
+#### REQ-S-23 Login and roles
+
+The system shall require login for all functions except the login itself, and shall
+allow staff functions (REQ-S-18 … REQ-S-21, REQ-S-25) only to staff.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | profile 1.10, proposal Section 5 | Members' and staff functions are separated | Must | – | Accepted | 1 | Integration test |
+
+**Boundaries and errors:** a request without login is rejected (HTTP 401); a member
+calling a staff function is rejected (HTTP 403). Accounts are seeded synthetic accounts.
+
+#### REQ-S-24 Booking list
+
+The system shall show a member their bookings with place, date, hours and state, split
+into upcoming and past, including bookings changed by a relocation or cancelled by staff.
+The list does not show who cancelled a booking.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-U-04, Q-07, SQ-07, profile 1.11 | Members see changes without visiting the desk | Must | REQ-S-16, REQ-S-19 | Accepted | 1 | Integration test, demo |
+
+**Boundaries and errors:** a member sees only their own bookings; staff see all bookings.
+A booking whose end time has passed is shown as Completed (proposal Section 5; confirmed in
+the client review of 2026-12-06).
+
+#### REQ-S-25 Usage report
+
+The system shall show staff the number of bookings per day and per place type for a
+selected date range. No-shows are not shown.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-C15, BR-16, Q-15, Q-16, CR-05 | Planning information (G5) | Could | REQ-S-23 | Accepted | 1 | Demo |
+
+**Boundaries and errors:** a date range with no bookings shows zero counts. An end date
+before the start date is rejected.
+
+#### REQ-S-26 Message box
+
+The system shall put a message in a member's message box whenever one of the member's
+bookings is changed or cancelled by someone other than the member: a staff cancellation
+(REQ-S-18), a relocation or cancellation because of a closure (REQ-S-19) and a
+cancellation because of a closed day (REQ-S-20). The message names the booking, what
+happened and whether the hours count toward the daily limit. A member sees only their own
+messages.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Functional | REQ-U-12, client review 2026-12-06 | Members are notified without email or SMS, which are out of scope (proposal) | Should | REQ-S-18, REQ-S-19, REQ-S-20, REQ-S-23 | Accepted | 1 | Integration test |
+
+**Boundaries and errors:** a booking cancelled by the member themselves creates no
+message. When a group booking is affected by one of these cases, every group member gets
+the message. A member who opens another member's message is rejected with 403
+(REQ-S-23).
+
+## 7. Non-functional Requirements
+
+*To be written in KAN-24 (IDs `NFR-xx`).*
+
+## 8. Interfaces
+
+### 8.1 User interface
+
+A web application (React single-page application) that runs in the browser on phones and
+laptops; no mobile app (profile 1.10). Staff screens must be usable without training
+(profile 1.1, 1.10). The screens are designed as wireframes in `docs/10-ui-design.md`
+(KAN-33).
+
+### 8.2 REST API
+
+The web interface uses a JSON REST API under `/api`. The endpoints below are **planned**;
+the implemented state is shown in the traceability table (Section 12).
+
+| Endpoint | Purpose | Role | Requirements | Planned in |
+|----------|---------|------|--------------|------------|
+| `GET /api/places?type=&floor=` | List places | Member, staff | REQ-S-01, REQ-S-02 | KAN-27 |
+| `GET /api/places/free?date=&start=&end=&type=&floor=` | Free place search | Member, staff | REQ-S-03 | Later item |
+| `POST /api/bookings` | Create a booking (group members for group rooms) | Member | REQ-S-04 … REQ-S-14 | KAN-28 |
+| `GET /api/bookings/mine` | Own booking list | Member | REQ-S-24 | Later item |
+| `POST /api/bookings/{id}/cancel` | Cancel a booking | Booker, staff | REQ-S-15 … REQ-S-18 | Later item |
+| `GET /api/bookings` | All bookings | Staff | REQ-S-18 | Later item |
+| `POST /api/places/{id}/closures` | Close a place for maintenance | Staff | REQ-S-19 | Later item |
+| `POST /api/closed-days` | Enter a closed day | Staff | REQ-S-20 | Later item |
+| `POST /api/members/{id}/warnings`, `/block`, `/unblock` | Warn, block, unblock | Staff | REQ-S-21 | Later item |
+| `GET /api/reports/usage?from=&to=` | Usage report | Staff | REQ-S-25 | Later item |
+| `GET /api/messages/mine` | Own message box | Member | REQ-S-26 | Later item |
+
+**Error format:** a rejected request returns HTTP 400 with the reason code, for example
+`{"reason": "OVERLAP"}` (REQ-S-22). A request without login returns 401; a request for a
+function of another role returns 403 (REQ-S-23).
+
+### 8.3 Database
+
+SQLite file database accessed through Spring Data JPA (proposal Section 10). Tests use a
+separate database file, not the development database.
+
+### 8.4 External systems
+
+None. Login with city systems is replaced by seeded synthetic accounts (Section 2.3).
+
+## 9. Models
+
+UML models are kept in `docs/03-uml.md` (KAN-25).
+
+## 10. Development Requirements
+
+These are organizational requirements on how the system is developed. They are not
+product functions and are decided by the team (change log 1.2, step 3).
+
+| ID | Statement | Classification | Source | Rationale | Priority | Status | Version | Verification |
+|----|-----------|----------------|--------|-----------|----------|--------|---------|--------------|
+| DEV-01 | Every pull request shall be approved by a member other than its author before it is merged into `main`. | Development · Organizational | Working agreement 4, proposal 10 | Defects and misunderstandings are found before merge | Must | Accepted | 1 | Inspection (GitHub branch rule, pull request history) |
+| DEV-02 | The CI pipeline shall build the backend and frontend and run all tests on every pull request; a pull request shall be merged only when CI passes. | Development · Organizational | Proposal 10, KAN-13 | Broken code does not reach `main` | Must | Accepted | 1 | Inspection (GitHub Actions runs) |
+| DEV-03 | Business rules (Section 6.2–6.5) shall be developed test-first; the Red, Green and Refactor commits shall stay in the branch and be recorded in `docs/06-tdd-defect-log.md`. | Development · Organizational | Working agreement 5 (Definition of Done 2), proposal 1 | Tests drive the rules and show the TDD evidence | Must | Accepted | 1 | Inspection (commit history, TDD log) |
+| DEV-04 | Branch names, commit messages and pull request titles shall contain the Jira key. | Development · Organizational | Working agreement 4 | Work items, code and reviews can be traced | Must | Accepted | 1 | Inspection (Git history, Jira) |
+| DEV-05 | Line coverage of the core business logic (booking rules and services) shall be at least 80 %, measured with JaCoCo. | Development · Organizational | Proposal 10 | Shows that the core rules are tested | Must | Accepted | 1 | Inspection (JaCoCo report in CI) |
+
+## 11. Assumptions
+
+Assumptions are used where the client did not decide or cannot decide (profile 1.2).
+Each one is confirmed or replaced in a client session; a replaced assumption is recorded in
+`docs/08-change-and-risk-log.md`.
+
+| ID | Assumption | Source | Affects | State |
+|----|------------|--------|---------|-------|
+| A-01 | All times use the library's local time; "today" is the library's calendar day. | 04, Section 2.4 | REQ-S-07, REQ-S-08, REQ-S-11 | Open |
+| A-02 | A relocated booking may move to another floor. | 04, Section 2.4 | REQ-S-19 | Confirmed by the client, 2026-12-05 (SQ-14) |
+| A-03 | If several places are free for a relocation, the place with the lowest number is chosen. | 04, Section 2.4 | REQ-S-19 | Confirmed by the client, 2026-12-05 (SQ-14) |
+| A-04 | Group members do not need their own accounts; only the booker logs in. | 04, Section 2.4 | REQ-S-14 | Replaced, 2026-12-05 (SQ-16): every group member must be a registered library member (REQ-S-14) |
+| A-05 | Opening hours 08:00–22:00 every day stay the same during the project; they are decided by the city library directorate, not by the client. | Profile 1.2, 1.4 | REQ-S-06 | Open |
+| A-06 | The municipality IT unit accepts a deployment with Docker Compose on one server. | Profile 1.2, 1.10; proposal 8 | Deployment | Open |
+
+## 12. Traceability
+
+*To be written in KAN-26.*
+
+## 13. Change History
+
+| Version | Date | Change | Jira |
+|---------|------|--------|------|
+| 0.1 | 2026-12-05 | Skeleton: sections, conventions, scope, stakeholders, glossary | KAN-32 |
+| 0.2 | 2026-12-05 | User requirements REQ-U-01 … REQ-U-11, system requirements REQ-S-01 … REQ-S-25 | KAN-32 |
+| 0.3 | 2026-12-05 | Interfaces, development requirements DEV-01 … DEV-05, assumptions A-01 … A-06 | KAN-32 |
+| 0.4 | 2026-12-05 | Aligned with the client session of 2026-12-05 (SQ-01 … SQ-16) and CR-06 … CR-08: REQ-U-09, REQ-S-10 … REQ-S-14, REQ-S-16 … REQ-S-19, REQ-S-21, REQ-S-22, REQ-S-24, glossary, A-02 … A-04; remaining open points not asked yet | KAN-32 |
+| 1.0 | 2026-12-06 | Client review of v0.4 (`docs/04-client-reviews.md`, Section 5): open points of REQ-S-11, REQ-S-13, REQ-S-19 and REQ-S-20 decided; REQ-S-02, REQ-S-08, REQ-S-14 and REQ-S-24 confirmed; new REQ-U-12 and REQ-S-26 (message box). First SRS baseline | KAN-32 |
