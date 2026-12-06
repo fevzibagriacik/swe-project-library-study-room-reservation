@@ -23,7 +23,9 @@ public class BookingTimeRules {
         if (start.toLocalTime().isBefore(OPENING) || end.toLocalTime().isAfter(CLOSING)) {
             throw new InvalidBookingTimeException("Bookings must be within 08:00-22:00.");
         }
-        
+        if (start == null || end == null) {
+            throw new InvalidBookingTimeException("Start and end time are required.");
+        }
     }
 
 
