@@ -1,0 +1,85 @@
+package net.softwareengineering.lms_back.rules;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
+
+class BookingTimeRulesTest {
+
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
+    private final BookingTimeRules rules = new BookingTimeRules();
+
+    private static LocalDateTime at(String time) {
+        return LocalDateTime.of(DAY, LocalTime.parse(time));
+    }
+
+    // 1 ro 3 hours validating test
+    @ParameterizedTest(name = "{0}-{1} is accepted")
+    @CsvSource({ "10:00, 11:00", "10:00, 12:00", "10:00, 13:00" })
+    void acceptsOneToThreeHours(String start, String end) {
+        assertDoesNotThrow(() -> rules.validate(at(start), at(end)));
+    }
+
+    //too long, none hours and invalid hours test
+    @ParameterizedTest(name = "{0}-{1} is rejected")
+    @CsvSource({
+        "10:00, 14:00",   // 4 hours 
+        "10:00, 10:00",   // zero length
+        "12:00, 10:00"    // end before start
+    })
+    void rejectsInvalidDuration(String start, String end) {
+        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(at(start), at(end)));
+    }
+
+    // it must only accept full hours so these must give errors
+    @ParameterizedTest(name = "{0}-{1} is rejected")
+    @CsvSource({
+        "10:30, 12:00",     // S-01 E1
+        "10:00, 11:30",
+        "10:00:30, 11:00"   // seconds also count
+    })
+    void rejectsTimesNotOnFullHours(String start, String end) {
+        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(at(start), at(end)));
+    }
+
+    // boundary test with opening and closing hours
+    @ParameterizedTest(name = "{0}-{1} is accepted")
+    @CsvSource({ "08:00, 09:00", "19:00, 22:00" })
+    void acceptsBookingsTouchingOpeningOrClosingTime(String start, String end) {
+        assertDoesNotThrow(() -> rules.validate(at(start), at(end)));
+    }
+
+    // not following opening and closing hours test
+    @ParameterizedTest(name = "{0}-{1} is rejected")
+    @CsvSource({
+        "07:00, 09:00",   // starts before opening
+        "21:00, 23:00",   // ends after closing 
+        "22:00, 23:00"    // fully after closing
+    })
+    void rejectsBookingsOutsideOpeningHours(String start, String end) {
+        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(at(start), at(end)));
+    }
+
+    //midnight test(day change test)
+    @Test
+    void rejectsBookingOverMidnight() {
+        LocalDateTime start = at("21:00");
+        LocalDateTime end = LocalDateTime.of(DAY.plusDays(1), LocalTime.of(1, 0));
+        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(start, end));
+    }
+
+    //imput error test
+    @Test
+    void rejectsMissingTimes() {
+        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(null, at("11:00")));
+        assertThrows(InvalidBookingTimeException.class, () -> rules.validate(at("10:00"), null));
+    }
+}
