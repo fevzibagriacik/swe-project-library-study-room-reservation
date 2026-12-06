@@ -22,6 +22,8 @@ rule 5). Differences between the proposal's initial assumptions and the
 client's facts are elicitation results, not changes; they are listed in
 `docs/04-client-reviews.md`, Section 2.2. When the SRS baseline is created, it is added here.
 
+- SRS v1.0 (`docs/02-srs.md`): user and system requirements, KAN-32.
+
 ### 1.2 How a change is recorded
 
 1. The change gets the next ID (CR-xx) and the decision "Requested".

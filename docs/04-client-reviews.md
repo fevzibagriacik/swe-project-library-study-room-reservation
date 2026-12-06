@@ -596,4 +596,12 @@ Section 3.7 get the status "accepted" or "rejected", and any changed fact is rec
 
 | Date | Topic | Feedback (simulated) | Action |
 |------|-------|----------------------|--------|
-| – | – | – | – |
+| 2026-12-06 | SRS v0.4, REQ-S-08 | A booking for an hour that has ended is rejected (`ENDED`): yes. | Confirmed; SRS v1.0 (KAN-32) |
+| 2026-12-06 | SRS v0.4, REQ-S-24 | A booking whose end time has passed is shown as Completed: yes. | Confirmed; SRS v1.0 |
+| 2026-12-06 | SRS v0.4, REQ-S-14 | Separate reasons for a duplicate group member and a non-member: yes. | Confirmed; SRS v1.0 |
+| 2026-12-06 | SRS v0.4, REQ-S-11 | A group booking that brings another group member over the daily limit is rejected: yes. | Open point closed; SRS v1.0 |
+| 2026-12-06 | SRS v0.4, REQ-S-13 | Being listed in another member's group booking counts as holding a booking: yes. | Open point closed; SRS v1.0 |
+| 2026-12-06 | SRS v0.4, REQ-S-19 | A booking that starts inside a closed period and ends after it, with no free place: the part after the closure remains; the lost hours do not count (reverse of SQ-11). | Open point closed; SRS v1.0 |
+| 2026-12-06 | SRS v0.4, REQ-S-20 | Bookings on a day entered as closed later are all cancelled automatically, the members are notified, and their hours do not count. | Open point closed; SRS v1.0. "Notified" is recorded as the cancellation shown in the booking list (REQ-S-24); email and SMS notifications are out of scope (proposal). |
+| 2026-12-06 | SRS v0.4, REQ-S-02 | The system does not need to check the priority of accessibility seats. | Confirmed; SRS v1.0 |
+| 2026-12-06 | SRS v0.4, whole document | No other findings. | – |

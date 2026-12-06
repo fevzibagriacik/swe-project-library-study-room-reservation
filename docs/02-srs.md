@@ -1,6 +1,6 @@
 # Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32 · Version: 0.4 (draft) · Date: 2026-12-05
+Jira: KAN-32 · Version: 1.0 · Date: 2026-12-06
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -178,7 +178,7 @@ shall be able to book them; the system shall not check the priority.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Functional | REQ-C14, Q-12 | Members with disabilities find these seats | Should | REQ-S-01 | Accepted | 1 | Integration test |
+| System · Functional | REQ-C14, Q-12, client review 2026-12-06 | Members with disabilities find these seats | Should | REQ-S-01 | Accepted | 1 | Integration test |
 
 **Boundaries and errors:** seats 94 and 101 are not marked; seats 95 and 100 are marked.
 
@@ -256,7 +256,7 @@ starts at that full hour and the whole hour counts toward the daily limit.
 
 **Boundaries and errors:** at 10:20, 10:00–11:00 is accepted and counts 1 hour. A
 booking that ends at or before the current time is rejected with `ENDED` (Domain: a
-past interval cannot be used).
+past interval cannot be used; confirmed in the client review of 2026-12-06).
 
 #### REQ-S-09 No overlapping bookings for a place
 
@@ -310,8 +310,8 @@ the member, any new booking on that day is rejected with `DAILY_LIMIT`. A bookin
 Monday for Wednesday counts on Wednesday (SQ-02). A 2-hour booking cancelled by staff
 with "does not count" adds 0 hours. A 2-hour group booking for G-03 adds 2 hours to each
 of its 4 group members (SQ-15).
-Open point: whether a group booking is rejected when it would bring a group member other
-than the booker over the daily limit (follows from SQ-15; not asked yet).
+A group booking that would bring any group member, not only the booker, over 3 hours is
+rejected with `DAILY_LIMIT` (client review 2026-12-06).
 
 #### REQ-S-12 Simultaneous requests of one member
 
@@ -328,7 +328,7 @@ same time: at most one is accepted, the other is rejected with `DAILY_LIMIT`.
 #### REQ-S-13 One place at a time for a member
 
 The system shall reject a booking that overlaps another Confirmed booking of the same
-member, also for a different place.
+member, also for a different place. A member listed in a group booking holds that booking.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
@@ -336,8 +336,9 @@ member, also for a different place.
 
 **Boundaries and errors:** seat 12 at 10:00–11:00 and I-05 at 10:00–11:00 for the same
 member → second request rejected with `MEMBER_OVERLAP`; I-05 at 11:00–12:00 accepted.
-Open point: whether being listed as a group member in another member's group booking
-counts as holding a booking (not asked yet).
+A member listed in a group booking for G-03 at 10:00–12:00 → their own booking for seat 12
+at 10:00–11:00, or a second group booking listing them at 11:00–12:00, is rejected with
+`MEMBER_OVERLAP` (client review 2026-12-06).
 
 ### 6.3 Group bookings
 
@@ -425,8 +426,10 @@ place in the period and shall handle each affected Confirmed booking as follows:
 1. The booking moves as a whole to a place of the same type that is free for all its
    hours (for group rooms: a room with the same capacity). If several places are valid,
    the one with the lowest place number is chosen, also on another floor.
-2. If no such place is free and the booking starts before the closed period, the booking
-   keeps its hours before the period; its other hours are cancelled.
+2. If no such place is free, the booking keeps its hours outside the closed period: the
+   hours before the period if it starts before it (SQ-11), or the hours after the period
+   if it starts inside it and ends after it (client review 2026-12-06); its other hours
+   are cancelled.
 3. Otherwise the booking is cancelled.
 
 Staff can also close a place at once while a booking is in use: that booking ends
@@ -449,22 +452,25 @@ emergency maintenance follow the same rule (Q-08). Examples (S-05):
 - At 10:30 staff close a place from 10:00 while a booking 10:00–12:00 is in use: the
   booking ends at once, is not moved, and none of its hours count (SQ-13).
 
-Open point: a booking that starts inside the closed period and ends after it (for example
-13:00–15:00 with a closure 10:00–14:00) when no place is free for all its hours; SQ-11
-covers only the hours before the period (not asked yet).
+- A booking 13:00–15:00 with a closure 10:00–14:00 moves as a whole if a place is free
+  13:00–15:00; otherwise it keeps 14:00–15:00, which counts 1 hour (client review
+  2026-12-06).
 
 #### REQ-S-20 Closed days
 
 The system shall allow staff to enter closed days and shall reject every booking on a
-closed day.
+closed day. If a day is entered as closed while bookings exist on it, the system shall
+cancel all of them automatically; their hours do not count toward the daily limit, and the
+members see the cancellation in their booking list.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Functional | REQ-C13, Q-13, profile 1.4 | The library is closed on public holidays | Must | REQ-S-23 | Accepted | 1 | Unit test |
+| System · Functional | REQ-C13, Q-13, profile 1.4, client review 2026-12-06 | The library is closed on public holidays | Must | REQ-S-11, REQ-S-23, REQ-S-24 | Accepted | 1 | Unit test |
 
 **Boundaries and errors:** a request on a closed day is rejected with `CLOSED_DAY`.
-Open point: what happens to existing bookings on a day that is entered as closed later
-(not asked yet).
+Staff enter 2026-12-31 as closed while three bookings exist on that day → all three are
+cancelled, none of their hours count, and each member sees the cancelled booking in their
+list (client review 2026-12-06).
 
 ### 6.6 Members and roles
 
@@ -517,7 +523,8 @@ The list does not show who cancelled a booking.
 | System · Functional | REQ-U-04, Q-07, SQ-07, profile 1.11 | Members see changes without visiting the desk | Must | REQ-S-16, REQ-S-19 | Accepted | 1 | Integration test, demo |
 
 **Boundaries and errors:** a member sees only their own bookings; staff see all bookings.
-A booking whose end time has passed is shown as Completed (proposal Section 5).
+A booking whose end time has passed is shown as Completed (proposal Section 5; confirmed in
+the client review of 2026-12-06).
 
 #### REQ-S-25 Usage report
 
@@ -619,3 +626,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 0.2 | 2026-12-05 | User requirements REQ-U-01 … REQ-U-11, system requirements REQ-S-01 … REQ-S-25 | KAN-32 |
 | 0.3 | 2026-12-05 | Interfaces, development requirements DEV-01 … DEV-05, assumptions A-01 … A-06 | KAN-32 |
 | 0.4 | 2026-12-05 | Aligned with the client session of 2026-12-05 (SQ-01 … SQ-16) and CR-06 … CR-08: REQ-U-09, REQ-S-10 … REQ-S-14, REQ-S-16 … REQ-S-19, REQ-S-21, REQ-S-22, REQ-S-24, glossary, A-02 … A-04; remaining open points not asked yet | KAN-32 |
+| 1.0 | 2026-12-06 | Client review of v0.4 (`docs/04-client-reviews.md`, Section 5): open points of REQ-S-11, REQ-S-13, REQ-S-19 and REQ-S-20 decided; REQ-S-02, REQ-S-08, REQ-S-14 and REQ-S-24 confirmed. First SRS baseline | KAN-32 |
