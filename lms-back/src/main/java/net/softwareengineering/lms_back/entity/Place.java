@@ -4,8 +4,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -22,7 +20,7 @@ import lombok.Setter;
 public class Place {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(nullable = false)
     private Long id;
 
     @Column(nullable = false, unique = true)
@@ -41,12 +39,4 @@ public class Place {
 
     @Column(nullable = false)
     private boolean accessible;
-
-    public Place(String code, PlaceType type, Floor floor, int capacity, boolean accessible) {
-        this.code = code;
-        this.type = type;
-        this.floor = floor;
-        this.capacity = capacity;
-        this.accessible = accessible;
-    }
 }

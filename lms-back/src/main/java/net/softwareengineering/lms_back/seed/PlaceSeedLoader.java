@@ -39,22 +39,23 @@ public class PlaceSeedLoader implements ApplicationRunner {
         }
 
         List<Place> places = new ArrayList<>(TOTAL_SEATS + TOTAL_INDIVIDUAL_ROOMS + TOTAL_GROUP_ROOMS);
+        long nextId = 1L;
 
         for (int i = 1; i <= TOTAL_SEATS; i++) {
             String code = String.format("S-%03d", i);
             Floor floor = (i <= GROUND_SEAT_MAX) ? Floor.GROUND : Floor.FIRST;
             boolean accessible = (i >= ACCESSIBLE_SEAT_MIN && i <= ACCESSIBLE_SEAT_MAX);
-            places.add(new Place(code, PlaceType.SEAT, floor, 1, accessible));
+            places.add(new Place(nextId++, code, PlaceType.SEAT, floor, 1, accessible));
         }
 
         for (int i = 1; i <= TOTAL_INDIVIDUAL_ROOMS; i++) {
             String code = String.format("I-%02d", i);
-            places.add(new Place(code, PlaceType.INDIVIDUAL_ROOM, Floor.GROUND, 1, false));
+            places.add(new Place(nextId++, code, PlaceType.INDIVIDUAL_ROOM, Floor.GROUND, 1, false));
         }
 
         for (int i = 1; i <= TOTAL_GROUP_ROOMS; i++) {
             String code = String.format("G-%02d", i);
-            places.add(new Place(code, PlaceType.GROUP_ROOM, Floor.FIRST, groupRoomCapacity(i), false));
+            places.add(new Place(nextId++, code, PlaceType.GROUP_ROOM, Floor.FIRST, groupRoomCapacity(i), false));
         }
 
         placeRepository.saveAll(places);

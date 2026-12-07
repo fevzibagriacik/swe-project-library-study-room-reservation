@@ -2,6 +2,7 @@ package net.softwareengineering.lms_back.seed;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,7 @@ class PlaceSeedIntegrationTest {
         assertEquals(Floor.GROUND, seat94.getFloor());
 
         Place seat95 = placeRepository.findByCode("S-095").orElseThrow();
+        assertNotNull(seat95.getId());
         assertTrue(seat95.isAccessible());
         assertEquals(Floor.GROUND, seat95.getFloor());
 
