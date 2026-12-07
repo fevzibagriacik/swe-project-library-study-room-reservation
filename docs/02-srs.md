@@ -689,7 +689,12 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 
 ## 12. Traceability
 
-*To be written in KAN-26.*
+*Remaining requirement rows will be completed in KAN-26.*
+
+| System Req | Source | Implementation | Verification (Test Class & Methods) | Jira |
+|------------|--------|----------------|-------------------------------------|------|
+| REQ-S-01 | REQ-C4, Q-01, Q-02, profile 1.5 | `entity/Place.java`, `entity/PlaceType.java`, `entity/Floor.java`, `repository/PlaceRepository.java`, `seed/PlaceSeedLoader.java`, `dto/PlaceDto.java`, `mapper/PlaceMapper.java`, `service/PlaceService.java`, `service/impl/PlaceServiceImpl.java`, `controller/PlaceController.java` (`GET /api/places`) | `PlaceSeedIntegrationTest#loadsAll324PlacesWithExpectedCountsCapacitiesAndAccessibility`, `PlaceSeedIntegrationTest#runningSeedTwiceDoesNotDuplicatePlaces`, `PlaceControllerIntegrationTest#listsAll324PlacesWhenNoFilterIsGiven`, `PlaceControllerIntegrationTest#filtersPlacesByType`, `PlaceControllerIntegrationTest#filtersPlacesByFloorAndType` | KAN-27 |
+| REQ-S-02 | REQ-C14, Q-12 | `entity/Place.java` (`accessible`), `seed/PlaceSeedLoader.java`, `controller/PlaceController.java` (`GET /api/places`) | `PlaceSeedIntegrationTest#loadsAll324PlacesWithExpectedCountsCapacitiesAndAccessibility`, `PlaceControllerIntegrationTest#marksAccessibilitySeatsInGroundFloorSeatList` | KAN-27 |
 
 ## 13. Change History
 
@@ -700,4 +705,5 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 0.3 | 2026-12-05 | Interfaces, development requirements DEV-01 … DEV-05, assumptions A-01 … A-06 | KAN-32 |
 | 0.4 | 2026-12-05 | Aligned with the client session of 2026-12-05 (SQ-01 … SQ-16) and CR-06 … CR-08: REQ-U-09, REQ-S-10 … REQ-S-14, REQ-S-16 … REQ-S-19, REQ-S-21, REQ-S-22, REQ-S-24, glossary, A-02 … A-04; remaining open points not asked yet | KAN-32 |
 | 1.0 | 2026-12-06 | Client review of v0.4 (`docs/04-client-reviews.md`, Section 5): open points of REQ-S-11, REQ-S-13, REQ-S-19 and REQ-S-20 decided; REQ-S-02, REQ-S-08, REQ-S-14 and REQ-S-24 confirmed; new REQ-U-12 and REQ-S-26 (message box). First SRS baseline | KAN-32 |
+| 1.1 | 2026-12-07 | Populate traceability rows for REQ-S-01 (REQ-C4) and REQ-S-02 (REQ-C14) | KAN-27 |
 | 1.2 | 2026-12-07 | Independent review of v1.0 (`docs/04-client-reviews.md`, Section 4), all findings accepted by the client on 2026-12-07: order of the booking checks (REQ-S-22, IR-01); relocation around a short closure and valid closures (REQ-S-19, IR-02, IR-03); blocked group member and warnings (REQ-S-21, IR-04, IR-11); bookings over midnight and missing times (REQ-S-04, REQ-S-06, IR-06); closing a past day or today (REQ-S-20, IR-07); usage report counts (REQ-S-25, IR-08); booker email (REQ-S-14, IR-09); daily limit wording (REQ-S-11, IR-10); DEV-04 (IR-12); proposal reference v1.2 (IR-13); source of REQ-S-12 (IR-14) | KAN-20 |
