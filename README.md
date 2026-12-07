@@ -52,8 +52,15 @@ cd lms-back
 ./mvnw verify               # run the tests and create the JaCoCo report
 ```
 
-The backend uses SQLite. The database file `lms-back/data/app.db` is created on the first
-start and is not committed to Git. To reset the data, stop the backend and delete this file.
+The backend uses SQLite (`lms-back/data/app.db`), created on the first start and not committed to Git. On startup, `PlaceSeedLoader` loads the 324 synthetic places (288 seats, 20 individual rooms, 16 group rooms; total capacity 384) when the `places` table is empty; restarting the backend does not duplicate rows.
+
+### Resetting the synthetic seed data
+
+1. Stop the running backend application.
+2. Delete `lms-back/data/app.db` (`Remove-Item lms-back/data/app.db` on Windows, `rm -f lms-back/data/app.db` on Linux/macOS).
+3. Start the backend again (`./mvnw spring-boot:run` or `mvnw.cmd spring-boot:run`). Hibernate recreates the schema and `PlaceSeedLoader` inserts all 324 places cleanly.
+
+Integration tests use separate SQLite databases under `lms-back/target/` (`target/test.db` and `target/test-api.db`) configured in `lms-back/src/test/resources/application.properties`, so running tests leaves `lms-back/data/app.db` untouched.
 
 Frontend (requires Node.js 20.19+ or 22.12+), starts on http://localhost:5173:
 
