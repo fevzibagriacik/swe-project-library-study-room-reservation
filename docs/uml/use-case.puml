@@ -1,0 +1,56 @@
+@startuml use-case
+' Use case diagram for docs/03-uml.md, Section 2 (KAN-25).
+' Export: paste this file into the PlantUML web editor (https://www.plantuml.com/plantuml)
+' and save the result as use-case.svg in this folder.
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor Member
+actor Staff
+note bottom of Staff
+  The Library Manager (client)
+  uses a staff account.
+end note
+
+rectangle "Study Place Reservation System" {
+  usecase "Log in" as UC01
+  usecase "Search free places" as UC02
+  usecase "Book a place" as UC03
+  usecase "Enter group members\n(group rooms only)" as UC04
+  usecase "View own bookings" as UC05
+  usecase "Cancel own booking" as UC06
+  usecase "Read own messages" as UC07
+  usecase "View all bookings" as UC08
+  usecase "Cancel any booking" as UC09
+  usecase "Close a place\nfor maintenance" as UC10
+  usecase "Relocate or cancel\naffected bookings" as UC11
+  usecase "Enter a closed day" as UC12
+  usecase "Warn, block or\nunblock a member" as UC13
+  usecase "View usage report" as UC14
+  usecase "Send message to\naffected members" as UC15
+}
+
+Member -- UC01
+Member -- UC02
+Member -- UC03
+Member -- UC05
+Member -- UC06
+Member -- UC07
+
+UC01 -- Staff
+UC02 -- Staff
+UC08 -- Staff
+UC09 -- Staff
+UC10 -- Staff
+UC12 -- Staff
+UC13 -- Staff
+UC14 -- Staff
+
+UC04 .> UC03 : <<extend>>
+UC10 .> UC11 : <<include>>
+UC09 .> UC15 : <<include>>
+UC11 .> UC15 : <<include>>
+UC12 .> UC15 : <<include>>
+UC15 .> UC06 : <<extend>> [group booking]
+@enduml
