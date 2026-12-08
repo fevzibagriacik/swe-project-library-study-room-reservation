@@ -51,7 +51,7 @@ automatic no-show detection (SRS Section 2.3).
 | Cancel own booking | Member | REQ-U-05, REQ-S-15 … REQ-S-17 |
 | Read own messages | Member | REQ-U-12, REQ-S-26 |
 | View all bookings, Cancel any booking | Staff | REQ-U-06, REQ-S-18, REQ-S-24 |
-| Close a place for maintenance (includes Relocate affected bookings) | Staff | REQ-U-07, REQ-S-19 |
+| Close a place for maintenance (includes Relocate or cancel affected bookings) | Staff | REQ-U-07, REQ-S-19 |
 | Enter a closed day | Staff | REQ-U-08, REQ-S-20 |
 | Warn, block or unblock a member | Staff | REQ-U-09, REQ-S-21 |
 | View usage report | Staff | REQ-U-10, REQ-S-25 |
@@ -65,13 +65,14 @@ function).
 
 ```mermaid
 classDiagram
-    direction LR
+    direction TB
 
     class User {
         Long id
         String firstName
         String lastName
         String email
+        String passwordHash
         Role role
         boolean blocked
     }
@@ -93,6 +94,11 @@ classDiagram
         SEAT
         INDIVIDUAL_ROOM
         GROUP_ROOM
+    }
+    class Floor {
+        <<enumeration>>
+        GROUND
+        FIRST
     }
     class Booking {
         Long id
@@ -143,10 +149,18 @@ classDiagram
     Warning "0..*" --> "1" User : recordedBy
     Message "0..*" --> "1" User : recipient
     Message "0..*" --> "1" Booking : about
+    User ..> Role
+    Place ..> PlaceType
+    Place ..> Floor
+    Booking ..> BookingState
+    Booking ..> CancelReason
+    note for ClosedDay "Applies to the whole library: no booking on that date (REQ-S-20)"
 ```
 
-`Place`, `PlaceType` and `Floor` (not drawn: `GROUND`, `FIRST`) exist in `main` (KAN-27);
-`User` exists without `role` and `blocked`. The other classes and attributes are planned.
+`Place`, `PlaceType` and `Floor` exist in `main` (KAN-27); `User` exists without
+`passwordHash`, `role` and `blocked` (login: REQ-S-23). Dotted arrows show that a class uses an
+enumeration as an attribute type. `ClosedDay` has no association: it applies to the whole
+library, and the booking checks look it up by date. The other classes and attributes are planned.
 
 **Design decisions shown in the diagram:**
 
@@ -231,6 +245,9 @@ possible change challenge; if the client chooses it, this diagram changes (Secti
 ## 5. Sequence Diagram A: Booking a Place
 
 Scenario S-01: Ayşe (synthetic member) books individual room I-05 on Tuesday 10:00–12:00.
+Notation: `break` means the flow stops there when its condition holds; `alt` … `else` means
+exactly one of the branches happens; `par` (Section 6) means the messages happen at the same
+time.
 
 ```mermaid
 sequenceDiagram
@@ -245,29 +262,24 @@ sequenceDiagram
     UI->>C: POST /api/bookings {placeId, start, end}
     Note over UI,C: Without login: 401 (REQ-S-23)
     C->>S: create(member, request)
-    S->>R: checks 1-6: times, duration, opening hours, ended, window
-    alt a time check fails
-        R-->>S: first failed check, e.g. NOT_FULL_HOUR
-        S-->>C: rejected(reason)
+    S->>R: checks 1-6 (time rules, no database)
+    break a time check fails
+        S-->>C: rejected, e.g. NOT_FULL_HOUR
         C-->>UI: 400 {"reason": "NOT_FULL_HOUR"}
         UI-->>M: text for the reason
-    else checks 1-6 pass
-        S->>DB: begin write transaction
-        S->>DB: load participants' hours, block state, closed day, closures, overlaps
-        S->>R: checks 7-13 with the loaded data
-        alt a check fails
-            R-->>S: first failed check, e.g. DAILY_LIMIT
-            S->>DB: rollback
-            S-->>C: rejected(reason)
-            C-->>UI: 400 {"reason": "DAILY_LIMIT"}
-            UI-->>M: text for the reason
-        else all checks pass
-            S->>DB: insert Booking (CONFIRMED) and participants
-            S->>DB: commit
-            S-->>C: booking
-            C-->>UI: 201 booking
-            UI-->>M: booking shown in "My bookings"
-        end
+    end
+    S->>DB: begin write transaction, load stored data
+    S->>R: checks 7-13 (group list, daily limit, block, closed day, closure, overlaps)
+    alt a check fails
+        S->>DB: rollback
+        S-->>C: rejected, e.g. DAILY_LIMIT
+        C-->>UI: 400 {"reason": "DAILY_LIMIT"}
+        UI-->>M: text for the reason
+    else all checks pass
+        S->>DB: insert Booking (CONFIRMED) and participants, commit
+        S-->>C: booking
+        C-->>UI: 201 booking
+        UI-->>M: booking shown in "My bookings"
     end
 ```
 
@@ -297,7 +309,7 @@ sequenceDiagram
     and
         B->>S: POST /api/bookings I-07, Tuesday 14:00-15:00
     end
-    Note over S,DB: Overlap check and insert run in one write transaction. SQLite allows one writer at a time, so the two transactions run one after the other (R-01).
+    Note over S,DB: Overlap check and insert run in one write transaction.<br/>SQLite allows one writer at a time,<br/>so the two transactions run one after the other (R-01).
     S->>DB: transaction A: overlapping Confirmed booking for I-07?
     DB-->>S: none
     S->>DB: transaction A: insert Booking (CONFIRMED), commit

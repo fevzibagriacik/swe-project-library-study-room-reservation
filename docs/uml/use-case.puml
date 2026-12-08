@@ -24,7 +24,7 @@ rectangle "Study Place Reservation System" {
   usecase "View all bookings" as UC08
   usecase "Cancel any booking" as UC09
   usecase "Close a place\nfor maintenance" as UC10
-  usecase "Relocate affected\nbookings" as UC11
+  usecase "Relocate or cancel\naffected bookings" as UC11
   usecase "Enter a closed day" as UC12
   usecase "Warn, block or\nunblock a member" as UC13
   usecase "View usage report" as UC14
