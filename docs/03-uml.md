@@ -2,7 +2,7 @@
 
 Jira: KAN-25 · Version: 1.0 · Date: 2026-12-08
 
-> The models explain the requirements in `docs/02-srs.md` (v1.2). They do not replace the
+> The models explain the requirements in `docs/02-srs.md` (v1.3). They do not replace the
 > written rules: when a diagram and the SRS differ, the SRS applies and the diagram is
 > corrected (see Section 8).
 
