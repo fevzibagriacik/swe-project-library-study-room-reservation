@@ -648,6 +648,78 @@ correct and the form is fixed.
 | Side effects | Every participant of a relocated, trimmed, ended or cancelled booking receives a message that names the booking, what happened and that the lost hours do not count (REQ-S-26). The booking lists show the new place, the new hours or the cancellation (REQ-S-24). Hours lost through the closure never count toward the daily limit (REQ-S-11, CR-08). The place is not listed as free in the closure (REQ-S-03). |
 | Error outcomes | HTTP 401 without login, HTTP 403 for a member (REQ-S-23). HTTP 404 for a place that does not exist (Section 8.2). HTTP 400 with `INVALID_CLOSURE` for a closure that is not on full hours, does not end after its start, or starts before the current hour (IR-03). |
 
+### 6.8 Decision table
+
+#### DT-01 Booking request validation
+
+DT-01 shows which outcome and which reason code a booking request (FS-01) gets. The
+conditions are the 13 checks of REQ-S-22 in their order; step 7 is split into its four
+group checks. A request is handled by exactly one rule column: R1 … R16 cover the requests
+whose first false condition is C1 … C16, and R17 covers the requests where every condition
+is true. Together they cover every combination of the conditions (IR-01).
+
+Before the table is used, a request without login is rejected with 401 and a request for a
+place that does not exist with 404 (FS-01, Section 8.2).
+
+**Legend:** Y = the condition is true; N = the condition is false; – = not checked, because an
+earlier condition is false. For a seat or an individual room, C7 … C10 count as Y.
+
+| Condition (REQ-S-22 step) | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | R14 | R15 | R16 | R17 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C1 Start and end are given (1) | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C2 Start and end are full hours (2) | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C3 The booking lasts 1, 2 or 3 hours (3) | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C4 Inside the opening hours, on one day (4) | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C5 The booking has not ended (5) | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C6 Inside the booking window (6) | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C7 Group: number of people equals the room capacity (7) | – | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C8 Group: every person has a name and a valid email (7) | – | – | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C9 Group: no email appears twice (7) | – | – | – | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y |
+| C10 Group: every email belongs to a registered member (7) | – | – | – | – | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y |
+| C11 The booker and every group member stay within the daily limit (8) | – | – | – | – | – | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y |
+| C12 Neither the booker nor a group member is blocked (9) | – | – | – | – | – | – | – | – | – | – | – | N | Y | Y | Y | Y | Y |
+| C13 The day is not a closed day (10) | – | – | – | – | – | – | – | – | – | – | – | – | N | Y | Y | Y | Y |
+| C14 The place is not closed for maintenance (11) | – | – | – | – | – | – | – | – | – | – | – | – | – | N | Y | Y | Y |
+| C15 No Confirmed booking of the place overlaps (12) | – | – | – | – | – | – | – | – | – | – | – | – | – | – | N | Y | Y |
+| C16 No booking of the booker or a group member overlaps (13) | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | N | Y |
+| **Outcome** | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | **Accept** (201, Confirmed) |
+| **Reason code** | `MISSING_TIME` | `NOT_FULL_HOUR` | `INVALID_DURATION` | `OUTSIDE_OPENING_HOURS` | `ENDED` | `OUTSIDE_BOOKING_WINDOW` | `INVALID_GROUP_SIZE` | `INVALID_GROUP_MEMBER` | `DUPLICATE_GROUP_MEMBER` | `NOT_A_MEMBER` | `DAILY_LIMIT` | `MEMBER_BLOCKED` | `CLOSED_DAY` | `PLACE_CLOSED` | `OVERLAP` | `MEMBER_OVERLAP` | – |
+
+**Notes:**
+
+- The order of the four group checks inside step 7 (C7 … C10) follows the order in which
+  REQ-S-22 lists their codes (team decision, 2026-12-10); the membership check comes last
+  because it needs stored data. A list without the booker cannot occur: the booker's entry is
+  taken from the logged-in account (IR-09).
+- Simultaneous requests (REQ-S-10, REQ-S-12) are not a separate column: C11 … C16 run in one
+  write transaction (FS-01), so a second request sees the booking of the first one and is
+  rejected by R11, R15 or R16.
+- Example (REQ-S-22): 10:30–14:30 is false for C2 and C3; the first false condition is C2,
+  so R2 applies and the reason is `NOT_FULL_HOUR`.
+
+**Tests of the rule columns:**
+
+| Column | Reason code | Requirement | Test | Work item |
+|---|---|---|---|---|
+| R1 | `MISSING_TIME` | REQ-S-04 | `BookingTimeRulesTest#rejectsMissingTimes` | KAN-28 |
+| R2 | `NOT_FULL_HOUR` | REQ-S-04 | `BookingTimeRulesTest#rejectsTimesNotOnFullHours` | KAN-28 |
+| R3 | `INVALID_DURATION` | REQ-S-05 | `BookingTimeRulesTest#rejectsInvalidDuration` | KAN-28 |
+| R4 | `OUTSIDE_OPENING_HOURS` | REQ-S-06 | `BookingTimeRulesTest#rejectsBookingsOutsideOpeningHours`, `BookingTimeRulesTest#rejectsBookingOverMidnight` | KAN-28 |
+| R5 | `ENDED` | REQ-S-08 | planned | KAN-29 |
+| R6 | `OUTSIDE_BOOKING_WINDOW` | REQ-S-07 | planned | KAN-29 |
+| R7 … R10 | `INVALID_GROUP_SIZE`, `INVALID_GROUP_MEMBER`, `DUPLICATE_GROUP_MEMBER`, `NOT_A_MEMBER` | REQ-S-14 | planned | KAN-40 |
+| R11 | `DAILY_LIMIT` | REQ-S-11, REQ-S-12 | planned | KAN-36; group members KAN-40 |
+| R12 | `MEMBER_BLOCKED` | REQ-S-21 | planned | KAN-49 |
+| R13 | `CLOSED_DAY` | REQ-S-20 | planned | KAN-47 |
+| R14 | `PLACE_CLOSED` | REQ-S-19 | planned | KAN-48 |
+| R15 | `OVERLAP` | REQ-S-09, REQ-S-10 | planned | KAN-30; simultaneous requests KAN-31 |
+| R16 | `MEMBER_OVERLAP` | REQ-S-13 | planned | KAN-36; group members KAN-40 |
+| R17 | Accept | REQ-S-04 … REQ-S-06 | `BookingTimeRulesTest#acceptsOneToThreeHours`, `BookingTimeRulesTest#acceptsBookingsTouchingOpeningOrClosingTime` (time rules only) | KAN-28 |
+| Order | first false condition | REQ-S-22 | planned: one test per pair of neighbouring columns, starting with the example above | KAN-35 (R1 … R4), then each item that connects its rule |
+
+The KAN-28 tests check each time rule alone through its error message. KAN-35 changes them
+test-first to expect the reason codes in the order of REQ-S-22 (IR-01, IR-06).
+
 ## 7. Non-functional Requirements
 
 Each non-functional requirement names an observable measure, a threshold and the
@@ -668,7 +740,7 @@ the requests under the workload below.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Non-functional (performance) | G4, profile 1.6, team proposal | Booking happens at the busiest times of the exam period; members book from a phone between classes | Should | REQ-S-04 … REQ-S-14 | Proposed | 1 | Load test |
+| System · Non-functional (performance) | G4, profile 1.6, team proposal | Booking happens at the busiest times of the exam period; members book from a phone between classes | Should | REQ-S-04 … REQ-S-14 | Proposed | 1 | Automated load test in CI |
 
 **Measurement:**
 
@@ -676,15 +748,16 @@ the requests under the workload below.
   responses with HTTP 5xx.
 - Threshold: 95th percentile ≤ 500 ms; 0 % HTTP 5xx. Rejections with HTTP 400 are valid
   answers.
-- Workload: 20 virtual users send booking requests without pause for 5 minutes, at least
-  1,000 requests in total; about half of the requests are accepted and half are rejected
+- Workload: 20 concurrent clients send booking requests without pause until at least 1,000
+  requests are answered; about half of the requests are accepted and half are rejected
   (overlap, daily limit).
 - Data size: the data set above.
-- Environment: the application started with Docker Compose on one team member's laptop; the
-  load-test client runs on the same laptop; CPU, memory and operating system are recorded
-  with the result.
-- Planned in: load-test script and first run in week 3 (later item, after KAN-28 and
-  KAN-30); repeated with the final Docker Compose setup.
+- Environment: an automated test in the CI pipeline (GitHub Actions, `ubuntu-latest` runner).
+  The test seeds the data set, starts the application with its test database file and sends
+  the requests from the same runner; the runner type is recorded with the result. For the
+  final delivery the measurement is repeated with the Docker Compose setup on one team
+  member's laptop; CPU, memory and operating system are recorded with the result.
+- Planned in: KAN-43 (after KAN-35); repeated with the Docker Compose setup (KAN-45).
 
 ### NFR-02 Free place search response time
 
@@ -693,19 +766,19 @@ The system shall answer a free place search for one day (`GET /api/places/free`)
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Non-functional (performance) | G4, profile 1.6, team proposal | Members check free places from a phone before coming to the library (G4) | Should | REQ-S-03 | Proposed | 1 | Load test |
+| System · Non-functional (performance) | G4, profile 1.6, team proposal | Members check free places from a phone before coming to the library (G4) | Should | REQ-S-03 | Proposed | 1 | Automated load test in CI |
 
 **Measurement:**
 
 - Measure: response time of each request as seen by the load-test client; share of
   responses with HTTP 5xx.
 - Threshold: 95th percentile ≤ 500 ms; 0 % HTTP 5xx.
-- Workload: 20 virtual users search without pause for 5 minutes, each request for one day
-  of the booking window with a random start hour, all place types and both floors.
+- Workload: 20 concurrent clients search without pause until at least 1,000 requests are
+  answered, each request for one day of the booking window with a random start hour, all
+  place types and both floors.
 - Data size: the data set above.
 - Environment: as NFR-01.
-- Planned in: the free place search item (later item); the same load-test script as
-  NFR-01.
+- Planned in: KAN-43 (after KAN-38), in the same test as NFR-01.
 
 ### NFR-03 Staff closing a place without training
 
@@ -726,7 +799,8 @@ without help.
 - Measure: task completed (yes / no) and time from the start page to the confirmation.
 - Threshold: 3 of 3 participants complete the task, each in at most 2 minutes.
 - Environment: laptop, desktop browser, seed data.
-- Planned in: the UI review item (weeks 5–6, later item), with the tasks of KAN-33.
+- Planned in: the acceptance and usability checks of week 5 (not yet a work item), on the
+  screens of KAN-33.
 
 ### NFR-04 Member group booking on a phone
 
@@ -747,7 +821,8 @@ help.
 - Measure: task completed (yes / no) and time from the start page to the confirmation.
 - Threshold: 3 of 3 participants complete the task, each in at most 3 minutes.
 - Environment: the participant's own phone and its default browser, seed data.
-- Planned in: the UI review item (weeks 5–6, later item), with the tasks of KAN-33.
+- Planned in: the acceptance and usability checks of week 5 (not yet a work item), on the
+  screens of KAN-33 and KAN-39.
 
 ### NFR-05 Stored passwords
 
@@ -764,7 +839,7 @@ The system shall store account passwords only as BCrypt hashes.
 - Conditions: an automated test creates an account and checks that the stored value is a
   BCrypt hash that matches the password and differs from it; after seeding, all accounts of
   the database file are inspected with a query.
-- Planned in: the login item (later item, REQ-S-23).
+- Planned in: KAN-34 (login and roles); checked in CI with KAN-43.
 
 ### NFR-06 Data kept after a restart
 
@@ -784,7 +859,7 @@ started again.
   `docker compose up` are run; the data is read again and compared.
 - Environment: the Docker Compose setup with the database file in a Docker volume
   (proposal 8).
-- Planned in: the Docker Compose item (week 4, later item).
+- Planned in: KAN-45 (Docker Compose, week 4).
 
 ## 8. Interfaces
 
