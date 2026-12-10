@@ -800,7 +800,7 @@ without help.
 - Threshold: 3 of 3 participants complete the task, each in at most 2 minutes.
 - Environment: laptop, desktop browser, seed data.
 - Planned in: the acceptance and usability checks of week 5 (not yet a work item), on the
-  screens of KAN-33.
+  implemented staff closure page (KAN-48).
 
 ### NFR-04 Member group booking on a phone
 
@@ -822,7 +822,7 @@ help.
 - Threshold: 3 of 3 participants complete the task, each in at most 3 minutes.
 - Environment: the participant's own phone and its default browser, seed data.
 - Planned in: the acceptance and usability checks of week 5 (not yet a work item), on the
-  screens of KAN-33 and KAN-39.
+  implemented member booking pages (KAN-39) with group bookings (KAN-40).
 
 ### NFR-05 Stored passwords
 
@@ -980,6 +980,12 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | REQ-S-24 Booking list | REQ-U-04, Q-07, SQ-07, profile 1.11 | Given a logged-in member, returns only their own bookings split into upcoming and past (past ended bookings shown as Completed), including relocations/staff cancellations without actor name; staff see all bookings | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-25 Usage report | REQ-C15, BR-16, Q-15, Q-16, CR-05, IR-08 | Given a valid date range, counts only Confirmed and Completed bookings per day and place type (group = 1, relocated = 1, zero counts for empty range); end date before start date rejected | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-26 Message box | REQ-U-12, client review 2026-12-06 | Given staff cancellation, maintenance change or closed-day cancellation, every affected member (including all group members) receives a message naming booking, event and daily-limit effect; self-cancellation creates no message; reading another member's message returns 403 | planned (later item) | planned (later item) | Later item | Planned |
+| NFR-01 Booking response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 booking requests are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | planned: automated load test in CI (KAN-43) | planned (KAN-35) | KAN-43 | Planned |
+| NFR-02 Free place search response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 free place searches are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | planned: automated load test in CI (KAN-43) | planned (KAN-38) | KAN-43 | Planned |
+| NFR-03 Staff closing a place without training | profile 1.1, profile 1.10, G3 | 3 of 3 participants outside the team close G-05 for maintenance without help, each in at most 2 minutes | planned: usability test, week 5 | planned (KAN-48) | KAN-48, week 5 checks | Planned |
+| NFR-04 Member group booking on a phone | G4, profile 1.10 | 3 of 3 participants outside the team book a 4-person group room on their phone without help, each in at most 3 minutes | planned: usability test, week 5 | planned (KAN-39, KAN-40) | KAN-39, KAN-40, week 5 checks | Planned |
+| NFR-05 Stored passwords | Domain, profile 1.2 | 0 accounts whose stored password is not a BCrypt hash | planned: automated test (KAN-34), run in CI (KAN-43) | planned (KAN-34) | KAN-34, KAN-43 | Planned |
+| NFR-06 Data kept after a restart | Proposal 8, profile 1.10 | 100 % of 100 bookings, all places and all accounts are unchanged after `docker compose down` and `up` | planned: automated check script (KAN-45) | planned (KAN-45) | KAN-45 | Planned |
 
 ## 13. Change History
 
@@ -993,4 +999,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.1 | 2026-12-07 | Populate traceability rows for REQ-S-01 (REQ-C4) and REQ-S-02 (REQ-C14) | KAN-27 |
 | 1.2 | 2026-12-07 | Independent review of v1.0 (`docs/04-client-reviews.md`, Section 4), all findings accepted by the client on 2026-12-07: order of the booking checks (REQ-S-22, IR-01); relocation around a short closure and valid closures (REQ-S-19, IR-02, IR-03); blocked group member and warnings (REQ-S-21, IR-04, IR-11); bookings over midnight and missing times (REQ-S-04, REQ-S-06, IR-06); closing a past day or today (REQ-S-20, IR-07); usage report counts (REQ-S-25, IR-08); booker email (REQ-S-14, IR-09); daily limit wording (REQ-S-11, IR-10); DEV-04 (IR-12); proposal reference v1.2 (IR-13); source of REQ-S-12 (IR-14) | KAN-20 |
 | 1.3 | 2026-12-08 | Add full requirements traceability matrix (REQ-U-01 … REQ-U-12, REQ-S-01 … REQ-S-26) and update rule in Section 12 | KAN-26 |
-| 1.4 | 2026-12-10 | Non-functional requirements NFR-01 … NFR-06 (Section 7, status Proposed; NFR-01 and NFR-02 measured in CI for KAN-43); form-based specifications FS-01 Create booking and FS-02 Close a place for maintenance (Section 6.7); decision table DT-01 Booking request validation (Section 6.8); 404 for an unknown place, booking or member (Section 8.2, team decision) | KAN-24 |
+| 1.4 | 2026-12-10 | Non-functional requirements NFR-01 … NFR-06 (Section 7, status Proposed; NFR-01 and NFR-02 measured in CI for KAN-43); form-based specifications FS-01 Create booking and FS-02 Close a place for maintenance (Section 6.7); decision table DT-01 Booking request validation (Section 6.8); 404 for an unknown place, booking or member (Section 8.2, team decision); traceability rows for NFR-01 … NFR-06 with status Planned (Section 12) | KAN-24 |
