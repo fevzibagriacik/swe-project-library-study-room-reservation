@@ -1,6 +1,6 @@
 # Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32, KAN-20, KAN-26 · Version: 1.3 · Date: 2026-12-08
+Jira: KAN-32, KAN-20, KAN-26, KAN-24 · Version: 1.4 · Date: 2026-12-10
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -993,3 +993,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.1 | 2026-12-07 | Populate traceability rows for REQ-S-01 (REQ-C4) and REQ-S-02 (REQ-C14) | KAN-27 |
 | 1.2 | 2026-12-07 | Independent review of v1.0 (`docs/04-client-reviews.md`, Section 4), all findings accepted by the client on 2026-12-07: order of the booking checks (REQ-S-22, IR-01); relocation around a short closure and valid closures (REQ-S-19, IR-02, IR-03); blocked group member and warnings (REQ-S-21, IR-04, IR-11); bookings over midnight and missing times (REQ-S-04, REQ-S-06, IR-06); closing a past day or today (REQ-S-20, IR-07); usage report counts (REQ-S-25, IR-08); booker email (REQ-S-14, IR-09); daily limit wording (REQ-S-11, IR-10); DEV-04 (IR-12); proposal reference v1.2 (IR-13); source of REQ-S-12 (IR-14) | KAN-20 |
 | 1.3 | 2026-12-08 | Add full requirements traceability matrix (REQ-U-01 … REQ-U-12, REQ-S-01 … REQ-S-26) and update rule in Section 12 | KAN-26 |
+| 1.4 | 2026-12-10 | Non-functional requirements NFR-01 … NFR-06 (Section 7, status Proposed; NFR-01 and NFR-02 measured in CI for KAN-43); form-based specifications FS-01 Create booking and FS-02 Close a place for maintenance (Section 6.7); decision table DT-01 Booking request validation (Section 6.8); 404 for an unknown place, booking or member (Section 8.2, team decision) | KAN-24 |
