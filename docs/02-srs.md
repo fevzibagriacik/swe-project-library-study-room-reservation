@@ -610,6 +610,44 @@ message. When a group booking is affected by one of these cases, every group mem
 the message. A member who opens another member's message is rejected with 403
 (REQ-S-23).
 
+### 6.7 Form-based specifications
+
+The two operations with the most rules are specified as forms. The forms summarize the
+system requirements above; if a form and a requirement disagree, the requirement is
+correct and the form is fixed.
+
+#### FS-01 Create booking
+
+| Field | Content |
+|-------|---------|
+| Function | Create booking |
+| Description | Creates a Confirmed booking of one place for one interval of 1 to 3 full hours on one day, for the logged-in member and, for a group room, for the listed group members. |
+| Inputs | `placeId`; `start` and `end` (date and time); for a group room the list of group members (name and email of each person, the booker included). |
+| Source | The member, through the web UI (`POST /api/bookings`, Section 8.2). The booker comes from the login session (REQ-S-23). The current time comes from the system clock, in the library's local time (A-01). |
+| Outputs | Accepted: HTTP 201 with the booking (id, place, date, start, end, state Confirmed, participants). Rejected: HTTP 400 with the reason code, for example `{"reason": "OVERLAP"}` (REQ-S-22). Destination: the member's web UI and the database. |
+| Action | The system runs the 13 booking checks in the order of REQ-S-22 (decision table DT-01, Section 6.8). Checks 1–6 use only the request and the clock; checks 7–13 use stored data and run in one write transaction (`docs/03-uml.md`, Section 5). The first failed check rejects the request with its reason code, and no further check runs. If every check passes, the system stores the booking with state Confirmed and its participants: the booker alone for a seat or an individual room, all listed people for a group room. |
+| Requires | The place catalogue (REQ-S-01); the member's bookings and the bookings of the group members on that day (REQ-S-11, REQ-S-13); closed days (REQ-S-20); closures of the place (REQ-S-19); the block state of the booker and of the group members (REQ-S-21). |
+| Pre-condition | The member is logged in with the member role (REQ-S-23). The place exists. |
+| Post-condition | Accepted: exactly one new Confirmed booking exists for the place and the interval, with its participants; no other booking has changed; no two Confirmed bookings of the place overlap (REQ-S-09, REQ-S-10); no participant holds two overlapping bookings (REQ-S-13) or more than 3 counted hours on that day (REQ-S-11, REQ-S-12). Rejected: no booking is created or changed (Section 6). |
+| Side effects | The booked hours count toward the daily limit of every participant on the day of use (REQ-S-11). The place is no longer listed as free for those hours (REQ-S-03). The booking appears in the booking list of every participant (REQ-S-24). No message is created (REQ-S-26). |
+| Error outcomes | HTTP 401 without login (REQ-S-23). HTTP 404 for a place that does not exist, before the 13 checks (Section 8.2). HTTP 400 with one of: `MISSING_TIME`, `NOT_FULL_HOUR`, `INVALID_DURATION`, `OUTSIDE_OPENING_HOURS`, `ENDED`, `OUTSIDE_BOOKING_WINDOW`, `INVALID_GROUP_SIZE`, `INVALID_GROUP_MEMBER`, `DUPLICATE_GROUP_MEMBER`, `NOT_A_MEMBER`, `DAILY_LIMIT`, `MEMBER_BLOCKED`, `CLOSED_DAY`, `PLACE_CLOSED`, `OVERLAP`, `MEMBER_OVERLAP`. Which one is returned follows DT-01. |
+
+#### FS-02 Close a place for maintenance
+
+| Field | Content |
+|-------|---------|
+| Function | Close a place for maintenance |
+| Description | A staff member closes one place for a period. New bookings for the place in the period are rejected, and every Confirmed booking of the place that overlaps the period is relocated, trimmed, ended or cancelled (REQ-S-19). |
+| Inputs | `placeId`; closure `start` and `end` (date and time). |
+| Source | The staff member, through the web UI (`POST /api/places/{id}/closures`, Section 8.2). The staff member comes from the login session (REQ-S-23). The current time comes from the system clock (A-01). |
+| Outputs | Accepted: HTTP 201 with the stored closure; the response does not list the affected bookings, the staff member sees them in the list of all bookings (`GET /api/bookings`, REQ-S-18). Rejected: HTTP 400 with `{"reason": "INVALID_CLOSURE"}`. Destination: the staff member's web UI; the changed bookings and the messages go to the database. |
+| Action | 1. The system checks the closure: start and end on full hours, end after start, start at the earliest at the current hour; it may cover several days (IR-03). Otherwise the closure is rejected with `INVALID_CLOSURE` and nothing changes.<br>2. The system stores the closure and handles each Confirmed booking of the place that overlaps it:<br>a. A booking in use (it has started and the closure covers the current time) ends at once and is not moved; it becomes Cancelled with reason MAINTENANCE (SQ-13, `docs/03-uml.md` Section 4).<br>b. Otherwise the booking moves as a whole to a place of the same type that is free for all its hours; for a group room only to a room with the same capacity (CR-07). If several places are free, the lowest place number is chosen, also on another floor (A-02, A-03).<br>c. If no such place is free, the booking keeps its hours outside the closure: the hours before the closure if it starts before it (SQ-11), or the hours after the closure if it starts inside it and ends after it (client review 2026-12-06). A booking that starts before and ends after the closure keeps only the hours before it; it is never split (IR-02).<br>d. Otherwise the booking is cancelled with reason MAINTENANCE.<br>The affected bookings belong to one place and do not overlap each other, so the order in which they are handled does not change the result. |
+| Requires | The bookings of the place (REQ-S-09); the free places of the same type or capacity for each affected interval (REQ-S-03); the participants of each affected booking (REQ-S-26). |
+| Pre-condition | The staff member is logged in with the staff role (REQ-S-23). The place exists. |
+| Post-condition | The closure is stored. No Confirmed booking of the place overlaps the closure. Every relocated booking keeps its interval and participants, and no two Confirmed bookings of its new place overlap (REQ-S-09, S-05 E4). Every group booking still has as many people as its room capacity (REQ-S-14, CR-07). A later booking request for the place in the closure is rejected with `PLACE_CLOSED`. |
+| Side effects | Every participant of a relocated, trimmed, ended or cancelled booking receives a message that names the booking, what happened and that the lost hours do not count (REQ-S-26). The booking lists show the new place, the new hours or the cancellation (REQ-S-24). Hours lost through the closure never count toward the daily limit (REQ-S-11, CR-08). The place is not listed as free in the closure (REQ-S-03). |
+| Error outcomes | HTTP 401 without login, HTTP 403 for a member (REQ-S-23). HTTP 404 for a place that does not exist (Section 8.2). HTTP 400 with `INVALID_CLOSURE` for a closure that is not on full hours, does not end after its start, or starts before the current hour (IR-03). |
+
 ## 7. Non-functional Requirements
 
 Each non-functional requirement names an observable measure, a threshold and the
@@ -778,7 +816,9 @@ the implemented state is shown in the traceability table (Section 12).
 
 **Error format:** a rejected request returns HTTP 400 with the reason code, for example
 `{"reason": "OVERLAP"}` (REQ-S-22). A request without login returns 401; a request for a
-function of another role returns 403 (REQ-S-23).
+function of another role returns 403 (REQ-S-23). A request that names a place, booking or
+member that does not exist returns 404, before any rule check (team decision, 2026-12-10;
+the existing code already returns 404 for an unknown user).
 
 ### 8.3 Database
 
