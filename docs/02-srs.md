@@ -612,7 +612,141 @@ the message. A member who opens another member's message is rejected with 403
 
 ## 7. Non-functional Requirements
 
-*To be written in KAN-24 (IDs `NFR-xx`).*
+Each non-functional requirement names an observable measure, a threshold and the
+conditions under which it is measured. The thresholds were proposed by the team and wait
+for a client decision (status Proposed). The checks are shown first for the interim report
+(week 3) and repeated for the final delivery; a check that cannot be run is reported as a
+limitation with its reason.
+
+Data set used by NFR-01 and NFR-02 (synthetic, profile 1.10): the 324 places of profile 1.5,
+6,000 member accounts (profile 1.4) and the bookings of a 14-day booking window in an exam
+period, 95 % of places booked from 09:00 to 21:00 with 2-hour bookings (profile 1.6), about
+26,000 Confirmed bookings.
+
+### NFR-01 Booking response time
+
+The system shall answer a booking request (`POST /api/bookings`) within 500 ms for 95 % of
+the requests under the workload below.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Non-functional (performance) | G4, profile 1.6, team proposal | Booking happens at the busiest times of the exam period; members book from a phone between classes | Should | REQ-S-04 … REQ-S-14 | Proposed | 1 | Load test |
+
+**Measurement:**
+
+- Measure: response time of each request as seen by the load-test client; share of
+  responses with HTTP 5xx.
+- Threshold: 95th percentile ≤ 500 ms; 0 % HTTP 5xx. Rejections with HTTP 400 are valid
+  answers.
+- Workload: 20 virtual users send booking requests without pause for 5 minutes, at least
+  1,000 requests in total; about half of the requests are accepted and half are rejected
+  (overlap, daily limit).
+- Data size: the data set above.
+- Environment: the application started with Docker Compose on one team member's laptop; the
+  load-test client runs on the same laptop; CPU, memory and operating system are recorded
+  with the result.
+- Planned in: load-test script and first run in week 3 (later item, after KAN-28 and
+  KAN-30); repeated with the final Docker Compose setup.
+
+### NFR-02 Free place search response time
+
+The system shall answer a free place search for one day (`GET /api/places/free`) within
+500 ms for 95 % of the requests under the workload below.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Non-functional (performance) | G4, profile 1.6, team proposal | Members check free places from a phone before coming to the library (G4) | Should | REQ-S-03 | Proposed | 1 | Load test |
+
+**Measurement:**
+
+- Measure: response time of each request as seen by the load-test client; share of
+  responses with HTTP 5xx.
+- Threshold: 95th percentile ≤ 500 ms; 0 % HTTP 5xx.
+- Workload: 20 virtual users search without pause for 5 minutes, each request for one day
+  of the booking window with a random start hour, all place types and both floors.
+- Data size: the data set above.
+- Environment: as NFR-01.
+- Planned in: the free place search item (later item); the same load-test script as
+  NFR-01.
+
+### NFR-03 Staff closing a place without training
+
+A staff member using the system for the first time shall close a place for maintenance
+without help.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Non-functional (usability) | profile 1.1, profile 1.10, G3 | Staff are not technical and must use the system without training | Must | REQ-S-19 | Proposed | 1 | Usability test |
+
+**Measurement:**
+
+- Participants: 3 people who are not members of the team and have not seen the staff
+  screens, in the staff role.
+- Task: "Close group room G-05 tomorrow from 10:00 to 14:00 for maintenance." The
+  participant starts logged in on the staff start page; the task is given in one sentence;
+  nobody helps.
+- Measure: task completed (yes / no) and time from the start page to the confirmation.
+- Threshold: 3 of 3 participants complete the task, each in at most 2 minutes.
+- Environment: laptop, desktop browser, seed data.
+- Planned in: the UI review item (weeks 5–6, later item), with the tasks of KAN-33.
+
+### NFR-04 Member group booking on a phone
+
+A member using the system for the first time on a phone shall book a group room without
+help.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Non-functional (usability) | G4, profile 1.10 | Members use phones; group rooms are the busiest place type (profile 1.6) | Must | REQ-S-14 | Proposed | 1 | Usability test |
+
+**Measurement:**
+
+- Participants: 3 students who are not members of the team and have not seen the member
+  screens, in the member role.
+- Task: "Book a 4-person group room for tomorrow from 10:00 to 12:00 for yourself and the
+  three members on this card." The card gives three names and emails of seeded members.
+  The participant starts logged in on the member start page; nobody helps.
+- Measure: task completed (yes / no) and time from the start page to the confirmation.
+- Threshold: 3 of 3 participants complete the task, each in at most 3 minutes.
+- Environment: the participant's own phone and its default browser, seed data.
+- Planned in: the UI review item (weeks 5–6, later item), with the tasks of KAN-33.
+
+### NFR-05 Stored passwords
+
+The system shall store account passwords only as BCrypt hashes.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Non-functional (security) | Domain, profile 1.2 | A copy of the database file must not reveal passwords; personal data rules apply also to synthetic accounts | Must | REQ-S-23 | Proposed | 1 | Automated test, inspection |
+
+**Measurement:**
+
+- Measure: number of accounts in the database whose stored password is not a BCrypt hash.
+- Threshold: 0.
+- Conditions: an automated test creates an account and checks that the stored value is a
+  BCrypt hash that matches the password and differs from it; after seeding, all accounts of
+  the database file are inspected with a query.
+- Planned in: the login item (later item, REQ-S-23).
+
+### NFR-06 Data kept after a restart
+
+The system shall keep all stored data when the application containers are stopped and
+started again.
+
+| Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
+|----------------|--------|-----------|----------|------------|--------|---------|--------------|
+| System · Non-functional (reliability) | Proposal 8, profile 1.10 | The municipality server is restarted for updates; bookings must not be lost | Must | – | Proposed | 1 | Automated check script |
+
+**Measurement:**
+
+- Measure: share of bookings, places and accounts that are unchanged after the restart.
+- Threshold: 100 %.
+- Conditions: 100 bookings are created through the API; all bookings, places and accounts
+  are read through the API; `docker compose down` (without removing volumes) and
+  `docker compose up` are run; the data is read again and compared.
+- Environment: the Docker Compose setup with the database file in a Docker volume
+  (proposal 8).
+- Planned in: the Docker Compose item (week 4, later item).
 
 ## 8. Interfaces
 
