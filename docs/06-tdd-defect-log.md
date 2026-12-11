@@ -35,3 +35,22 @@ Cycles 2–6 then made them pass one rule at a time. The commit message of `b8a7
 | D-02 | Cycle 2 | The cycle 1 check ("at most 3 hours") was left in place above the new 1–3 hours check, so 10:00–14:00 was rejected with the wrong message. Found by the message check. | Old check removed | `a1493f5` |
 | D-03 | Cycle 5 | The null check was added at the end of `validate`; `Duration.between(null, …)` threw a `NullPointerException` before it was reached, so `rejectsMissingTimes` stayed red. | Null check moved to the start of `validate` | `a1493f5` |
 | D-04 | Cycle 3 | Test row 10:00:30–11:00 lasted 59.5 minutes and broke two rules (duration and full hours), so the result depended on the order of the checks. | Row changed to 10:00:30–11:00:30 (exactly 1 hour, breaks only the full-hours rule) | `a1493f5` |
+
+## KAN-29 Booking window and started hour (Hasan)
+
+**Rules:** REQ-C7 (REQ-S-07, BR-04, Q-05): a booking date must be today or one of the next 13 days (`OUTSIDE_BOOKING_WINDOW`); REQ-C8 (REQ-S-08, BR-08, Q-06): an hour that has already started can be booked and counts as a full hour, while intervals that have already ended are rejected (`ENDED`).
+**Code:** `rules/BookingTimeRules.java`, `exception/BookingRejectionReason.java`, `exception/InvalidBookingTimeException.java` · **Tests:** `rules/BookingTimeRulesTest.java` (22 tests total; 6 new tests using fixed `Clock`)
+
+### Cycles
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | 14-day booking window (today .. today + 13) | `rejectsBookingsOutsideFourteenDayWindow` (`2026-12-13` yesterday and `2026-12-28` today + 14, with clock fixed at `2026-12-14 09:00`): compiled cleanly, failed because `validate` did not throw `OUTSIDE_BOOKING_WINDOW` (missing window rule). Boundary tests `acceptsBookingsWithinFourteenDayWindow` (`2026-12-14`, `2026-12-27`) added in the same Red commit. | Added `bookingDate.isBefore(today) \|\| bookingDate.isAfter(today.plusDays(13))` check throwing `InvalidBookingTimeException(BookingRejectionReason.OUTSIDE_BOOKING_WINDOW, ...)` | Extracted `BOOKING_WINDOW_DAYS = 13`, `libraryToday()` (assumption A-01), and `validateBookingWindow`; aligned steps 1–4 reason codes and check order per IR-01/IR-06 (`MISSING_TIME`, `NOT_FULL_HOUR`, `INVALID_DURATION`, `OUTSIDE_OPENING_HOURS`) | `f6c8165` / `a3a6338` / `f78d657` |
+| 2 | Started hour allowed; ended intervals rejected | `acceptsBookingForHourThatHasAlreadyStarted` (`10:00–11:00` and `10:00–12:00` at clock `10:20`) was already accepted because prior rules did not reject past starts; per KAN-29 guidance, Red targeted ended intervals in `rejectsBookingThatHasAlreadyEnded` (`09:00–10:00` and `09:00–11:00` at `10:20`, plus `09:00–10:00` at exact `10:00`): compiled cleanly, failed because `validate` did not throw `ENDED` (missing past/ended check). | Added `!end.isAfter(now) \|\| start.isBefore(now.truncatedTo(ChronoUnit.HOURS))` check throwing `InvalidBookingTimeException(BookingRejectionReason.ENDED, ...)` | Extracted `currentHourStart(LocalDateTime now)` and `validateNotEnded(LocalDateTime start, LocalDateTime end)` | `c58bb7a` / `3ca7f1c` / `58117aa` |
+
+### Defects and findings
+
+| ID | Found in | Problem | Fix | Commit |
+|----|----------|---------|-----|--------|
+| D-05 | KAN-29 Cycle 1 preparation | Existing `BookingTimeRulesTest` hardcoded `DAY = 2026-12-15` using the system clock; once the 14-day window / ended checks exist, tests would break automatically after 2026-12-15. | Injected a fixed `Clock` (`2026-12-14 09:00`, `Europe/Istanbul`) into `BookingTimeRules` in `BookingTimeRulesTest` | `f6c8165` |
+| D-06 | KAN-29 Cycle 2 design | SRS `REQ-S-22` lists `ENDED` (step 5) before `OUTSIDE_BOOKING_WINDOW` (step 6), which would reject yesterday (`2026-12-13`) with `ENDED` instead of `OUTSIDE_BOOKING_WINDOW` as required by `REQ-S-07` boundaries. | Checked booking window (`validateBookingWindow`) before ended check (`validateNotEnded`) so past dates return `OUTSIDE_BOOKING_WINDOW` (`REQ-S-07`) and today's ended hours return `ENDED` (`REQ-S-08`); flagged for SRS alignment review | `3ca7f1c`, `58117aa` |
