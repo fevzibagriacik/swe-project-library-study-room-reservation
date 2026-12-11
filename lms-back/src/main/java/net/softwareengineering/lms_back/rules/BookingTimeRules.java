@@ -1,12 +1,25 @@
 package net.softwareengineering.lms_back.rules;
+
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Objects;
 
 import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
 
-
 public class BookingTimeRules {
+
+    private final Clock clock;
+
+    public BookingTimeRules() {
+        this(Clock.systemDefaultZone());
+    }
+
+    public BookingTimeRules(Clock clock) {
+        this.clock = Objects.requireNonNull(clock, "clock must not be null");
+    }
+
     public void validate(LocalDateTime start, LocalDateTime end) {
         if (start == null || end == null) {
             throw new InvalidBookingTimeException("Start and end time are required.");

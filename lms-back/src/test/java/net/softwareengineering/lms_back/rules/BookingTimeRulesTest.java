@@ -1,22 +1,32 @@
 package net.softwareengineering.lms_back.rules;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
 
 class BookingTimeRulesTest {
 
+    private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 14);
     private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
-    private final BookingTimeRules rules = new BookingTimeRules();
+    private final BookingTimeRules rules = new BookingTimeRules(fixedClock(TODAY, LocalTime.of(9, 0)));
+
+    private static Clock fixedClock(LocalDate date, LocalTime time) {
+        return Clock.fixed(LocalDateTime.of(date, time).atZone(LIBRARY_ZONE).toInstant(), LIBRARY_ZONE);
+    }
 
     private static LocalDateTime at(String time) {
         return LocalDateTime.of(DAY, LocalTime.parse(time));
@@ -98,6 +108,29 @@ class BookingTimeRulesTest {
         assertTrue(noEnd.getMessage().contains("required"), noEnd.getMessage());
     }
 
+    @ParameterizedTest(name = "{0} 10:00-11:00 is accepted within 14-day window")
+    @CsvSource({
+        "2026-12-14", // today
+        "2026-12-27"  // today + 13 days
+    })
+    void acceptsBookingsWithinFourteenDayWindow(String date) {
+        LocalDate bookingDate = LocalDate.parse(date);
+        assertDoesNotThrow(() -> rules.validate(
+                LocalDateTime.of(bookingDate, LocalTime.of(10, 0)),
+                LocalDateTime.of(bookingDate, LocalTime.of(11, 0))));
+    }
 
-    
+    @ParameterizedTest(name = "{0} 10:00-11:00 is rejected outside 14-day window")
+    @CsvSource({
+        "2026-12-13", // yesterday
+        "2026-12-28"  // today + 14 days
+    })
+    void rejectsBookingsOutsideFourteenDayWindow(String date) {
+        LocalDate bookingDate = LocalDate.parse(date);
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(
+                        LocalDateTime.of(bookingDate, LocalTime.of(10, 0)),
+                        LocalDateTime.of(bookingDate, LocalTime.of(11, 0))));
+        assertEquals(BookingRejectionReason.OUTSIDE_BOOKING_WINDOW, ex.getReason());
+    }
 }
