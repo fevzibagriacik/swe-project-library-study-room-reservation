@@ -133,4 +133,40 @@ class BookingTimeRulesTest {
                         LocalDateTime.of(bookingDate, LocalTime.of(11, 0))));
         assertEquals(BookingRejectionReason.OUTSIDE_BOOKING_WINDOW, ex.getReason());
     }
+
+    @Test
+    void acceptsBookingForHourThatHasAlreadyStarted() {
+        BookingTimeRules rulesAt1020 = new BookingTimeRules(fixedClock(TODAY, LocalTime.of(10, 20)));
+
+        assertDoesNotThrow(() -> rulesAt1020.validate(
+                LocalDateTime.of(TODAY, LocalTime.of(10, 0)),
+                LocalDateTime.of(TODAY, LocalTime.of(11, 0))));
+        assertDoesNotThrow(() -> rulesAt1020.validate(
+                LocalDateTime.of(TODAY, LocalTime.of(10, 0)),
+                LocalDateTime.of(TODAY, LocalTime.of(12, 0))));
+    }
+
+    @Test
+    void rejectsBookingThatHasAlreadyEnded() {
+        BookingTimeRules rulesAt1020 = new BookingTimeRules(fixedClock(TODAY, LocalTime.of(10, 20)));
+
+        InvalidBookingTimeException endedHour = assertThrows(InvalidBookingTimeException.class,
+                () -> rulesAt1020.validate(
+                        LocalDateTime.of(TODAY, LocalTime.of(9, 0)),
+                        LocalDateTime.of(TODAY, LocalTime.of(10, 0))));
+        assertEquals(BookingRejectionReason.ENDED, endedHour.getReason());
+
+        InvalidBookingTimeException startsInEndedHour = assertThrows(InvalidBookingTimeException.class,
+                () -> rulesAt1020.validate(
+                        LocalDateTime.of(TODAY, LocalTime.of(9, 0)),
+                        LocalDateTime.of(TODAY, LocalTime.of(11, 0))));
+        assertEquals(BookingRejectionReason.ENDED, startsInEndedHour.getReason());
+
+        BookingTimeRules rulesAtExact1000 = new BookingTimeRules(fixedClock(TODAY, LocalTime.of(10, 0)));
+        InvalidBookingTimeException endedAtExactBoundary = assertThrows(InvalidBookingTimeException.class,
+                () -> rulesAtExact1000.validate(
+                        LocalDateTime.of(TODAY, LocalTime.of(9, 0)),
+                        LocalDateTime.of(TODAY, LocalTime.of(10, 0))));
+        assertEquals(BookingRejectionReason.ENDED, endedAtExactBoundary.getReason());
+    }
 }

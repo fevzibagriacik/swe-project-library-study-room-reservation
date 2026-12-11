@@ -5,5 +5,6 @@ public enum BookingRejectionReason {
     NOT_FULL_HOUR,
     INVALID_DURATION,
     OUTSIDE_OPENING_HOURS,
+    ENDED,
     OUTSIDE_BOOKING_WINDOW
 }
