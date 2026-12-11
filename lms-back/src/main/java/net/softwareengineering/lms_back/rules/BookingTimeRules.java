@@ -60,14 +60,7 @@ public class BookingTimeRules {
         }
 
         validateBookingWindow(start.toLocalDate());
-
-        LocalDateTime now = LocalDateTime.now(clock);
-        LocalDateTime currentHourStart = now.truncatedTo(ChronoUnit.HOURS);
-        if (!end.isAfter(now) || start.isBefore(currentHourStart)) {
-            throw new InvalidBookingTimeException(
-                    BookingRejectionReason.ENDED,
-                    "Cannot book an interval that has already ended.");
-        }
+        validateNotEnded(start, end);
     }
 
     private void validateBookingWindow(LocalDate bookingDate) {
@@ -79,9 +72,22 @@ public class BookingTimeRules {
         }
     }
 
+    private void validateNotEnded(LocalDateTime start, LocalDateTime end) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (!end.isAfter(now) || start.isBefore(currentHourStart(now))) {
+            throw new InvalidBookingTimeException(
+                    BookingRejectionReason.ENDED,
+                    "Cannot book an interval that has already ended.");
+        }
+    }
+
     // Assumption A-01: "today" is the calendar day in the library's local clock.
     private LocalDate libraryToday() {
         return LocalDate.now(clock);
+    }
+
+    private static LocalDateTime currentHourStart(LocalDateTime now) {
+        return now.truncatedTo(ChronoUnit.HOURS);
     }
 
     private static boolean isFullHour(LocalDateTime t) {
