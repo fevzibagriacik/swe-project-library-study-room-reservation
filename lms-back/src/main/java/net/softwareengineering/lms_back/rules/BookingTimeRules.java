@@ -2,10 +2,12 @@ package net.softwareengineering.lms_back.rules;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Objects;
 
+import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
 
 public class BookingTimeRules {
@@ -39,6 +41,14 @@ public class BookingTimeRules {
         
         if (!start.toLocalDate().equals(end.toLocalDate())) {
             throw new InvalidBookingTimeException("A booking must start and end on the same day.");
+        }
+
+        LocalDate today = LocalDate.now(clock);
+        LocalDate bookingDate = start.toLocalDate();
+        if (bookingDate.isBefore(today) || bookingDate.isAfter(today.plusDays(13))) {
+            throw new InvalidBookingTimeException(
+                    BookingRejectionReason.OUTSIDE_BOOKING_WINDOW,
+                    "Bookings must be within today and the next 13 days.");
         }
     }
 
