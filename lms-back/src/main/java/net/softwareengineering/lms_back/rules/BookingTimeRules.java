@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
@@ -59,6 +60,14 @@ public class BookingTimeRules {
         }
 
         validateBookingWindow(start.toLocalDate());
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime currentHourStart = now.truncatedTo(ChronoUnit.HOURS);
+        if (!end.isAfter(now) || start.isBefore(currentHourStart)) {
+            throw new InvalidBookingTimeException(
+                    BookingRejectionReason.ENDED,
+                    "Cannot book an interval that has already ended.");
+        }
     }
 
     private void validateBookingWindow(LocalDate bookingDate) {
