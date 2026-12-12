@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
 
 import net.softwareengineering.lms_back.entity.Booking;
+import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
@@ -103,5 +104,15 @@ class BookingServiceIntegrationTest {
         assertEquals(1, all.size());
         assertEquals(at("10:00"), all.get(0).getStart());
         assertEquals(at("12:00"), all.get(0).getEnd());
+    }
+
+    @Test
+    void cancelledBookingDoesNotBlockThePlace() {
+        // S-02 E6: the existing 10:00-12:00 booking was cancelled, so the place is free again.
+        Booking existing = bookingRepository.findAll().get(0);
+        existing.setState(BookingState.CANCELLED);
+        bookingRepository.save(existing);
+
+        assertDoesNotThrow(() -> bookingService.create(g03, member, at("10:00"), at("12:00")));
     }
 }
