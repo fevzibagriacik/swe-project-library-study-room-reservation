@@ -723,8 +723,9 @@ test-first to expect the reason codes in the order of REQ-S-22 (IR-01, IR-06).
 ## 7. Non-functional Requirements
 
 Each non-functional requirement names an observable measure, a threshold and the
-conditions under which it is measured. The thresholds were proposed by the team and wait
-for a client decision (status Proposed). The checks are shown first for the interim report
+conditions under which it is measured. The thresholds were proposed by the team and
+accepted by the client in the review of PR #20 on 2026-12-12 (`docs/04-client-reviews.md` §5);
+the client lowered the priority of NFR-03 from Must to Should. The checks are shown first for the interim report
 (week 3) and repeated for the final delivery; a check that cannot be run is reported as a
 limitation with its reason.
 
@@ -740,7 +741,7 @@ the requests under the workload below.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Non-functional (performance) | G4, profile 1.6, team proposal | Booking happens at the busiest times of the exam period; members book from a phone between classes | Should | REQ-S-04 … REQ-S-14 | Proposed | 1 | Automated load test in CI |
+| System · Non-functional (performance) | G4, profile 1.6, team proposal, client review 2026-12-12 | Booking happens at the busiest times of the exam period; members book from a phone between classes | Should | REQ-S-04 … REQ-S-14 | Accepted | 1 | Automated load test in CI |
 
 **Measurement:**
 
@@ -766,7 +767,7 @@ The system shall answer a free place search for one day (`GET /api/places/free`)
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Non-functional (performance) | G4, profile 1.6, team proposal | Members check free places from a phone before coming to the library (G4) | Should | REQ-S-03 | Proposed | 1 | Automated load test in CI |
+| System · Non-functional (performance) | G4, profile 1.6, team proposal, client review 2026-12-12 | Members check free places from a phone before coming to the library (G4) | Should | REQ-S-03 | Accepted | 1 | Automated load test in CI |
 
 **Measurement:**
 
@@ -787,7 +788,7 @@ without help.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Non-functional (usability) | profile 1.1, profile 1.10, G3 | Staff are not technical and must use the system without training | Must | REQ-S-19 | Proposed | 1 | Usability test |
+| System · Non-functional (usability) | profile 1.1, profile 1.10, G3, client review 2026-12-12 | Staff are not technical and must use the system without training | Should | REQ-S-19 | Accepted | 1 | Usability test |
 
 **Measurement:**
 
@@ -809,7 +810,7 @@ help.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Non-functional (usability) | G4, profile 1.10 | Members use phones; group rooms are the busiest place type (profile 1.6) | Must | REQ-S-14 | Proposed | 1 | Usability test |
+| System · Non-functional (usability) | G4, profile 1.10, client review 2026-12-12 | Members use phones; group rooms are the busiest place type (profile 1.6) | Must | REQ-S-14 | Accepted | 1 | Usability test |
 
 **Measurement:**
 
@@ -830,7 +831,7 @@ The system shall store account passwords only as BCrypt hashes.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Non-functional (security) | Domain, profile 1.2 | A copy of the database file must not reveal passwords; personal data rules apply also to synthetic accounts | Must | REQ-S-23 | Proposed | 1 | Automated test, inspection |
+| System · Non-functional (security) | Domain, profile 1.2, client review 2026-12-12 | A copy of the database file must not reveal passwords; personal data rules apply also to synthetic accounts | Must | REQ-S-23 | Accepted | 1 | Automated test, inspection |
 
 **Measurement:**
 
@@ -848,7 +849,7 @@ started again.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Non-functional (reliability) | Proposal 8, profile 1.10 | The municipality server is restarted for updates; bookings must not be lost | Must | – | Proposed | 1 | Automated check script |
+| System · Non-functional (reliability) | Proposal 8, profile 1.10, client review 2026-12-12 | The municipality server is restarted for updates; bookings must not be lost | Must | – | Accepted | 1 | Automated check script |
 
 **Measurement:**
 
@@ -999,4 +1000,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.1 | 2026-12-07 | Populate traceability rows for REQ-S-01 (REQ-C4) and REQ-S-02 (REQ-C14) | KAN-27 |
 | 1.2 | 2026-12-07 | Independent review of v1.0 (`docs/04-client-reviews.md`, Section 4), all findings accepted by the client on 2026-12-07: order of the booking checks (REQ-S-22, IR-01); relocation around a short closure and valid closures (REQ-S-19, IR-02, IR-03); blocked group member and warnings (REQ-S-21, IR-04, IR-11); bookings over midnight and missing times (REQ-S-04, REQ-S-06, IR-06); closing a past day or today (REQ-S-20, IR-07); usage report counts (REQ-S-25, IR-08); booker email (REQ-S-14, IR-09); daily limit wording (REQ-S-11, IR-10); DEV-04 (IR-12); proposal reference v1.2 (IR-13); source of REQ-S-12 (IR-14) | KAN-20 |
 | 1.3 | 2026-12-08 | Add full requirements traceability matrix (REQ-U-01 … REQ-U-12, REQ-S-01 … REQ-S-26) and update rule in Section 12 | KAN-26 |
-| 1.4 | 2026-12-10 | Non-functional requirements NFR-01 … NFR-06 (Section 7, status Proposed; NFR-01 and NFR-02 measured in CI for KAN-43); form-based specifications FS-01 Create booking and FS-02 Close a place for maintenance (Section 6.7); decision table DT-01 Booking request validation (Section 6.8); 404 for an unknown place, booking or member (Section 8.2, team decision); traceability rows for NFR-01 … NFR-06 with status Planned (Section 12) | KAN-24 |
+| 1.4 | 2026-12-10 | Non-functional requirements NFR-01 … NFR-06 (Section 7; NFR-01 and NFR-02 measured in CI for KAN-43; thresholds accepted by the client on 2026-12-12, NFR-03 priority Should); form-based specifications FS-01 Create booking and FS-02 Close a place for maintenance (Section 6.7); decision table DT-01 Booking request validation (Section 6.8); 404 for an unknown place, booking or member (Section 8.2, team decision); traceability rows for NFR-01 … NFR-06 with status Planned (Section 12) | KAN-24 |
