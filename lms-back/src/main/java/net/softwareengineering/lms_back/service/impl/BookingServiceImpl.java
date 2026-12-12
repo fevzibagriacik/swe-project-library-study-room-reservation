@@ -38,9 +38,11 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
     }
 
-    // REQ-S-09: [start, end) must not overlap another booking of the same place.
+    // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
+    // A Cancelled booking does not block the place (S-02 E6).
     private void ensureNoOverlap(Long placeId, LocalDateTime start, LocalDateTime end) {
-        if (bookingRepository.existsByPlaceIdAndStartBeforeAndEndAfter(placeId, end, start)) {
+        if (bookingRepository.existsByPlaceIdAndStateAndStartBeforeAndEndAfter(
+                placeId, BookingState.CONFIRMED, end, start)) {
             throw new BookingOverlapException("The place is already booked in this interval.");
         }
     }
