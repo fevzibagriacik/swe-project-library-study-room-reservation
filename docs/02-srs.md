@@ -632,7 +632,7 @@ correct and the form is fixed.
 | Pre-condition | The member is logged in with the member role (REQ-S-23). The place exists. |
 | Post-condition | Accepted: exactly one new Confirmed booking exists for the place and the interval, with its participants; no other booking has changed; no two Confirmed bookings of the place overlap (REQ-S-09, REQ-S-10); no participant holds two overlapping bookings (REQ-S-13) or more than 3 counted hours on that day (REQ-S-11, REQ-S-12). Rejected: no booking is created or changed (Section 6). |
 | Side effects | The booked hours count toward the daily limit of every participant on the day of use (REQ-S-11). The place is no longer listed as free for those hours (REQ-S-03). The booking appears in the booking list of every participant (REQ-S-24). No message is created (REQ-S-26). |
-| Error outcomes | HTTP 401 without login (REQ-S-23). HTTP 404 for a place that does not exist, before the 13 checks (Section 8.2). HTTP 400 with one of: `MISSING_TIME`, `NOT_FULL_HOUR`, `INVALID_DURATION`, `OUTSIDE_OPENING_HOURS`, `ENDED`, `OUTSIDE_BOOKING_WINDOW`, `INVALID_GROUP_SIZE`, `INVALID_GROUP_MEMBER`, `DUPLICATE_GROUP_MEMBER`, `NOT_A_MEMBER`, `DAILY_LIMIT`, `MEMBER_BLOCKED`, `CLOSED_DAY`, `PLACE_CLOSED`, `OVERLAP`, `MEMBER_OVERLAP`. Which one is returned follows DT-01. |
+| Error outcomes | HTTP 401 without login (REQ-S-23). HTTP 404 for a place that does not exist, before the 13 checks (Section 8.2). HTTP 400 with one of: `MISSING_TIME`, `NOT_FULL_HOUR`, `INVALID_DURATION`, `OUTSIDE_OPENING_HOURS`, `OUTSIDE_BOOKING_WINDOW`, `ENDED`, `INVALID_GROUP_SIZE`, `INVALID_GROUP_MEMBER`, `DUPLICATE_GROUP_MEMBER`, `NOT_A_MEMBER`, `DAILY_LIMIT`, `MEMBER_BLOCKED`, `CLOSED_DAY`, `PLACE_CLOSED`, `OVERLAP`, `MEMBER_OVERLAP`. Which one is returned follows DT-01. |
 
 #### FS-02 Close a place for maintenance
 
@@ -672,8 +672,8 @@ earlier condition is false. For a seat or an individual room, C7 … C10 count a
 | C2 Start and end are full hours (2) | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
 | C3 The booking lasts 1, 2 or 3 hours (3) | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
 | C4 Inside the opening hours, on one day (4) | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
-| C5 The booking has not ended (5) | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
-| C6 Inside the booking window (6) | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C5 Inside the booking window (5) | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| C6 The booking has not ended (6) | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
 | C7 Group: number of people equals the room capacity (7) | – | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
 | C8 Group: every person has a name and a valid email (7) | – | – | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y | Y |
 | C9 Group: no email appears twice (7) | – | – | – | – | – | – | – | – | N | Y | Y | Y | Y | Y | Y | Y | Y |
@@ -685,7 +685,7 @@ earlier condition is false. For a seat or an individual room, C7 … C10 count a
 | C15 No Confirmed booking of the place overlaps (12) | – | – | – | – | – | – | – | – | – | – | – | – | – | – | N | Y | Y |
 | C16 No booking of the booker or a group member overlaps (13) | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | N | Y |
 | **Outcome** | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | Reject | **Accept** (201, Confirmed) |
-| **Reason code** | `MISSING_TIME` | `NOT_FULL_HOUR` | `INVALID_DURATION` | `OUTSIDE_OPENING_HOURS` | `ENDED` | `OUTSIDE_BOOKING_WINDOW` | `INVALID_GROUP_SIZE` | `INVALID_GROUP_MEMBER` | `DUPLICATE_GROUP_MEMBER` | `NOT_A_MEMBER` | `DAILY_LIMIT` | `MEMBER_BLOCKED` | `CLOSED_DAY` | `PLACE_CLOSED` | `OVERLAP` | `MEMBER_OVERLAP` | – |
+| **Reason code** | `MISSING_TIME` | `NOT_FULL_HOUR` | `INVALID_DURATION` | `OUTSIDE_OPENING_HOURS` | `OUTSIDE_BOOKING_WINDOW` | `ENDED` | `INVALID_GROUP_SIZE` | `INVALID_GROUP_MEMBER` | `DUPLICATE_GROUP_MEMBER` | `NOT_A_MEMBER` | `DAILY_LIMIT` | `MEMBER_BLOCKED` | `CLOSED_DAY` | `PLACE_CLOSED` | `OVERLAP` | `MEMBER_OVERLAP` | – |
 
 **Notes:**
 
@@ -707,8 +707,8 @@ earlier condition is false. For a seat or an individual room, C7 … C10 count a
 | R2 | `NOT_FULL_HOUR` | REQ-S-04 | `BookingTimeRulesTest#rejectsTimesNotOnFullHours` | KAN-28 |
 | R3 | `INVALID_DURATION` | REQ-S-05 | `BookingTimeRulesTest#rejectsInvalidDuration` | KAN-28 |
 | R4 | `OUTSIDE_OPENING_HOURS` | REQ-S-06 | `BookingTimeRulesTest#rejectsBookingsOutsideOpeningHours`, `BookingTimeRulesTest#rejectsBookingOverMidnight` | KAN-28 |
-| R5 | `ENDED` | REQ-S-08 | planned | KAN-29 |
-| R6 | `OUTSIDE_BOOKING_WINDOW` | REQ-S-07 | planned | KAN-29 |
+| R5 | `OUTSIDE_BOOKING_WINDOW` | REQ-S-07 | `BookingTimeRulesTest#rejectsBookingsOutsideFourteenDayWindow` | KAN-29 |
+| R6 | `ENDED` | REQ-S-08 | `BookingTimeRulesTest#rejectsBookingThatHasAlreadyEnded` | KAN-29 |
 | R7 … R10 | `INVALID_GROUP_SIZE`, `INVALID_GROUP_MEMBER`, `DUPLICATE_GROUP_MEMBER`, `NOT_A_MEMBER` | REQ-S-14 | planned | KAN-40 |
 | R11 | `DAILY_LIMIT` | REQ-S-11, REQ-S-12 | planned | KAN-36; group members KAN-40 |
 | R12 | `MEMBER_BLOCKED` | REQ-S-21 | planned | KAN-49 |
@@ -716,7 +716,7 @@ earlier condition is false. For a seat or an individual room, C7 … C10 count a
 | R14 | `PLACE_CLOSED` | REQ-S-19 | planned | KAN-48 |
 | R15 | `OVERLAP` | REQ-S-09, REQ-S-10 | planned | KAN-30; simultaneous requests KAN-31 |
 | R16 | `MEMBER_OVERLAP` | REQ-S-13 | planned | KAN-36; group members KAN-40 |
-| R17 | Accept | REQ-S-04 … REQ-S-06 | `BookingTimeRulesTest#acceptsOneToThreeHours`, `BookingTimeRulesTest#acceptsBookingsTouchingOpeningOrClosingTime` (time rules only) | KAN-28 |
+| R17 | Accept | REQ-S-04 … REQ-S-08 | `BookingTimeRulesTest#acceptsOneToThreeHours`, `BookingTimeRulesTest#acceptsBookingsTouchingOpeningOrClosingTime`, `BookingTimeRulesTest#acceptsBookingsWithinFourteenDayWindow`, `BookingTimeRulesTest#acceptsBookingForHourThatHasAlreadyStarted` (time rules only) | KAN-28, KAN-29 |
 | Order | first false condition | REQ-S-22 | planned: one test per pair of neighbouring columns, starting with the example above | KAN-35 (R1 … R4), then each item that connects its rule |
 
 The KAN-28 tests check each time rule alone through its error message. KAN-35 changes them
@@ -1003,4 +1003,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.2 | 2026-12-07 | Independent review of v1.0 (`docs/04-client-reviews.md`, Section 4), all findings accepted by the client on 2026-12-07: order of the booking checks (REQ-S-22, IR-01); relocation around a short closure and valid closures (REQ-S-19, IR-02, IR-03); blocked group member and warnings (REQ-S-21, IR-04, IR-11); bookings over midnight and missing times (REQ-S-04, REQ-S-06, IR-06); closing a past day or today (REQ-S-20, IR-07); usage report counts (REQ-S-25, IR-08); booker email (REQ-S-14, IR-09); daily limit wording (REQ-S-11, IR-10); DEV-04 (IR-12); proposal reference v1.2 (IR-13); source of REQ-S-12 (IR-14) | KAN-20 |
 | 1.3 | 2026-12-08 | Add full requirements traceability matrix (REQ-U-01 … REQ-U-12, REQ-S-01 … REQ-S-26) and update rule in Section 12 | KAN-26 |
 | 1.4 | 2026-12-12 | Swap REQ-S-22 steps 5 and 6 (booking window before ENDED, D-06), clarify REQ-S-08 boundary (09:00–11:00 at 10:20 → ENDED), and update Section 12 traceability for REQ-S-04 … REQ-S-08 | KAN-29 |
-| 1.5 | 2026-12-12 | Non-functional requirements NFR-01 … NFR-06 (Section 7; NFR-01 and NFR-02 measured in CI for KAN-43; thresholds accepted by the client on 2026-12-11, NFR-03 priority Should); form-based specifications FS-01 Create booking and FS-02 Close a place for maintenance (Section 6.7); decision table DT-01 Booking request validation (Section 6.8); 404 for an unknown place, booking or member (Section 8.2, team decision); traceability rows for NFR-01 … NFR-06 with status Planned (Section 12) | KAN-24 |
+| 1.5 | 2026-12-12 | Non-functional requirements NFR-01 … NFR-06 (Section 7; NFR-01 and NFR-02 measured in CI for KAN-43; thresholds accepted by the client on 2026-12-11, NFR-03 priority Should); form-based specifications FS-01 Create booking and FS-02 Close a place for maintenance (Section 6.7); decision table DT-01 Booking request validation (Section 6.8; C5/C6 and FS-01 error outcomes in the D-06 order of v1.4, R5, R6 and R17 linked to the KAN-29 tests); 404 for an unknown place, booking or member (Section 8.2, team decision); traceability rows for NFR-01 … NFR-06 with status Planned (Section 12) | KAN-24 |
