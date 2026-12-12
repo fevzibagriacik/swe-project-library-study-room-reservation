@@ -10,6 +10,7 @@ import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.User;
+import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
@@ -31,6 +32,10 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Place not found: " + placeId));
         User booker = userRepository.findById(bookerId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + bookerId));
+
+        if (bookingRepository.existsByPlaceIdAndStartBeforeAndEndAfter(placeId, end, start)) {
+            throw new BookingOverlapException("The place is already booked in this interval.");
+        }
 
         return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
     }
