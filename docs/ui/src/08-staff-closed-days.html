@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>08 Staff closed days</title><link rel="stylesheet" href="wireframe.css"></head>
+<body>
+<div class="sheet-title"><b>08 · Staff: closed days</b> — same page as 07, second tab</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/staff/closures?tab=closed-days</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places · Staff</span>
+      <a>All bookings</a><a class="active">Closures</a><a>Members</a><a>Usage report</a>
+      <div class="right"><span>Ayşe Arslan (staff)</span><a>Log out</a></div></div>
+    <div class="content">
+      <h1>Closures</h1>
+      <div class="tabs"><span>Close a place</span><span class="on">Closed days</span></div>
+      <div class="box"><div class="row">
+        <div class="field"><label>Day the library is closed <span class="n">1</span></label><div class="input select date" style="width:180px">Thu 31 Dec 2026</div></div>
+        <div class="btn primary">Enter closed day…</div></div></div>
+      <div class="box" style="margin-top:10px; border:2px solid var(--primary); width:600px;">
+        <b>Enter Thu 31 Dec 2026 as a closed day?</b> <span class="n">2</span>
+        <p style="margin:6px 0;">All bookings on this day are cancelled. Their hours do not count. The members get a message. This cannot be undone.</p>
+        <div class="row"><div class="btn primary">Yes, close the library on 31 Dec</div><div class="btn">Back</div></div>
+      </div>
+      <div class="ok" style="margin-top:10px;">Thu 31 Dec 2026 is a closed day. 3 bookings were cancelled and the members got a message. <span class="n">3</span></div>
+      <h2>Closed days</h2>
+      <table style="width:420px;"><tr><th>Date</th><th>Entered</th></tr>
+        <tr><td>Thu 31 Dec 2026</td><td>Fri 11 Dec, Ayşe Arslan</td></tr>
+        <tr><td>Fri 1 Jan 2027</td><td>Mon 7 Dec, Ayşe Arslan</td></tr></table>
+      <h2 class="muted" style="font-size:13px;">Empty state</h2>
+      <div class="empty" style="width:420px;">No closed days entered.</div>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>No past days (IR-07)</li><li>All bookings that day cancelled, hours don't count</li><li>Remove a closed day? (UQ-07)</li></ul><div class="req">REQ-U-08 · REQ-S-20, S-26</div></div>
+</div>
+</body></html>

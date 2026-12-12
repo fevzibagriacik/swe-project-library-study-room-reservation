@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>07 Staff close place</title><link rel="stylesheet" href="wireframe.css"></head>
+<body>
+<div class="sheet-title"><b>07 · Staff: close a place for maintenance</b> — form and result (example S-05)</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/staff/closures</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places · Staff</span>
+      <a>All bookings</a><a class="active">Closures</a><a>Members</a><a>Usage report</a>
+      <div class="right"><span>Ayşe Arslan (staff)</span><a>Log out</a></div></div>
+    <div class="content">
+      <h1>Closures</h1>
+      <div class="tabs"><span class="on">Close a place</span><span>Closed days</span></div>
+      <div class="box">
+        <div class="row">
+          <div class="field"><label>Place</label><div class="input" style="width:110px">G-05</div></div>
+          <div class="field"><label>From <span class="n">1</span></label><div class="row" style="gap:4px"><div class="input select date" style="width:150px">Tue 15 Dec 2026</div><div class="input select time" style="width:85px">10:00</div></div></div>
+          <div class="field"><label>To</label><div class="row" style="gap:4px"><div class="input select date" style="width:150px">Tue 15 Dec 2026</div><div class="input select time" style="width:85px">14:00</div></div></div>
+        </div>
+        <p class="check" style="margin:10px 0 4px;">Close now (from the current hour). A booking in use ends at once. <span class="n">2</span></p>
+        <div class="row" style="margin-top:8px;"><div class="btn primary">Close place…</div></div>
+      </div>
+      <div class="box" style="margin-top:10px; border:2px solid var(--primary); width:600px;">
+        <b>Close G-05, Tue 15 Dec, 10:00–14:00?</b> <span class="n">3</span>
+        <p style="margin:6px 0;">3 bookings are affected. Each one is moved to a free place of the same type and size, shortened, or cancelled. This cannot be undone.</p>
+        <div class="row"><div class="btn primary">Yes, close G-05</div><div class="btn">Back</div></div>
+      </div>
+      <h2>Result: G-05 closed Tue 15 Dec, 10:00–14:00 <span class="n">4</span></h2>
+      <table>
+        <tr><th>Booking</th><th>Booked by</th><th>Result</th><th>Hours count?</th></tr>
+        <tr><td>10:00–12:00, 4 people</td><td>Deniz Yılmaz</td><td>Moved to <b>G-06</b> (4 people, first floor)</td><td>Yes, as before</td></tr>
+        <tr><td>12:00–13:00, 4 people</td><td>Ali Demir</td><td><b>Cancelled</b> – no free 4-person room</td><td>No</td></tr>
+        <tr><td>13:00–15:00, 4 people</td><td>Can Kaya</td><td><b>Shortened</b> to 14:00–15:00 – no free 4-person room</td><td>1 hour</td></tr>
+      </table>
+      <p class="small muted" style="margin:6px 0 0;">All affected members got a message (screen 05).</p>
+      <h2>Current and planned closures</h2>
+      <table><tr><th>Place</th><th>From</th><th>To</th></tr><tr><td>G-05</td><td>Tue 15 Dec 10:00</td><td>Tue 15 Dec 14:00</td></tr><tr><td>I-02</td><td>Mon 14 Dec 08:00</td><td>Wed 16 Dec 22:00</td></tr></table>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>Groups move only to the <b>same</b> size (CR-07)</li><li>Lowest number first, other floor ok (SQ-14)</li><li>"Close now": booking in use ends, 0 hours (SQ-13)</li><li>Preview before confirming? (UQ-02)</li></ul><div class="req">REQ-U-07 · REQ-S-19, S-26</div></div>
+</div>
+</body></html>

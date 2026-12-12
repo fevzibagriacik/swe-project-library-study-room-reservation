@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>02c Floor plan: first floor</title><link rel="stylesheet" href="wireframe.css">
+<style>
+  .plan { display: flex; flex-direction: column; gap: 12px; }
+  .plan svg { width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+  .side { display: flex; gap: 12px; align-items: stretch; }
+  .side > .box { flex: 1; margin-top: 0 !important; }
+  .legend span { margin-right: 12px; font-size: 12px; }
+  .sw { display: inline-block; width: 14px; height: 11px; border: 1px solid #222; vertical-align: middle; margin-right: 4px; }
+</style></head>
+<body>
+<div class="sheet-title"><b>02c · Floor plan: first floor</b> — member</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/places/floor/first?date=2026-12-15&amp;start=10&amp;end=12</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places</span>
+      <a class="active">Find a place</a><a>My bookings</a><a>Messages <span class="badge">2</span></a>
+      <div class="right"><span>Deniz Yılmaz (member)</span><a>Log out</a></div></div>
+    <div class="content">
+      <p class="small" style="margin:0 0 6px;"><u>← All floors</u></p>
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <h1 style="margin:0">First floor · <span data-count="floor:First"></span> free</h1>
+        <div class="row" style="align-items:center; gap:8px;"><span class="tag">Tue 15 Dec 2026</span><span class="tag">10:00–12:00</span><span class="tag">All types</span><u class="small">Change</u> <span class="n">1</span></div>
+      </div>
+      <div class="tabs" style="margin-top:10px;"><span class="">Ground floor</span><span class="on">First floor</span></div>
+      <div class="legend" style="margin-bottom:8px;"><span><i class="sw" style="background:#DDF3F0;border-color:#23706B"></i>free for the whole time</span><span><i class="sw" style="background:#BCC5C8;border-color:#869597"></i>booked</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,#F1ECFA 0 2px,#7A5BB5 2px 4px);border-color:#7A5BB5"></i>closed for maintenance</span><span><b style="color:#7A5BB5">◯</b> selected</span> <span class="n">2</span></div>
+      <div class="plan">
+        <svg id="p"></svg>
+        <div class="side"><div class="box" style="border:2px solid var(--primary);">
+  <div class="small muted">Selected <span class="n">3</span></div>
+  <h2 style="margin:2px 0 6px;">G-03 · Group room</h2>
+  <p style="margin:0 0 4px;">First floor · <b>4 people</b></p>
+  <p style="margin:0 0 4px;" class="small muted">You list all 4 people, you included, in the next step.</p>
+  <p style="margin:0 0 10px;">Free on Tue 15 Dec, 10:00–12:00</p>
+  <div class="btn primary" style="display:block; text-align:center;">Book G-03</div>
+</div>
+<div class="box" style="margin-top:10px;">
+  <b class="small">On this floor</b>
+  <table style="margin-top:4px;">
+    <tr><td class="small">Reading salon</td><td class="small" data-count="area:SAL"></td></tr>
+    <tr><td class="small">Group rooms, 4 people</td><td class="small" data-count="area:G4"></td></tr>
+    <tr><td class="small">Group rooms, 6 people</td><td class="small" data-count="area:G6"></td></tr>
+    <tr><td class="small">Group rooms, 8 people</td><td class="small" data-count="area:G8"></td></tr>
+  </table>
+  <p class="small muted" style="margin:6px 0 0;">G-05 is closed for maintenance 10:00–14:00.</p>
+</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>Room size (4 / 6 / 8) = people to list in 03</li><li>G-05 closed for maintenance (example S-05)</li><li>Where is each seat on the plan? Layout file in the frontend? → UQ-09</li></ul><div class="req">REQ-U-01 · REQ-S-03, S-14</div></div>
+</div>
+<script src="places.js"></script>
+<script>LIB.draw(document.getElementById("p"), "First", "G-03"); LIB.fill(document);</script>
+</body></html>

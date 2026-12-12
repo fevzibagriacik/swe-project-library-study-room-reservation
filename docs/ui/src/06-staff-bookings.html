@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>06 Staff all bookings</title><link rel="stylesheet" href="wireframe.css"></head>
+<body>
+<div class="sheet-title"><b>06 · Staff: all bookings</b> — staff start page, cancel dialog open</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/staff/bookings?date=2026-12-14</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places · Staff</span>
+      <a class="active">All bookings</a><a>Closures</a><a>Members</a><a>Usage report</a>
+      <div class="right"><span>Ayşe Arslan (staff)</span><a>Log out</a></div></div>
+    <div class="content" style="height:640px;">
+      <h1>All bookings</h1>
+      <div class="box"><div class="row">
+        <div class="field"><label>Date <span class="n">1</span></label><div class="input select date" style="width:160px">Mon 14 Dec 2026</div></div>
+        <div class="field"><label>Place</label><div class="input ph" style="width:110px">e.g. G-05</div></div>
+        <div class="field"><label>Member (name or email)</label><div class="input ph" style="width:200px">Search member</div></div>
+        <div class="field"><label>State</label><div class="input select" style="width:130px">All states</div></div>
+        <div class="btn primary">Show</div></div></div>
+      <h2>128 bookings on Mon 14 Dec</h2>
+      <table>
+        <tr><th>Place</th><th>Hours</th><th>Booked by</th><th>Group</th><th>State</th><th></th></tr>
+        <tr><td>G-03</td><td>10:00–12:00</td><td>Ali Demir</td><td>4 people</td><td><span class="tag dark">Confirmed</span></td><td><span class="btn small">Cancel</span></td></tr>
+        <tr><td>S-012</td><td>10:00–12:00</td><td>Can Kaya</td><td>–</td><td><span class="tag dark">Confirmed</span></td><td><span class="btn small">Cancel</span></td></tr>
+        <tr><td>I-07</td><td>10:00–13:00</td><td>Deniz Yılmaz</td><td>–</td><td><span class="tag dark">Confirmed</span></td><td><span class="btn small">Cancel</span></td></tr>
+        <tr class="dim"><td>S-101</td><td>08:00–10:00</td><td>Ece Şahin</td><td>–</td><td><span class="tag">Completed</span></td><td></td></tr>
+      </table>
+      <div class="overlay">
+        <div class="modal">
+          <h2>Cancel S-012, today 10:00–12:00? <span class="n">2</span></h2>
+          <p style="margin:0 0 8px;">Booked by Can Kaya. The place becomes free from the current hour.</p>
+          <p style="margin:0 0 6px;"><b>Do the hours count toward the member's daily limit?</b> <span class="n">3</span></p>
+          <p class="radio" style="margin:0 0 4px;">Yes, they count (for example a no-show)</p>
+          <p class="radio" style="margin:0 0 10px;">No, they do not count</p>
+          <p class="small muted" style="margin:0 0 12px;">The member gets a message. It does not say who cancelled.</p>
+          <div class="row"><div class="btn disabled">Cancel booking</div><div class="btn">Back</div></div>
+          <p class="small muted" style="margin:6px 0 0;">"Cancel booking" is enabled after a choice. <span class="n">4</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>Staff <b>must</b> choose: count or not (no default, CR-08)</li><li>Member gets a message without the staff name</li><li>Group booking: choice for everyone? (UQ-06)</li></ul><div class="req">REQ-U-06 · REQ-S-17, S-18</div></div>
+</div>
+</body></html>

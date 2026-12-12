@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>02 Find a place – floors</title><link rel="stylesheet" href="wireframe.css">
+<style>
+  .counters { display: flex; gap: 10px; margin: 12px 0; }
+  .counter { flex: 1; background: #fff; border: 1.5px solid var(--line); border-radius: 4px; padding: 8px 12px; }
+  .counter .big { color: var(--primary); font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .counter .lbl { font-size: 12px; color: #555; }
+  .floors { display: flex; gap: 14px; }
+  .floor { flex: 1; background: #fff; border: 1.5px solid var(--line); border-radius: 4px; padding: 10px; }
+  .floor h2 { margin: 0 0 6px; display: flex; justify-content: space-between; }
+  .floor svg { width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+  .floor td { font-size: 12.5px; padding: 3px 6px; }
+  .toggle span { border: 1.5px solid var(--primary); color: var(--primary); background: #fff; padding: 4px 12px; font-size: 12px; }
+  .toggle span.on { background: var(--primary); color: #fff; }
+</style></head>
+<body>
+<div class="sheet-title"><b>02 · Find a free place – floors</b> — member start page</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/places?date=2026-12-15&amp;start=10&amp;end=12</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places</span>
+      <a class="active">Find a place</a><a>My bookings</a><a>Messages <span class="badge">2</span></a>
+      <div class="right"><span>Deniz Yılmaz (member)</span><a>Log out</a></div></div>
+    <div class="content">
+      <div class="row" style="justify-content:space-between; align-items:center;"><h1 style="margin:0">Find a free place</h1>
+        <div class="toggle"><span class="on">Floor plan</span><span>List</span> <span class="n" style="border:none;padding:0">5</span></div></div>
+      <div class="box" style="margin-top:10px;">
+        <div class="row">
+          <div class="field"><label>Date <span class="n">1</span></label><div class="input select date" style="width:170px">Tue 15 Dec 2026</div></div>
+          <div class="field"><label>From</label><div class="input select time" style="width:95px">10:00</div></div>
+          <div class="field"><label>To</label><div class="input select time" style="width:95px">12:00</div></div>
+          <div class="field"><label>Place type</label><div class="input select" style="width:150px">All types</div></div>
+          <div class="btn primary">Show</div>
+        </div>
+      </div>
+      <div class="box quick" style="margin-top:10px;">
+        <div class="row" style="align-items:center;">
+          <div style="width:170px;"><b style="color:var(--primary)">Quick booking</b><div class="small muted">The system picks a free place for this time.</div></div>
+          <div class="btn">Find me a seat</div>
+          <div class="btn">Find me an individual room</div>
+          <div class="btn">Find me a group room for <span class="input select" style="display:inline-block;min-width:0;padding:0 6px;margin-left:4px;">4 people</span></div>
+        </div>
+      </div>
+      <div class="counters"> <!-- 2 -->
+        <div class="counter"><div class="big"><span data-count="all:" data-fmt="free"></span> <span style="font-size:14px;font-weight:400">of 324</span></div><div class="lbl">places free 10:00–12:00 <span class="n">2</span></div></div>
+        <div class="counter"><div class="big" data-count="type:S-"></div><div class="lbl">seats free</div></div>
+        <div class="counter"><div class="big" data-count="type:I-"></div><div class="lbl">individual rooms free</div></div>
+        <div class="counter"><div class="big" data-count="type:G-"></div><div class="lbl">group rooms free</div></div>
+      </div>
+      <div class="floors">
+        <div class="floor">
+          <h2><span>Ground floor</span><span class="small muted" style="font-weight:400"><span data-count="floor:Ground"></span> free</span></h2>
+          <svg id="g"></svg>
+          <table style="margin-top:6px;">
+            <tr><td>Individual study rooms <span class="muted">I-01 … I-20</span></td><td data-count="area:IND"></td></tr>
+            <tr><td>Reference reading hall <span class="muted">1–100</span> · <span class="sym">&#9855;&#xFE0E;</span> 95–100</td><td data-count="area:REF"></td></tr>
+            <tr><td>Internet center: computer desks <span class="muted">101–130</span></td><td data-count="area:PC"></td></tr>
+            <tr><td>Internet center: study tables <span class="muted">131–154</span></td><td data-count="area:TAB"></td></tr>
+          </table>
+          <div class="btn" style="margin-top:8px;">Open ground floor plan → <span class="n">3</span></div>
+        </div>
+        <div class="floor">
+          <h2><span>First floor</span><span class="small muted" style="font-weight:400"><span data-count="floor:First"></span> free</span></h2>
+          <svg id="f"></svg>
+          <table style="margin-top:6px;">
+            <tr><td>Reading salon <span class="muted">155–288</span></td><td data-count="area:SAL"></td></tr>
+            <tr><td>Group rooms, 4 people <span class="muted">G-03 … G-14</span></td><td data-count="area:G4"></td></tr>
+            <tr><td>Group rooms, 6 people <span class="muted">G-02, G-15</span></td><td data-count="area:G6"></td></tr>
+            <tr><td>Group rooms, 8 people <span class="muted">G-01, G-16</span></td><td data-count="area:G8"></td></tr>
+          </table>
+          <div class="btn" style="margin-top:8px;">Open first floor plan →</div>
+        </div>
+      </div>
+      <p class="small muted" style="margin:8px 0 0;">Light turquoise = free for the whole time · grey = booked · lavender hatched = closed for maintenance. Counts are "free of all". <span class="n">4</span></p>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>Counters = places free for the <b>whole</b> chosen time</li><li>Click a floor or an area → plan (02b, 02c)</li><li>"List" → 02d with the same filters</li><li>Quick booking → 02e, no map needed</li><li>No new API: GET /api/places + /api/places/free, counted in the browser</li></ul><div class="req">REQ-U-01 · REQ-S-01 … S-03, S-19, S-20</div></div>
+</div>
+<script src="places.js"></script>
+<script>LIB.draw(document.getElementById("g"), "Ground"); LIB.draw(document.getElementById("f"), "First"); LIB.fill(document);</script>
+</body></html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>09 Staff members</title><link rel="stylesheet" href="wireframe.css"></head>
+<body>
+<div class="sheet-title"><b>09 · Staff: members (warn, block, unblock)</b></div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/staff/members</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places · Staff</span>
+      <a>All bookings</a><a>Closures</a><a class="active">Members</a><a>Usage report</a>
+      <div class="right"><span>Ayşe Arslan (staff)</span><a>Log out</a></div></div>
+    <div class="content">
+      <h1>Members</h1>
+      <div class="row"><div class="input ph" style="width:320px">Search by name or email</div><div class="btn">Search</div></div>
+      <div style="display:flex; gap:14px; margin-top:12px;">
+        <table style="width:470px;">
+          <tr><th>Member</th><th>State</th><th>Warnings</th></tr>
+          <tr><td><b>Ali Demir</b><br><span class="small muted">ali.demir@example.org</span></td><td><span class="tag dark">Blocked</span></td><td>2</td></tr>
+          <tr><td>Can Kaya<br><span class="small muted">can.kaya@example.org</span></td><td>Active</td><td>0</td></tr>
+          <tr><td>Deniz Yılmaz<br><span class="small muted">deniz.yilmaz@example.org</span></td><td>Active</td><td>1</td></tr>
+        </table>
+        <div class="box" style="flex:1;">
+          <b>Ali Demir</b> · <span class="tag dark">Blocked since Fri 11 Dec</span> <span class="n">1</span>
+          <div class="row" style="margin:10px 0;"><div class="btn">Add warning…</div><div class="btn">Remove block</div></div>
+          <b class="small">Warnings (visible only to staff) <span class="n">2</span></b>
+          <table style="margin-top:4px;"><tr><th>Date</th><th>Reason</th><th>Staff</th></tr>
+            <tr><td>Fri 11 Dec</td><td>Did not come, G-03 (third time)</td><td>Ayşe A.</td></tr>
+            <tr><td>Wed 2 Dec</td><td>Bag left on seat S-140</td><td>Mert K.</td></tr></table>
+          <p class="small muted" style="margin:8px 0 0;">Future bookings stay when a member is blocked; cancel them in <u>All bookings</u> if needed. <span class="n">3</span></p>
+        </div>
+      </div>
+      <h2 class="muted" style="font-size:13px;">"Add warning" dialog</h2>
+      <div class="box" style="width:470px; border:2px solid var(--primary);">
+        <div class="field"><label>Reason (required) <span class="n">4</span></label><div class="input ph" style="width:100%; height:48px;">e.g. did not come to booking G-03</div></div>
+        <div class="row" style="margin-top:8px;"><div class="btn primary">Save warning</div><div class="btn">Back</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>Warning: staff only, no effect on booking (IR-11)</li><li>Block keeps future bookings (SQ-03)</li><li>Blocked member can't be in a group (IR-04)</li></ul><div class="req">REQ-U-09 · REQ-S-21</div></div>
+</div>
+</body></html>

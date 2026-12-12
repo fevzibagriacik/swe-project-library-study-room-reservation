@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>01 Login</title><link rel="stylesheet" href="wireframe.css"></head>
+<body>
+<div class="sheet-title"><b>01 · Login</b> — members and staff</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/login</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Kuzeypark Library · Study Places</span></div>
+    <div class="content" style="height:520px; display:flex; align-items:center; justify-content:center;">
+      <div class="box" style="width:380px; padding:22px;">
+        <h1>Log in</h1>
+        <div class="field" style="margin-bottom:10px;"><label>Email <span class="n">1</span></label><div class="input ph" style="width:100%">deniz.yilmaz@example.org</div></div>
+        <div class="field" style="margin-bottom:14px;"><label>Password</label><div class="input ph" style="width:100%">••••••••</div></div>
+        <div class="alert small" style="margin-bottom:14px;">Email or password is not correct. <span class="n">2</span></div>
+        <div class="btn primary" style="width:100%; text-align:center;">Log in</div>
+        <p class="muted small" style="margin:14px 0 0;">Members go to <i>Find a place</i>, staff go to <i>All bookings</i> after login. <span class="n">3</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>The role comes from the account, no role picker</li><li>Member → 02, staff → 06</li><li>Wrong login: one message for both fields (401)</li><li>Login endpoint is not in SRS 8.2 yet (UQ-08)</li></ul><div class="req">REQ-U-11 · REQ-S-23</div></div>
+</div>
+</body></html>
