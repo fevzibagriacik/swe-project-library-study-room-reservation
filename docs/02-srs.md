@@ -1,6 +1,6 @@
 # Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32, KAN-20, KAN-26 · Version: 1.3 · Date: 2026-12-08
+Jira: KAN-32, KAN-20, KAN-26, KAN-29 · Version: 1.4 · Date: 2026-12-12
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -256,11 +256,13 @@ starts at that full hour and the whole hour counts toward the daily limit.
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Functional | REQ-C8, BR-08, Q-06 | Nobody waits for an empty place | Must | REQ-S-04, REQ-S-11 | Accepted | 1 | Unit test (TDD, fixed clock) |
+| System · Functional | REQ-C8, BR-08, Q-06 | Nobody waits for an empty place | Must | REQ-S-04, REQ-S-11 | Accepted | 2 | Unit test (TDD, fixed clock) |
 
 **Boundaries and errors:** at 10:20, 10:00–11:00 is accepted and counts 1 hour. A
-booking that ends at or before the current time is rejected with `ENDED` (Domain: a
-past interval cannot be used; confirmed in the client review of 2026-12-06).
+booking that ends at or before the current time (for example 09:00–10:00 at 10:20 or
+10:00), or starts in an hour that has already ended (for example 09:00–11:00 at 10:20),
+is rejected with `ENDED` (Domain: a past interval cannot be used; confirmed in the client
+review of 2026-12-06; 09:00–11:00 boundary added in KAN-29).
 
 #### REQ-S-09 No overlapping bookings for a place
 
@@ -525,13 +527,13 @@ the order below and only the first failed check gives the reason (IR-01).
 
 | Classification | Source | Rationale | Priority | Depends on | Status | Version | Verification |
 |----------------|--------|-----------|----------|------------|--------|---------|--------------|
-| System · Functional | REQ-C19, S-01, S-02, SQ-04, Q-16, IR-01 | Members understand what to change; fewer questions at the front desk (G3) | Must | REQ-S-04 … REQ-S-21 | Accepted | 2 | Integration test |
+| System · Functional | REQ-C19, S-01, S-02, SQ-04, Q-16, IR-01, D-06 | Members understand what to change; fewer questions at the front desk (G3) | Must | REQ-S-04 … REQ-S-21 | Accepted | 3 | Integration test |
 
 **Boundaries and errors:** the API returns the reason code with the error (Section 8);
 the user interface shows a text for each code (KAN-33).
 
 **Order of the booking checks** (scenario S-01, step 4; `docs/04-client-reviews.md`,
-Section 4.3):
+Section 4.3; steps 5 and 6 swapped per D-06 in KAN-29):
 
 | Step | Check | Reason code | Requirement |
 |------|-------|-------------|-------------|
@@ -539,8 +541,8 @@ Section 4.3):
 | 2 | Start and end are full hours | `NOT_FULL_HOUR` | REQ-S-04 |
 | 3 | The booking lasts 1, 2 or 3 hours | `INVALID_DURATION` | REQ-S-05 |
 | 4 | Inside the opening hours on one day | `OUTSIDE_OPENING_HOURS` | REQ-S-06 |
-| 5 | The booking has not ended | `ENDED` | REQ-S-08 |
-| 6 | Inside the booking window | `OUTSIDE_BOOKING_WINDOW` | REQ-S-07 |
+| 5 | Inside the booking window | `OUTSIDE_BOOKING_WINDOW` | REQ-S-07 |
+| 6 | The booking has not ended | `ENDED` | REQ-S-08 |
 | 7 | Group list valid (group rooms only) | `INVALID_GROUP_SIZE`, `INVALID_GROUP_MEMBER`, `DUPLICATE_GROUP_MEMBER`, `NOT_A_MEMBER` | REQ-S-14 |
 | 8 | Daily limit of the booker and of every group member | `DAILY_LIMIT` | REQ-S-11 |
 | 9 | Neither the booker nor a group member is blocked | `MEMBER_BLOCKED` | REQ-S-21 |
@@ -694,7 +696,7 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | Requirement | Source | Acceptance criteria | Tests | Code | Jira | Status |
 |---|---|---|---|---|---|---|
 | REQ-U-01 Free place visibility | G4, profile 1.11, Q-01 | Given a date, full-hour interval, floor and type, when a member searches, then only free places matching the filter are listed (S-01, refined by REQ-S-01 … REQ-S-03) | `PlaceControllerIntegrationTest` (catalogue filter, KAN-27); free-slot search planned (later item) | `PlaceController.java` (`GET /api/places`, KAN-27); free-slot search planned (later item) | KAN-27, Later item | Partially implemented |
-| REQ-U-02 Book a free place | BR-01 … BR-04, BR-08, BR-10, Q-03 | Given a free place and a valid 1–3 h full-hour slot within rules, when a member books it, then a Confirmed booking is created; invalid or conflicting requests are rejected (S-01, S-02, refined by REQ-S-04 … REQ-S-13) | `BookingTimeRulesTest` (time rules, KAN-28); booking flow & remaining rules planned (later item) | `BookingTimeRules.java` (KAN-28); booking endpoint & remaining rules planned (later item) | KAN-28, Later item | Partially implemented |
+| REQ-U-02 Book a free place | BR-01 … BR-04, BR-08, BR-10, Q-03 | Given a free place and a valid 1–3 h full-hour slot within rules, when a member books it, then a Confirmed booking is created; invalid or conflicting requests are rejected (S-01, S-02, refined by REQ-S-04 … REQ-S-13) | `BookingTimeRulesTest` (time, window & started-hour rules, KAN-28, KAN-29); booking flow & remaining rules planned (later item) | `BookingTimeRules.java`, `BookingRejectionReason.java` (KAN-28, KAN-29); booking endpoint & remaining rules planned (later item) | KAN-28, KAN-29, Later item | Partially implemented |
 | REQ-U-03 Group room booking | BR-09, Q-11 | Given a free group room and a member list matching room capacity with unique registered emails, when booked, then a Confirmed group booking is created (S-04, refined by REQ-S-14) | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-U-04 Member booking list | profile 1.11, Q-07 | Given a logged-in member with upcoming, past, relocated or staff-cancelled bookings, when viewing their list, then all own bookings and current states appear without showing who cancelled (S-01, S-05, refined by REQ-S-24) | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-U-05 Member self-cancellation | BR-07, BR-11 | Given a member's own Confirmed booking (before or during the slot), when cancelled, then state becomes Cancelled and remaining hours become free immediately (S-03, S-03 E3, refined by REQ-S-15 … REQ-S-17) | planned (later item) | planned (later item) | Later item | Planned |
@@ -708,11 +710,11 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | REQ-S-01 Place catalogue | REQ-C4, Q-01, Q-02, profile 1.5 | Given startup on an empty DB, 324 places (288 seats, 20 individual rooms, 16 group rooms; total capacity 384) are seeded with floor/type/capacity; re-running seed does not duplicate; `GET /api/places` filters by `type` and `floor` | `PlaceSeedIntegrationTest#loadsAll324PlacesWithExpectedCountsCapacitiesAndAccessibility`, `PlaceSeedIntegrationTest#runningSeedTwiceDoesNotDuplicatePlaces`, `PlaceControllerIntegrationTest#listsAll324PlacesWhenNoFilterIsGiven`, `PlaceControllerIntegrationTest#filtersPlacesByType`, `PlaceControllerIntegrationTest#filtersPlacesByFloorAndType` | `lms-back/.../entity/Place.java`, `PlaceType.java`, `Floor.java`, `repository/PlaceRepository.java`, `seed/PlaceSeedLoader.java`, `dto/PlaceDto.java`, `mapper/PlaceMapper.java`, `service/PlaceService.java`, `service/impl/PlaceServiceImpl.java`, `controller/PlaceController.java` | KAN-27 | Implemented |
 | REQ-S-02 Accessibility seats | REQ-C14, Q-12, client review 2026-12-06 | Given the seeded ground-floor seats, `S-095`–`S-100` have `accessible=true` while boundary seats `S-094` and `S-101` have `accessible=false`, and any member may book them | `PlaceSeedIntegrationTest#loadsAll324PlacesWithExpectedCountsCapacitiesAndAccessibility`, `PlaceControllerIntegrationTest#marksAccessibilitySeatsInGroundFloorSeatList` | `lms-back/.../entity/Place.java`, `seed/PlaceSeedLoader.java`, `controller/PlaceController.java` | KAN-27 | Implemented |
 | REQ-S-03 Free place search | REQ-U-01, profile 1.11, S-01 | Given a valid date/interval and optional floor/type, returns only places with no overlapping Confirmed booking and no closure; empty on closed days; invalid intervals rejected with booking-time reason codes (S-01, S-01 E7) | planned (later item) | planned (later item) | Later item | Planned |
-| REQ-S-04 Full hours | REQ-C5, BR-02, Q-03, IR-06 | Given start/end times, full hours (`10:00–12:00`) are accepted; non-full hours (`10:30–12:00`, `10:00–11:30`, `10:00:30–11:00:30`) are rejected with `NOT_FULL_HOUR` (S-01 E1), and missing start/end times are rejected with `MISSING_TIME` (IR-06) | `BookingTimeRulesTest#acceptsOneToThreeHours`, `BookingTimeRulesTest#rejectsTimesNotOnFullHours`, `BookingTimeRulesTest#rejectsMissingTimes` | `lms-back/.../rules/BookingTimeRules.java`, `exception/InvalidBookingTimeException.java` | KAN-28 | Partially implemented (reason codes and check order: REQ-S-22, later item) |
-| REQ-S-05 Booking duration | REQ-C5, BR-03, Q-03 | Given start/end times, 1, 2 or 3 h bookings are accepted; 0 h, 4 h (`10:00–14:00`) and end before start (`12:00–10:00`) are rejected (S-01 E2, `INVALID_DURATION`) | `BookingTimeRulesTest#acceptsOneToThreeHours`, `BookingTimeRulesTest#rejectsInvalidDuration` | `lms-back/.../rules/BookingTimeRules.java`, `exception/InvalidBookingTimeException.java` | KAN-28 | Partially implemented (reason codes and check order: REQ-S-22, later item) |
-| REQ-S-06 Opening hours | REQ-C5, profile 1.4, IR-06 | Given start/end times, same-day bookings within `08:00–22:00` (`08:00–09:00`, `19:00–22:00`) are accepted; outside `08:00–22:00` (`07:00–09:00`, `21:00–23:00`) or crossing midnight (`21:00–00:00`) are rejected (S-01 E3, `OUTSIDE_OPENING_HOURS`) | `BookingTimeRulesTest#acceptsBookingsTouchingOpeningOrClosingTime`, `BookingTimeRulesTest#rejectsBookingsOutsideOpeningHours`, `BookingTimeRulesTest#rejectsBookingOverMidnight` | `lms-back/.../rules/BookingTimeRules.java`, `exception/InvalidBookingTimeException.java` | KAN-28 | Partially implemented (reason codes and check order: REQ-S-22, later item) |
-| REQ-S-07 Booking window | REQ-C7, BR-04, Q-05 | Given today = `2026-12-14`, dates `2026-12-14` through `2026-12-27` are accepted; `2026-12-13` and `2026-12-28` are rejected with `OUTSIDE_BOOKING_WINDOW` (S-01 E4) | planned (later item) | planned (later item) | Later item | Planned |
-| REQ-S-08 Started hour | REQ-C8, BR-08, Q-06 | Given current time `10:20`, booking `10:00–11:00` is accepted and counts 1 h; an interval ending at or before current time is rejected with `ENDED` (S-01 E8) | planned (later item) | planned (later item) | Later item | Planned |
+| REQ-S-04 Full hours | REQ-C5, BR-02, Q-03, IR-06 | Given start/end times, full hours (`10:00–12:00`) are accepted; non-full hours (`10:30–12:00`, `10:00–11:30`, `10:00:30–11:00:30`) are rejected with `NOT_FULL_HOUR` (S-01 E1), and missing start/end times are rejected with `MISSING_TIME` (IR-06) | `BookingTimeRulesTest#acceptsOneToThreeHours`, `BookingTimeRulesTest#rejectsTimesNotOnFullHours`, `BookingTimeRulesTest#rejectsMissingTimes` | `lms-back/.../rules/BookingTimeRules.java`, `exception/BookingRejectionReason.java`, `exception/InvalidBookingTimeException.java` | KAN-28, KAN-29 | Partially implemented (reason codes and check order tested in KAN-35) |
+| REQ-S-05 Booking duration | REQ-C5, BR-03, Q-03 | Given start/end times, 1, 2 or 3 h bookings are accepted; 0 h, 4 h (`10:00–14:00`) and end before start (`12:00–10:00`) are rejected (S-01 E2, `INVALID_DURATION`) | `BookingTimeRulesTest#acceptsOneToThreeHours`, `BookingTimeRulesTest#rejectsInvalidDuration` | `lms-back/.../rules/BookingTimeRules.java`, `exception/BookingRejectionReason.java`, `exception/InvalidBookingTimeException.java` | KAN-28, KAN-29 | Partially implemented (reason codes and check order tested in KAN-35) |
+| REQ-S-06 Opening hours | REQ-C5, profile 1.4, IR-06 | Given start/end times, same-day bookings within `08:00–22:00` (`08:00–09:00`, `19:00–22:00`) are accepted; outside `08:00–22:00` (`07:00–09:00`, `21:00–23:00`) or crossing midnight (`21:00–00:00`) are rejected (S-01 E3, `OUTSIDE_OPENING_HOURS`) | `BookingTimeRulesTest#acceptsBookingsTouchingOpeningOrClosingTime`, `BookingTimeRulesTest#rejectsBookingsOutsideOpeningHours`, `BookingTimeRulesTest#rejectsBookingOverMidnight` | `lms-back/.../rules/BookingTimeRules.java`, `exception/BookingRejectionReason.java`, `exception/InvalidBookingTimeException.java` | KAN-28, KAN-29 | Partially implemented (reason codes and check order tested in KAN-35) |
+| REQ-S-07 Booking window | REQ-C7, BR-04, Q-05 | Given today = `2026-12-14`, dates `2026-12-14` through `2026-12-27` are accepted; `2026-12-13` and `2026-12-28` are rejected with `OUTSIDE_BOOKING_WINDOW` (S-01 E4) | `BookingTimeRulesTest#acceptsBookingsWithinFourteenDayWindow`, `BookingTimeRulesTest#rejectsBookingsOutsideFourteenDayWindow` | `lms-back/.../rules/BookingTimeRules.java`, `exception/BookingRejectionReason.java`, `exception/InvalidBookingTimeException.java` | KAN-29 | Implemented |
+| REQ-S-08 Started hour | REQ-C8, BR-08, Q-06 | Given current time `10:20`, booking `10:00–11:00` is accepted and counts 1 h; an interval ending at or before current time (`09:00–10:00` at `10:20` or `10:00`) or starting in an ended hour (`09:00–11:00` at `10:20`) is rejected with `ENDED` (S-01 E8) | `BookingTimeRulesTest#acceptsBookingForHourThatHasAlreadyStarted`, `BookingTimeRulesTest#rejectsBookingThatHasAlreadyEnded` | `lms-back/.../rules/BookingTimeRules.java`, `exception/BookingRejectionReason.java`, `exception/InvalidBookingTimeException.java` | KAN-29 | Implemented |
 | REQ-S-09 No overlapping bookings for a place | REQ-C1, BR-10, S-02 | Given Confirmed `10:00–12:00`, identical/inner/enclosing/partial overlaps are rejected with `OVERLAP` (S-02 E3–E5); back-to-back `09:00–10:00` / `12:00–13:00` and Cancelled slots are accepted (S-02 E1, E2, E6) | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-10 Simultaneous requests for a place | REQ-C17, BR-10, S-02 E7, R-01, SQ-05 | Given 2 to 50 concurrent overlapping requests for the same place, exactly one booking is created and all others are rejected with `OVERLAP` (S-02 E7) | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-11 Daily limit | REQ-C6, BR-05, Q-03, Q-04, CR-01, CR-08, SQ-02, SQ-07, SQ-11, SQ-13, SQ-15, IR-10 | Given a member's counted hours on the day of use (Confirmed, Completed, member-cancelled, staff-counted, group bookings; excluding maintenance), exceeding 3 h is rejected with `DAILY_LIMIT` (S-01 E5, S-04 E4) | planned (later item) | planned (later item) | Later item | Planned |
@@ -744,3 +746,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.1 | 2026-12-07 | Populate traceability rows for REQ-S-01 (REQ-C4) and REQ-S-02 (REQ-C14) | KAN-27 |
 | 1.2 | 2026-12-07 | Independent review of v1.0 (`docs/04-client-reviews.md`, Section 4), all findings accepted by the client on 2026-12-07: order of the booking checks (REQ-S-22, IR-01); relocation around a short closure and valid closures (REQ-S-19, IR-02, IR-03); blocked group member and warnings (REQ-S-21, IR-04, IR-11); bookings over midnight and missing times (REQ-S-04, REQ-S-06, IR-06); closing a past day or today (REQ-S-20, IR-07); usage report counts (REQ-S-25, IR-08); booker email (REQ-S-14, IR-09); daily limit wording (REQ-S-11, IR-10); DEV-04 (IR-12); proposal reference v1.2 (IR-13); source of REQ-S-12 (IR-14) | KAN-20 |
 | 1.3 | 2026-12-08 | Add full requirements traceability matrix (REQ-U-01 … REQ-U-12, REQ-S-01 … REQ-S-26) and update rule in Section 12 | KAN-26 |
+| 1.4 | 2026-12-12 | Swap REQ-S-22 steps 5 and 6 (booking window before ENDED, D-06), clarify REQ-S-08 boundary (09:00–11:00 at 10:20 → ENDED), and update Section 12 traceability for REQ-S-04 … REQ-S-08 | KAN-29 |
