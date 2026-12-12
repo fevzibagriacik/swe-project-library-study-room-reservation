@@ -33,10 +33,15 @@ public class BookingServiceImpl implements BookingService {
         User booker = userRepository.findById(bookerId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + bookerId));
 
+        ensureNoOverlap(placeId, start, end);
+
+        return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
+    }
+
+    // REQ-S-09: [start, end) must not overlap another booking of the same place.
+    private void ensureNoOverlap(Long placeId, LocalDateTime start, LocalDateTime end) {
         if (bookingRepository.existsByPlaceIdAndStartBeforeAndEndAfter(placeId, end, start)) {
             throw new BookingOverlapException("The place is already booked in this interval.");
         }
-
-        return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
     }
 }
