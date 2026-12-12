@@ -1,0 +1,37 @@
+package net.softwareengineering.lms_back.service.impl;
+
+import java.time.LocalDateTime;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import lombok.AllArgsConstructor;
+import net.softwareengineering.lms_back.entity.Booking;
+import net.softwareengineering.lms_back.entity.BookingState;
+import net.softwareengineering.lms_back.entity.Place;
+import net.softwareengineering.lms_back.entity.User;
+import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
+import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.PlaceRepository;
+import net.softwareengineering.lms_back.repository.UserRepository;
+import net.softwareengineering.lms_back.service.BookingService;
+
+@Service
+@AllArgsConstructor
+public class BookingServiceImpl implements BookingService {
+
+    private final BookingRepository bookingRepository;
+    private final PlaceRepository placeRepository;
+    private final UserRepository userRepository;
+
+    @Override
+    @Transactional
+    public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end) {
+        Place place = placeRepository.findById(placeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Place not found: " + placeId));
+        User booker = userRepository.findById(bookerId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + bookerId));
+
+        return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
+    }
+}

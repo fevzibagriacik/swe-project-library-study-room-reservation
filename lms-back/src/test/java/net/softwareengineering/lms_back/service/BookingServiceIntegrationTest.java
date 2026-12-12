@@ -1,0 +1,107 @@
+package net.softwareengineering.lms_back.service;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.TestPropertySource;
+
+import net.softwareengineering.lms_back.entity.Booking;
+import net.softwareengineering.lms_back.entity.User;
+import net.softwareengineering.lms_back.exception.BookingOverlapException;
+import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.PlaceRepository;
+import net.softwareengineering.lms_back.repository.UserRepository;
+
+// REQ-S-09 (REQ-C1, BR-10, scenario S-02): a booking that overlaps a Confirmed booking
+// of the same place is rejected; adjacent intervals and other places are accepted.
+@SpringBootTest
+@TestPropertySource(properties = "spring.datasource.url=jdbc:sqlite:./target/test-booking.db?busy_timeout=10000")
+class BookingServiceIntegrationTest {
+
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
+    private static final String MEMBER_EMAIL = "ayse.overlap@test.local";
+
+    @Autowired
+    private BookingService bookingService;
+
+    @Autowired
+    private BookingRepository bookingRepository;
+
+    @Autowired
+    private PlaceRepository placeRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private Long g03;
+    private Long g04;
+    private Long member;
+
+    @BeforeEach
+    void setUp() {
+        bookingRepository.deleteAll();
+        g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
+        g04 = placeRepository.findByCode("G-04").orElseThrow().getId();
+        member = userRepository.findAll().stream()
+                .filter(u -> MEMBER_EMAIL.equals(u.getEmail()))
+                .findFirst()
+                .orElseGet(() -> userRepository.save(new User(null, "Ayse", "Test", MEMBER_EMAIL)))
+                .getId();
+
+        // Existing Confirmed booking of S-02: G-03, 10:00-12:00.
+        bookingService.create(g03, member, at("10:00"), at("12:00"));
+    }
+
+    private static LocalDateTime at(String time) {
+        return LocalDateTime.of(DAY, LocalTime.parse(time));
+    }
+
+    @ParameterizedTest(name = "{0}-{1} overlaps 10:00-12:00 and is rejected")
+    @CsvSource({
+        "10:00, 12:00", // identical (S-02 E3)
+        "10:00, 11:00", // inner (S-02 E4)
+        "09:00, 12:00", // enclosing
+        "11:00, 13:00"  // partial (S-02 E5)
+    })
+    void rejectsOverlappingBookingForSamePlace(String start, String end) {
+        assertThrows(BookingOverlapException.class,
+                () -> bookingService.create(g03, member, at(start), at(end)));
+    }
+
+    @ParameterizedTest(name = "{0}-{1} touches 10:00-12:00 and is accepted")
+    @CsvSource({
+        "09:00, 10:00", // ends when the existing booking starts (S-02 E2)
+        "12:00, 13:00"  // starts when the existing booking ends (S-02 E1)
+    })
+    void acceptsAdjacentBooking(String start, String end) {
+        assertDoesNotThrow(() -> bookingService.create(g03, member, at(start), at(end)));
+    }
+
+    @Test
+    void acceptsSameHoursForAnotherPlace() {
+        assertDoesNotThrow(() -> bookingService.create(g04, member, at("10:00"), at("12:00")));
+    }
+
+    @Test
+    void rejectedRequestKeepsExistingBookingAndCreatesNone() {
+        assertThrows(BookingOverlapException.class,
+                () -> bookingService.create(g03, member, at("11:00"), at("13:00")));
+
+        List<Booking> all = bookingRepository.findAll();
+        assertEquals(1, all.size());
+        assertEquals(at("10:00"), all.get(0).getStart());
+        assertEquals(at("12:00"), all.get(0).getEnd());
+    }
+}
