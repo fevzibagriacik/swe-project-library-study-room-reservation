@@ -702,9 +702,9 @@ working agreement change is reviewed by all members in the KAN-20 pull request
 | 2026-12-07 | Independent review IR-03 | A maintenance closure may cover several days: yes. | Accepted; SRS v1.2, REQ-S-19 |
 | 2026-12-07 | Independent review IR-07 | A past day cannot be entered as closed; if today is closed, a booking in use ends at once and its hours do not count: yes. | Accepted; SRS v1.2, REQ-S-20 |
 | 2026-12-07 | Independent review, other findings | The other proposed resolutions (IR-01, IR-02, IR-05, IR-06, IR-09, IR-10, IR-12, IR-13, IR-14) were reviewed: accepted. | Accepted; SRS v1.2 |
-| 2026-12-12 | SRS v1.4, NFR-01 | NFR-01 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
-| 2026-12-12 | SRS v1.4, NFR-02 | NFR-02 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
-| 2026-12-12 | SRS v1.4, NFR-03 | NFR-03 priority is not Must; it shall be Should. | Priority changed to Should, status Accepted; SRS v1.4 (KAN-24, PR #20) |
-| 2026-12-12 | SRS v1.4, NFR-04 | NFR-04 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
-| 2026-12-12 | SRS v1.4, NFR-05 | NFR-05 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
-| 2026-12-12 | SRS v1.4, NFR-06 | NFR-06 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
+| 2026-12-11 | SRS v1.4, NFR-01 | NFR-01 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
+| 2026-12-11 | SRS v1.4, NFR-02 | NFR-02 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
+| 2026-12-11 | SRS v1.4, NFR-03 | NFR-03 priority is not Must; it shall be Should. | Priority changed to Should, status Accepted; SRS v1.4 (KAN-24, PR #20) |
+| 2026-12-11 | SRS v1.4, NFR-04 | NFR-04 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
+| 2026-12-11 | SRS v1.4, NFR-05 | NFR-05 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
+| 2026-12-11 | SRS v1.4, NFR-06 | NFR-06 threshold accepted. | Accepted; SRS v1.4 (KAN-24, PR #20) |
