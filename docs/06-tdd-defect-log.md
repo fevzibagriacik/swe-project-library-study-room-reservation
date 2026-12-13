@@ -53,4 +53,23 @@ Cycles 2–6 then made them pass one rule at a time. The commit message of `b8a7
 | ID | Found in | Problem | Fix | Commit |
 |----|----------|---------|-----|--------|
 | D-05 | KAN-29 Cycle 1 preparation | Existing `BookingTimeRulesTest` hardcoded `DAY = 2026-12-15` using the system clock; once the 14-day window / ended checks exist, tests would break automatically after 2026-12-15. | Injected a fixed `Clock` (`2026-12-14 09:00`, `Europe/Istanbul`) into `BookingTimeRules` in `BookingTimeRulesTest` | `f6c8165` |
-| D-06 | KAN-29 Cycle 2 design | SRS `REQ-S-22` listed `ENDED` (step 5) before `OUTSIDE_BOOKING_WINDOW` (step 6), which would reject yesterday (`2026-12-13`) with `ENDED` instead of `OUTSIDE_BOOKING_WINDOW` as required by `REQ-S-07` boundaries. | Checked booking window (`validateBookingWindow`) before ended check (`validateNotEnded`) so past dates return `OUTSIDE_BOOKING_WINDOW` (`REQ-S-07`) and today's ended hours return `ENDED` (`REQ-S-08`); updated `REQ-S-22` check order (step 5 window, step 6 `ENDED`) and `REQ-S-08` boundary (`09:00–11:00` at `10:20` → `ENDED`) in `docs/02-srs.md` for client confirmation (`@SlainST`) | `3ca7f1c`, `58117aa` |
+| D-06 | KAN-29 Cycle 2 design | SRS `REQ-S-22` listed `ENDED` (step 5) before `OUTSIDE_BOOKING_WINDOW` (step 6), which would reject yesterday (`2026-12-13`) with `ENDED` instead of `OUTSIDE_BOOKING_WINDOW` as required by `REQ-S-07` boundaries. | Checked booking window (`validateBookingWindow`) before ended check (`validateNotEnded`) so past dates return `OUTSIDE_BOOKING_WINDOW` (`REQ-S-07`) and today's ended hours return `ENDED` (`REQ-S-08`); updated `REQ-S-22` check order (step 5 window, step 6 `ENDED`) and `REQ-S-08` boundary (`09:00–11:00` at `10:20` → `ENDED`) in `docs/02-srs.md`; confirmed by the client on 2026-12-12 (PR #21, `docs/04-client-reviews.md` §5) | `3ca7f1c`, `58117aa` |
+
+## KAN-30 Overlap check for a place (Fevzi)
+
+**Rule:** REQ-C1 (REQ-S-09, BR-10, scenario S-02): a booking whose interval `[start, end)` overlaps a Confirmed booking of the same place is rejected with `OVERLAP`; back-to-back intervals, other places and Cancelled bookings do not block. Simultaneous requests (REQ-S-10) follow in KAN-31.
+**Code:** `entity/Booking.java`, `entity/BookingState.java`, `repository/BookingRepository.java`, `service/BookingService.java`, `service/impl/BookingServiceImpl.java`, `exception/BookingOverlapException.java`, `exception/BookingRejectionReason.java` · **Tests:** `service/BookingServiceIntegrationTest.java` (9 tests, `@SpringBootTest` with its own SQLite file, seeded places G-03 and G-04)
+
+### Cycles
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | Reject an overlapping booking for the same place | With Confirmed G-03 `10:00–12:00`: `rejectsOverlappingBookingForSamePlace` (`10:00–12:00`, `10:00–11:00`, `09:00–12:00`, `11:00–13:00`) and `rejectedRequestKeepsExistingBookingAndCreatesNone`; adjacent (`09:00–10:00`, `12:00–13:00`) and other place (G-04) tests added in the same commit. Compiled cleanly (`create` stored every booking); 8 run, 5 failed: `Expected BookingOverlapException to be thrown, but nothing was thrown`. | Derived query `existsByPlaceIdAndStartBeforeAndEndAfter(placeId, end, start)` (overlap when `existing.start < end` and `existing.end > start`); `create` throws `BookingOverlapException` before saving | Extracted the check into `ensureNoOverlap(placeId, start, end)` | `31cf288` / `d519911` / `2d0ad3b` |
+| 2 | A Cancelled booking does not block the place (S-02 E6) | `cancelledBookingDoesNotBlockThePlace` (existing `10:00–12:00` set to Cancelled, new `10:00–12:00`): 9 run, 1 failed: `Unexpected exception thrown: BookingOverlapException`. | Query changed to `existsByPlaceIdAndStateAndStartBeforeAndEndAfter` with `BookingState.CONFIRMED` | No useful refactoring: the change added one condition to the existing query and one argument to its call | `35b191d` / `716e3a4` / – |
+| 3 | The rejection carries the reason `OVERLAP` (REQ-S-09, REQ-S-22) | `rejectsOverlappingBookingForSamePlace` also checks `ex.getReason()`; `OVERLAP` added to `BookingRejectionReason` and `getReason()` returned `null` so the test compiled: 9 run, 4 failed: `expected: <OVERLAP> but was: <null>`. | `BookingOverlapException.getReason()` returns `OVERLAP` | No useful refactoring: one return value; the exception is only thrown for an overlap, so it needs no stored reason | `bbb92dc` / `8dd401e` / – |
+
+**Note:** `BookingService.create` runs only the overlap check (REQ-S-22 step 12). Connecting the time rules (steps 1–6) and the HTTP error `400 {"reason": "OVERLAP"}` is planned in KAN-35. The test date `2026-12-15` does not depend on the clock, because the service does not run the time rules yet.
+
+### Defects and findings
+
+None found in this item.

@@ -708,3 +708,5 @@ working agreement change is reviewed by all members in the KAN-20 pull request
 | 2026-12-11 | SRS v1.5, NFR-04 | NFR-04 threshold accepted. | Accepted; SRS v1.5 (KAN-24, PR #20) |
 | 2026-12-11 | SRS v1.5, NFR-05 | NFR-05 threshold accepted. | Accepted; SRS v1.5 (KAN-24, PR #20) |
 | 2026-12-11 | SRS v1.5, NFR-06 | NFR-06 threshold accepted. | Accepted; SRS v1.5 (KAN-24, PR #20) |
+| 2026-12-12 | SRS v1.4, REQ-S-22 (D-06) | The booking window is checked before `ENDED` (steps 5 and 6 swapped); 09:00–11:00 at 10:20 is rejected with `ENDED`: yes (approval of PR #21). | Accepted; SRS v1.4 (KAN-29, PR #21) |
+| 2026-12-13 | SRS v1.5, NFR-03 | NFR-03 threshold accepted as it is (3 of 3 participants, each in at most 2 minutes); the priority stays Should (approval of PR #20). | Accepted; SRS v1.5 (KAN-24, PR #20) |
