@@ -19,10 +19,6 @@ public class BookingTimeRules {
 
     private final Clock clock;
 
-    public BookingTimeRules() {
-        this(Clock.systemDefaultZone());
-    }
-
     public BookingTimeRules(Clock clock) {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }

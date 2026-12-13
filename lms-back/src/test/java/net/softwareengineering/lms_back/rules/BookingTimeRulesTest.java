@@ -9,7 +9,6 @@ import java.time.ZoneId;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -49,7 +48,7 @@ class BookingTimeRulesTest {
     void rejectsInvalidDuration(String start, String end) {
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(at(start), at(end)));
-        assertTrue(ex.getMessage().contains("1 to 3 hours"), ex.getMessage());
+        assertEquals(BookingRejectionReason.INVALID_DURATION, ex.getReason());
     }
 
     // it must only accept full hours so these must give errors
@@ -63,7 +62,7 @@ class BookingTimeRulesTest {
     void rejectsTimesNotOnFullHours(String start, String end) {
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(at(start), at(end)));
-        assertTrue(ex.getMessage().contains("full hours"), ex.getMessage());
+        assertEquals(BookingRejectionReason.NOT_FULL_HOUR, ex.getReason());
     }
 
     // boundary test with opening and closing hours
@@ -83,7 +82,7 @@ class BookingTimeRulesTest {
     void rejectsBookingsOutsideOpeningHours(String start, String end) {
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(at(start), at(end)));
-        assertTrue(ex.getMessage().contains("08:00-22:00"), ex.getMessage());
+        assertEquals(BookingRejectionReason.OUTSIDE_OPENING_HOURS, ex.getReason());
     }
 
     //midnight test(day change test)
@@ -93,7 +92,7 @@ class BookingTimeRulesTest {
         LocalDateTime end = LocalDateTime.of(DAY.plusDays(1), LocalTime.of(0, 0));
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(start, end));
-        assertTrue(ex.getMessage().contains("same day"), ex.getMessage());
+        assertEquals(BookingRejectionReason.OUTSIDE_OPENING_HOURS, ex.getReason());
     }
 
     //imput error test
@@ -101,11 +100,36 @@ class BookingTimeRulesTest {
     void rejectsMissingTimes() {
         InvalidBookingTimeException noStart = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(null, at("11:00")));
-        assertTrue(noStart.getMessage().contains("required"), noStart.getMessage());
+        assertEquals(BookingRejectionReason.MISSING_TIME, noStart.getReason());
 
         InvalidBookingTimeException noEnd = assertThrows(InvalidBookingTimeException.class,
                 () -> rules.validate(at("10:00"), null));
-        assertTrue(noEnd.getMessage().contains("required"), noEnd.getMessage());
+        assertEquals(BookingRejectionReason.MISSING_TIME, noEnd.getReason());
+    }
+
+    // REQ-S-22: when several checks fail, the reason of the first failing check is returned.
+    // One test per pair of neighbouring time checks (decision table DT-01, columns R1 ... R4).
+    @Test
+    void missingTimeComesBeforeNotFullHour() {
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(null, at("11:30")));
+        assertEquals(BookingRejectionReason.MISSING_TIME, ex.getReason());
+    }
+
+    @Test
+    void notFullHourComesBeforeInvalidDuration() {
+        // Example of REQ-S-22: 10:30-14:30 is not on full hours and lasts 4 hours.
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(at("10:30"), at("14:30")));
+        assertEquals(BookingRejectionReason.NOT_FULL_HOUR, ex.getReason());
+    }
+
+    @Test
+    void invalidDurationComesBeforeOutsideOpeningHours() {
+        // 07:00-11:00 lasts 4 hours and starts before opening.
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> rules.validate(at("07:00"), at("11:00")));
+        assertEquals(BookingRejectionReason.INVALID_DURATION, ex.getReason());
     }
 
     @ParameterizedTest(name = "{0} 10:00-11:00 is accepted within 14-day window")
