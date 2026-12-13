@@ -6,8 +6,8 @@ public class BookingOverlapException extends RuntimeException {
         super(message);
     }
 
-    // Red step: the reason is not set yet.
+    // REQ-S-09: an overlap with a Confirmed booking of the place is always rejected with OVERLAP.
     public BookingRejectionReason getReason() {
-        return null;
+        return BookingRejectionReason.OVERLAP;
     }
 }
