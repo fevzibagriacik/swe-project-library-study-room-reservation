@@ -30,13 +30,14 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end) {
-        // REQ-S-22: the time rules (steps 1-6) run first, before any stored data is read.
-        bookingTimeRules.validate(start, end);
-
+        // FS-01, SRS Section 8.2: an unknown place or member returns 404 before any rule check.
         Place place = placeRepository.findById(placeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Place not found: " + placeId));
         User booker = userRepository.findById(bookerId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + bookerId));
+
+        // REQ-S-22: the time rules (steps 1-6) run before the overlap check (step 12).
+        bookingTimeRules.validate(start, end);
 
         ensureNoOverlap(placeId, start, end);
 
