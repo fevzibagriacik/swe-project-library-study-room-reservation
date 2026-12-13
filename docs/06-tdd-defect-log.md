@@ -73,3 +73,26 @@ Cycles 2–6 then made them pass one rule at a time. The commit message of `b8a7
 ### Defects and findings
 
 None found in this item.
+
+## KAN-35 Reason codes, check order and time rules in the booking service (Taşkın)
+
+**Rule:** REQ-S-22 (IR-01, IR-06): a rejected request returns the reason of the first failing check; the time rules (steps 1–6) come before the overlap check (step 12). Example: `10:30–14:30` is rejected with `NOT_FULL_HOUR`, not `INVALID_DURATION`.
+**Code:** `config/TimeConfig.java` (new), `service/impl/BookingServiceImpl.java`, `rules/BookingTimeRules.java` · **Tests:** `rules/BookingTimeRulesTest.java` (25 tests), `service/BookingServiceIntegrationTest.java` (11 tests; fixed `Clock` `2026-12-14 09:00`, `Europe/Istanbul`)
+
+### Test-only change (not a TDD cycle)
+
+The KAN-28 tests checked the rejecting rule through the exception message. They were changed to check the reason code (`MISSING_TIME`, `NOT_FULL_HOUR`, `INVALID_DURATION`, `OUTSIDE_OPENING_HOURS`), and three order tests were added, one per pair of neighbouring columns of DT-01 (R1/R2 with a missing start and `11:30`, R2/R3 with `10:30–14:30`, R3/R4 with `07:00–11:00`). The reason codes and the order had already been implemented in the KAN-29 refactor (`f78d657`), so all 25 tests passed on the first run (local run, 2026-12-13). Because there was no failing test, this change is recorded here and is not counted as a TDD cycle. Commit: `469b10c`.
+
+### Cycles
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | The booking service runs the time rules before it stores a booking and before the overlap check (REQ-S-22 steps 1–6 before step 12) | `rejectsTimeNotOnFullHoursAndCreatesNone` (G-04 `10:30–14:30` must be rejected with `NOT_FULL_HOUR`, only the existing booking stored) and `timeRulesComeBeforeOverlapCheck` (G-03 `10:30–11:30`, which also overlaps the existing `10:00–12:00`, must be rejected with `NOT_FULL_HOUR`). Compiled cleanly; 43 run, 2 failed (local run, 2026-12-13 19:22): `Expected InvalidBookingTimeException to be thrown, but nothing was thrown` and `Unexpected exception type thrown, expected: <InvalidBookingTimeException> but was: <BookingOverlapException>`. | `TimeConfig` provides a `Clock` bean (system clock) and a `BookingTimeRules` bean; `BookingServiceImpl.create` calls `bookingTimeRules.validate(start, end)` first. 43 run, 0 failed. | Removed the unused constructor `BookingTimeRules()` that read the system clock, so "now" comes only from the `Clock` bean. 43 run, 0 failed. | `5b3aefc` / `ebc4218` / `0c10fae` |
+
+**Not done in this item:** the HTTP response `400 {"reason": "<CODE>"}` (REQ-S-22, FS-01). There is no booking controller yet, and the booker of a request comes from the logged-in account (IR-09), which needs KAN-34. REQ-S-22 therefore stays *Partially implemented* in SRS Section 12.
+
+### Defects and findings
+
+| ID | Found in | Problem | Fix | Commit |
+|----|----------|---------|-----|--------|
+| D-07 | KAN-35 Cycle 1 preparation | Once the service runs the time rules, `BookingServiceIntegrationTest` (fixed day `2026-12-15`, system clock) would depend on the real date: on 2026-12-15 its bookings would be rejected with `ENDED` once their hours have passed, and from 2026-12-16 all of them with `OUTSIDE_BOOKING_WINDOW` (same problem as D-05). | The test declares a `@Primary` fixed `Clock` (`2026-12-14 09:00`); the service gets it through `TimeConfig`. Checked by moving the fixed date to `2026-12-20`: all 11 service tests then failed with the booking-window message, so the tests use the fixed clock (change reverted). | `5b3aefc`, `ebc4218` |
