@@ -28,6 +28,7 @@ import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
+import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
@@ -143,6 +144,20 @@ class BookingServiceIntegrationTest {
         InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
                 () -> bookingService.create(g03, member, at("10:30"), at("11:30")));
         assertEquals(BookingRejectionReason.NOT_FULL_HOUR, ex.getReason());
+    }
+
+    // FS-01, SRS Section 8.2: an unknown place or member returns 404 before any rule check,
+    // so a request that also breaks a time rule is reported as "not found".
+    @Test
+    void unknownPlaceIsReportedBeforeTimeRules() {
+        assertThrows(ResourceNotFoundException.class,
+                () -> bookingService.create(Long.MAX_VALUE, member, at("10:30"), at("14:30")));
+    }
+
+    @Test
+    void unknownMemberIsReportedBeforeTimeRules() {
+        assertThrows(ResourceNotFoundException.class,
+                () -> bookingService.create(g04, Long.MAX_VALUE, at("10:30"), at("14:30")));
     }
 
     @Test
