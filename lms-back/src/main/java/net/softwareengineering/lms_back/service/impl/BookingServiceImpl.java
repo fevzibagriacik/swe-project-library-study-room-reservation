@@ -15,6 +15,7 @@ import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
+import net.softwareengineering.lms_back.rules.BookingTimeRules;
 import net.softwareengineering.lms_back.service.BookingService;
 
 @Service
@@ -24,10 +25,14 @@ public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
+    private final BookingTimeRules bookingTimeRules;
 
     @Override
     @Transactional
     public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end) {
+        // REQ-S-22: the time rules (steps 1-6) run first, before any stored data is read.
+        bookingTimeRules.validate(start, end);
+
         Place place = placeRepository.findById(placeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Place not found: " + placeId));
         User booker = userRepository.findById(bookerId)
