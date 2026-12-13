@@ -1,6 +1,6 @@
 # UML Models and Architecture: Library Study Room Reservation System
 
-Jira: KAN-25, KAN-30 · Version: 1.1 · Date: 2026-12-13
+Jira: KAN-25, KAN-30, KAN-34 · Version: 1.2 · Date: 2026-12-13
 
 > The models explain the requirements in `docs/02-srs.md` (v1.5). They do not replace the
 > written rules: when a diagram and the SRS differ, the SRS applies and the diagram is
@@ -157,8 +157,8 @@ classDiagram
     note for ClosedDay "Applies to the whole library: no booking on that date (REQ-S-20)"
 ```
 
-`Place`, `PlaceType` and `Floor` exist in `main` (KAN-27); `User` exists without
-`passwordHash`, `role` and `blocked` (login: REQ-S-23). Dotted arrows show that a class uses an
+`Place`, `PlaceType` and `Floor` exist in `main` (KAN-27); `User` has `passwordHash` and
+`role`, and `Role` exists (KAN-34, REQ-S-23); `blocked` is planned (REQ-S-21). Dotted arrows show that a class uses an
 enumeration as an attribute type. `ClosedDay` has no association: it applies to the whole
 library, and the booking checks look it up by date. The other classes and attributes are planned.
 
@@ -369,6 +369,7 @@ flowchart LR
 | AD-03 | Booking checks in plain Java classes (`rules/`) | Checks inside services or controllers | Rules can be developed test-first with fast unit tests and a fixed clock, without Spring or a database (TDD evidence, KAN-28). Trade-off: services must pass the loaded data to the rules | REQ-S-04 … REQ-S-13, REQ-S-22 |
 | AD-04 | Completed is derived from the end time (Section 4) | A scheduled job that sets the state | No background job to test or monitor; the result is always current. Trade-off: every query for Completed bookings compares with the current time | REQ-S-24, REQ-S-25 |
 | AD-05 | Seeded synthetic accounts with two roles | Login with city systems | City login is out of scope (profile 1.10); synthetic data only. Trade-off: no real identity check | REQ-S-23, SRS 2.3 |
+| AD-06 | Login with HTTP Basic, stateless (no server session); the email is the login name; staff functions marked with `@PreAuthorize("hasRole('STAFF')")`; a plain 401 without a `WWW-Authenticate` header | Session cookie with a login form; JWT tokens | The React app calls the API through the Vite proxy on the same origin, so Basic needs no CORS setup, and with no cookie there is nothing for a CSRF attack to misuse, so CSRF protection can stay off. Integration tests log in with the real seeded accounts. A JWT adds token issuing and expiry that a six-week project does not need. Trade-off: the browser keeps the password in memory and sends it with every request, so it must run over HTTPS outside development, and logout means forgetting the credentials in the UI | REQ-S-23, REQ-U-11, NFR-05 |
 
 ## 8. Relation to Requirements and Change History
 
@@ -380,3 +381,4 @@ merged.
 |---------|------|--------|------|
 | 1.0 | 2026-12-08 | First models: use case, class, Booking state, two sequence diagrams, architecture with decisions AD-01 … AD-05 | KAN-25 |
 | 1.1 | 2026-12-13 | Refer to SRS v1.5; no diagram change: D-06 swaps two checks inside checks 1–6 (SRS v1.4), and the NFRs, FS-01, FS-02 and DT-01 (SRS v1.5) add no model element | KAN-30 |
+| 1.2 | 2026-12-13 | Decision AD-06 (login with HTTP Basic); `User` with `passwordHash` and `role` and the `Role` enumeration now exist in `main` | KAN-34 |

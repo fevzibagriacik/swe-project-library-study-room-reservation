@@ -19,7 +19,6 @@ import org.springframework.test.context.TestPropertySource;
 
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
-import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.repository.BookingRepository;
@@ -33,7 +32,9 @@ import net.softwareengineering.lms_back.repository.UserRepository;
 class BookingServiceIntegrationTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
-    private static final String MEMBER_EMAIL = "ayse.overlap@test.local";
+    
+    // Seeded synthetic member (KAN-34, UserSeedLoader).
+    private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
 
     @Autowired
     private BookingService bookingService;
@@ -56,11 +57,7 @@ class BookingServiceIntegrationTest {
         bookingRepository.deleteAll();
         g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
         g04 = placeRepository.findByCode("G-04").orElseThrow().getId();
-        member = userRepository.findAll().stream()
-                .filter(u -> MEMBER_EMAIL.equals(u.getEmail()))
-                .findFirst()
-                .orElseGet(() -> userRepository.save(new User(null, "Ayse", "Test", MEMBER_EMAIL)))
-                .getId();
+        member = userRepository.findByEmail(MEMBER_EMAIL).orElseThrow().getId();
 
         // Existing Confirmed booking of S-02: G-03, 10:00-12:00.
         bookingService.create(g03, member, at("10:00"), at("12:00"));

@@ -52,15 +52,47 @@ cd lms-back
 ./mvnw verify               # run the tests and create the JaCoCo report
 ```
 
-The backend uses SQLite (`lms-back/data/app.db`), created on the first start and not committed to Git. On startup, `PlaceSeedLoader` loads the 324 synthetic places (288 seats, 20 individual rooms, 16 group rooms; total capacity 384) when the `places` table is empty; restarting the backend does not duplicate rows.
+The backend uses SQLite (`lms-back/data/app.db`), created on the first start and not committed to Git. On startup, `PlaceSeedLoader` loads the 324 synthetic places (288 seats, 20 individual rooms, 16 group rooms; total capacity 384) when the `places` table is empty; restarting the backend does not duplicate rows. UserSeedLoader adds the 22 synthetic test accounts below when they are missing.
 
 ### Resetting the synthetic seed data
 
 1. Stop the running backend application.
 2. Delete `lms-back/data/app.db` (`Remove-Item lms-back/data/app.db` on Windows, `rm -f lms-back/data/app.db` on Linux/macOS).
-3. Start the backend again (`./mvnw spring-boot:run` or `mvnw.cmd spring-boot:run`). Hibernate recreates the schema and `PlaceSeedLoader` inserts all 324 places cleanly.
+3. Start the backend again (`./mvnw spring-boot:run` or `mvnw.cmd spring-boot:run`). Hibernate recreates the schema, PlaceSeedLoader inserts all 324 places and UserSeedLoader the 22 test accounts.
 
-Integration tests use separate SQLite databases under `lms-back/target/` (`target/test.db` and `target/test-api.db`) configured in `lms-back/src/test/resources/application.properties`, so running tests leaves `lms-back/data/app.db` untouched.
+### Login and test accounts
+
+Every request needs a login, except Spring's error page (REQ-S-23); this includes `/actuator/health` until the Docker setup (KAN-45) decides how its health check logs in. The backend uses HTTP Basic: send the account email and password with each request, for example `curl -u ayse.yilmaz@library.test:member123 http://localhost:8080/api/places`. `GET /api/auth/me` returns the logged-in account and its role (the frontend's login check). Without a login the API answers 401; a member calling a staff function gets 403. Passwords are stored only as BCrypt hashes (NFR-05).
+
+If your `lms-back/data/app.db` was created before KAN-34, delete it once (see "Resetting the synthetic seed data") so the `users` table gets the new `password_hash` and `role` columns.
+
+All accounts are synthetic (no real person and no team member). Staff password: `staff123`. Member password: `member123`.
+
+| Email | Name | Role |
+|-------|------|------|
+| `manager@library.test` | Library Manager (the client's staff account) | STAFF |
+| `staff@library.test` | Tolga Uçar | STAFF |
+| `ayse.yilmaz@library.test` | Ayşe Yılmaz | MEMBER |
+| `ali.demir@library.test` | Ali Demir | MEMBER |
+| `zeynep.kaya@library.test` | Zeynep Kaya | MEMBER |
+| `emre.celik@library.test` | Emre Çelik | MEMBER |
+| `elif.sahin@library.test` | Elif Şahin | MEMBER |
+| `burak.yildiz@library.test` | Burak Yıldız | MEMBER |
+| `merve.aydin@library.test` | Merve Aydın | MEMBER |
+| `can.ozturk@library.test` | Can Öztürk | MEMBER |
+| `deniz.dogan@library.test` | Deniz Doğan | MEMBER |
+| `ece.kilic@library.test` | Ece Kılıç | MEMBER |
+| `kerem.aslan@library.test` | Kerem Aslan | MEMBER |
+| `buse.cetin@library.test` | Buse Çetin | MEMBER |
+| `oguz.kara@library.test` | Oğuz Kara | MEMBER |
+| `irem.koc@library.test` | İrem Koç | MEMBER |
+| `mert.kurt@library.test` | Mert Kurt | MEMBER |
+| `gizem.ozdemir@library.test` | Gizem Özdemir | MEMBER |
+| `baris.polat@library.test` | Barış Polat | MEMBER |
+| `ceren.erdogan@library.test` | Ceren Erdoğan | MEMBER |
+| `umut.simsek@library.test` | Umut Şimşek | MEMBER |
+| `nazli.yavuz@library.test` | Nazlı Yavuz | MEMBER |
+Integration tests use separate SQLite databases under `lms-back/target/` (`target/test.db` , `target/test-api.db` , `target/test-booking.db` , `target/test-security.db` and `target/test-users.db`) configured in `lms-back/src/test/resources/application.properties`, so running tests leaves `lms-back/data/app.db` untouched.
 
 Frontend (requires Node.js 20.19+ or 22.12+), starts on http://localhost:5173:
 
