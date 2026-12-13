@@ -1,9 +1,5 @@
 package net.softwareengineering.lms_back.service;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,6 +7,9 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,26 +38,9 @@ import net.softwareengineering.lms_back.repository.UserRepository;
 class BookingServiceIntegrationTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
-    // Seeded synthetic member (KAN-34, UserSeedLoader).
-    private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
-    private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
-    // The service checks the time rules (REQ-S-07, REQ-S-08) against "now", so the tests use a
-    // fixed clock: today is 2026-12-14 09:00, and the test day 2026-12-15 is always bookable.
-    @TestConfiguration
-    static class FixedClockConfig {
-        @Bean
-        @Primary
-        Clock fixedClock() {
-            return Clock.fixed(LocalDateTime.of(2026, 12, 14, 9, 0).atZone(LIBRARY_ZONE).toInstant(),
-                    LIBRARY_ZONE);
-        }
-    }<<<<<<< KAN-34-implement-login-and-roles
-    
     // Seeded synthetic member (KAN-34, UserSeedLoader).
     private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
-=======
-    private static final String MEMBER_EMAIL = "ayse.overlap@test.local";
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
     // The service checks the time rules (REQ-S-07, REQ-S-08) against "now", so the tests use a
