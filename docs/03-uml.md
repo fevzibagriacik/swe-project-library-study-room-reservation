@@ -1,8 +1,8 @@
 # UML Models and Architecture: Library Study Room Reservation System
 
-Jira: KAN-25 · Version: 1.0 · Date: 2026-12-08
+Jira: KAN-25, KAN-30 · Version: 1.1 · Date: 2026-12-13
 
-> The models explain the requirements in `docs/02-srs.md` (v1.3). They do not replace the
+> The models explain the requirements in `docs/02-srs.md` (v1.5). They do not replace the
 > written rules: when a diagram and the SRS differ, the SRS applies and the diagram is
 > corrected (see Section 8).
 
@@ -379,3 +379,4 @@ merged.
 | Version | Date | Change | Jira |
 |---------|------|--------|------|
 | 1.0 | 2026-12-08 | First models: use case, class, Booking state, two sequence diagrams, architecture with decisions AD-01 … AD-05 | KAN-25 |
+| 1.1 | 2026-12-13 | Refer to SRS v1.5; no diagram change: D-06 swaps two checks inside checks 1–6 (SRS v1.4), and the NFRs, FS-01, FS-02 and DT-01 (SRS v1.5) add no model element | KAN-30 |
