@@ -21,6 +21,7 @@ import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
+import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
@@ -69,7 +70,7 @@ class BookingServiceIntegrationTest {
         return LocalDateTime.of(DAY, LocalTime.parse(time));
     }
 
-    @ParameterizedTest(name = "{0}-{1} overlaps 10:00-12:00 and is rejected")
+    @ParameterizedTest(name = "{0}-{1} overlaps 10:00-12:00 and is rejected with OVERLAP")
     @CsvSource({
         "10:00, 12:00", // identical (S-02 E3)
         "10:00, 11:00", // inner (S-02 E4)
@@ -77,8 +78,9 @@ class BookingServiceIntegrationTest {
         "11:00, 13:00"  // partial (S-02 E5)
     })
     void rejectsOverlappingBookingForSamePlace(String start, String end) {
-        assertThrows(BookingOverlapException.class,
+        BookingOverlapException ex = assertThrows(BookingOverlapException.class,
                 () -> bookingService.create(g03, member, at(start), at(end)));
+        assertEquals(BookingRejectionReason.OVERLAP, ex.getReason());
     }
 
     @ParameterizedTest(name = "{0}-{1} touches 10:00-12:00 and is accepted")
