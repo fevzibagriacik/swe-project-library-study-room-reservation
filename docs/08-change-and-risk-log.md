@@ -69,6 +69,10 @@ client's facts are elicitation results, not changes; they are listed in
   by the client's answer to SQ-16: every group member must be a registered library member
   (OT-05 decided; `docs/04-client-reviews.md`, Section 1.15; SRS REQ-S-14). A-04 was not
   part of the baseline (Section 1.1), so this is not a CR.
+- The independent review of SRS v1.0 (KAN-20, `docs/04-client-reviews.md`, Section 4)
+  found 14 gaps (IR-01 … IR-14). The client accepted all resolutions on 2026-12-07. They
+  complete or clarify requirements and change no fact or rule of the baseline, so they are
+  not CRs; they are applied in SRS v1.2.
 
 ---
 
@@ -82,8 +86,8 @@ Likelihood and impact use the scale of the proposal: Low, Medium, High.
 |----|------|------------|--------|-------|------------|--------|------------|---------|---------------|
 | R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Overlap check and insert run in one transaction; SQLite allows one writer at a time, so competing writes are serialized; a multi-threaded integration test verifies that only one of two competing requests creates a reservation | Open | Proposal v1.1 | REQ-C1, REQ-C17, REQ-C18, S-02 E7, S-02 E8, S-05 E4, SQ-05 | 2026-12-05 |
 | R-02 | Team is new to Spring Boot, TDD or Docker; early work is slow | Medium | Medium | Taşkın | Backend and frontend skeletons and CI are done (KAN-10, KAN-11, KAN-13); small first TDD cycles (KAN-28 … KAN-31), at most one TDD item per member; knowledge-sharing in weekly meetings | Open | Proposal v1.1 | – | 2026-12-05 |
-| R-03 | Scope grows beyond the MVP | High | High | Ömer | Deferred feature list; scope changes only through backlog and change log; requirements are prioritized as Must, Could and Won't (meeting 2026-12-04, decision 6), and the usage report is the feature that can wait (CR-05, CR-06) | Open | Proposal v1.1 | CR-01 … CR-08 | 2026-12-05 |
-| R-04 | Requirements are ambiguous because the client is simulated | Medium | Medium | Ömer | Two elicitation techniques; Given–When–Then criteria; independent review | Open | Proposal v1.1 | SQ-01 … SQ-16, R-07 | 2026-12-05 |
+| R-03 | Scope grows beyond the MVP | High | High | Ömer | Deferred feature list; scope changes only through backlog and change log; requirements are prioritized as Must, Could and Won't (meeting 2026-12-04, decision 6), and the usage report is the feature that can wait (CR-05, CR-06) | Open | Proposal v1.1 | CR-01 … CR-08, IR-05 | 2026-12-05 |
+| R-04 | Requirements are ambiguous because the client is simulated | Medium | Medium | Ömer | Two elicitation techniques; Given–When–Then criteria; independent review of SRS v1.0 done (KAN-20, 2026-12-07: 14 findings, all accepted by the client, applied in SRS v1.2) | Open | Proposal v1.1 | SQ-01 … SQ-16, R-07, IR-01 … IR-14 | 2026-12-07 |
 | R-05 | Members' schedules conflict; reviews and merges wait too long | High | Medium | Fevzi | WIP limits; check Review before pulling new work; blocked policy; pull request template with a self-review list (meeting 2026-12-04, decision 2); any member may review any pull request (decision 9); weekly flow metrics in `docs/05-process-metrics.md` | Open | Proposal v1.1 | `docs/05-process-metrics.md` week 1 | 2026-12-05 |
 | R-06 | Simulated client answers are inconsistent or change without a record, because the role-player is also a developer | Medium | Medium | Serhat | Fixed client brief kept in the repository; every client answer recorded in `docs/04-client-reviews.md`; changes to agreed rules only through the change log; profile v1.2 is kept as the baseline and changed rules apply through this log (Section 1.4) | Open | Proposal v1.1 | CR-01 … CR-08 | 2026-12-05 |
 | R-07 | Rules are implemented before the open client questions are answered (SQ-01 … SQ-16, OT-03, OT-05, OT-09), so code and tests follow guesses. Known conflict: moving a group to a larger room (REQ-C9) breaks "people = capacity" (REQ-C12) (SF-04) | Medium | Medium | Taşkın | SQ-01 … SQ-16 were answered in the client session on 2026-12-05 (`docs/04-client-reviews.md`, Section 3.8); SF-04 was resolved by SQ-12 (CR-07) | Closed (all questions answered and SF-04 resolved in the client session, 2026-12-05) | 2026-12-03, KAN-19 review | CR-03, CR-04, CR-07, CR-08, SF-04 | 2026-12-05 |
@@ -114,3 +118,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | 2026-12-05 | CR-07 (SQ-12) and CR-08 (SQ-07, SQ-11, SQ-13); R-07 closed after the client session | KAN-22 |
 | 2026-12-05 | Week 1 risk review: R-02 and R-03 likelihood changed; mitigations of R-02, R-03, R-05, R-06 and R-07 updated; "Last reviewed" set; Section 2.1 week 1 row | KAN-22 |
 | 2026-12-05 | Note in Section 1.4: assumption A-04 replaced by SQ-16 | KAN-32 |
+| 2026-12-07 | R-04 mitigation and "Last reviewed" after the independent review; IR-05 added to R-03 "Related"; note in Section 1.4 | KAN-20 |

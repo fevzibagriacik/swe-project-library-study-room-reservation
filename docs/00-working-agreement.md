@@ -1,6 +1,6 @@
 # Team Working Agreement
 
-Version: 1.1 · Agreed on: 2026-11-28 · Last changed: 2026-12-05 · Agreed by: all 5 members
+Version: 1.2 · Agreed on: 2026-11-28 · Last changed: 2026-12-07 · Agreed by: all 5 members
 
 ## 1. Team and Communication
 - Members: Fevzi (@fevzibagriacik), Hasan (@Cehang17), Serhat (@SlainST),
@@ -36,8 +36,8 @@ Version: 1.1 · Agreed on: 2026-11-28 · Last changed: 2026-12-05 · Agreed by: 
 ## 4. Git and GitHub
 - Every item gets its own branch. The branch name starts with the Jira key
   (for example `KAN-2-working-agreement`).
-- Commit messages and pull request titles start with the Jira key
-  (for example `[KAN-2] Update working agreement`).
+- Commit messages start with the Jira key (for example `[KAN-2] Update working agreement`).
+  The pull request title is the one GitHub creates from the branch name.
 - Every pull request uses the template in `.github/pull_request_template.md`. The author
   fills in the self-review list before asking for review.
 - Nobody pushes directly to `main`. Every change comes through a pull request.
@@ -93,3 +93,4 @@ added through a pull request reviewed by all members, and the version number is 
 |---------|------|--------|
 | 1.0 | 2026-11-28 | Initial agreement |
 | 1.1 | 2026-12-05 | AI usage is compiled at the end of the project; pull request template; at most one TDD item per member (meeting 2026-12-04). `wont-do` items excluded from the metrics (meeting 2026-11-28). Meetings may be held in person. |
+| 1.2 | 2026-12-07 | Pull request titles: the title GitHub creates from the branch name is kept (independent review IR-12, KAN-20) |

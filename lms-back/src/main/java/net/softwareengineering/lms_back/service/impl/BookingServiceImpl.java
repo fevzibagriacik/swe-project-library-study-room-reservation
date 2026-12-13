@@ -1,0 +1,49 @@
+package net.softwareengineering.lms_back.service.impl;
+
+import java.time.LocalDateTime;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import lombok.AllArgsConstructor;
+import net.softwareengineering.lms_back.entity.Booking;
+import net.softwareengineering.lms_back.entity.BookingState;
+import net.softwareengineering.lms_back.entity.Place;
+import net.softwareengineering.lms_back.entity.User;
+import net.softwareengineering.lms_back.exception.BookingOverlapException;
+import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
+import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.PlaceRepository;
+import net.softwareengineering.lms_back.repository.UserRepository;
+import net.softwareengineering.lms_back.service.BookingService;
+
+@Service
+@AllArgsConstructor
+public class BookingServiceImpl implements BookingService {
+
+    private final BookingRepository bookingRepository;
+    private final PlaceRepository placeRepository;
+    private final UserRepository userRepository;
+
+    @Override
+    @Transactional
+    public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end) {
+        Place place = placeRepository.findById(placeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Place not found: " + placeId));
+        User booker = userRepository.findById(bookerId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + bookerId));
+
+        ensureNoOverlap(placeId, start, end);
+
+        return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
+    }
+
+    // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
+    // A Cancelled booking does not block the place (S-02 E6).
+    private void ensureNoOverlap(Long placeId, LocalDateTime start, LocalDateTime end) {
+        if (bookingRepository.existsByPlaceIdAndStateAndStartBeforeAndEndAfter(
+                placeId, BookingState.CONFIRMED, end, start)) {
+            throw new BookingOverlapException("The place is already booked in this interval.");
+        }
+    }
+}

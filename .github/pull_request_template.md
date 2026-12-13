@@ -19,6 +19,7 @@ For document-only changes, write "Document only, no code change". -->
 ## Self-review (before requesting review)
 - [ ] I checked every acceptance criterion of the Jira item one by one
 - [ ] Requirement and item IDs (REQ, CR, KAN) are correct
+- [ ] Traceability matrix updated (`docs/02-srs.md` §12, for code items)
 - [ ] The branch is up to date with `main`
 - [ ] CI is green on this pull request
 
