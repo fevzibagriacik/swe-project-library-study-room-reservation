@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>03 Create booking</title><link rel="stylesheet" href="wireframe.css"><script src="theme.js"></script></head>
+<body>
+<div class="sheet-title"><b>03 · Create booking</b> — group room shown; seats and individual rooms have no member list</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/bookings/new?place=G-03&amp;date=2026-12-15&amp;start=10&amp;end=12</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places</span>
+      <a class="active">Find a place</a><a>My bookings</a><a>Messages <span class="badge">2</span></a>
+      <div class="right"><span>Deniz Yılmaz (member)</span><a class="mode"></a><a>Log out</a></div></div>
+    <div class="content">
+      <p class="small" style="margin:0 0 6px;"><u>← Back to results</u></p>
+      <h1>Book G-03 · Group room · First floor · 4 people</h1>
+      <div class="alert" style="margin-bottom:12px;"><b>Booking not possible.</b> Each person can book at most 3 hours per day. With this booking you or a group member would have more than 3 hours on Tue 15 Dec. <span class="n">1</span></div>
+      <div class="box">
+        <div class="row">
+          <div class="field"><label>Date</label><div class="input select date" style="width:170px">Tue 15 Dec 2026</div></div>
+          <div class="field"><label>From</label><div class="input select time" style="width:95px">10:00</div></div>
+          <div class="field"><label>To</label><div class="input select time" style="width:95px">12:00</div></div>
+          <div class="field"><label>Duration</label><div class="input ro" style="width:90px">2 hours</div></div>
+        </div>
+        <h2>Group members (4 people, you included) <span class="n">2</span></h2>
+        <table>
+          <tr><th style="width:30px">#</th><th>Name</th><th>Email (library account)</th></tr>
+          <tr><td>1</td><td><div class="input ro">Deniz Yılmaz (you)</div></td><td><div class="input ro">deniz.yilmaz@example.org</div></td></tr>
+          <tr><td>2</td><td><div class="input">Ali Demir</div></td><td><div class="input">ali.demir@example.org</div></td></tr>
+          <tr><td>3</td><td><div class="input">Can Kaya</div></td><td><div class="input">can.kaya@example.org</div></td></tr>
+          <tr><td>4</td><td><div class="input ph">Name</div></td><td><div class="input ph">Email</div></td></tr>
+        </table>
+        <p class="small muted" style="margin:6px 0 0;">Every person must be a registered library member. Each email only once. The hours count toward the daily limit of every person. <span class="n">3</span></p>
+      </div>
+      <div class="row" style="margin-top:14px;"><div class="btn primary">Book G-03, 10:00–12:00</div><div class="btn">Cancel</div></div>
+      <h2 class="muted" style="font-size:13px;">After success → 04 My bookings with:</h2>
+      <div class="ok">Booking confirmed: G-03, Tue 15 Dec 2026, 10:00–12:00.</div>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>Row 1 = me, taken from my account (IR-09)</li><li>Exactly 4 / 6 / 8 people</li><li>Rejected: one banner, reason only, <b>no</b> other place suggested (SQ-04)</li><li>Texts for all codes: 10-ui-design.md §5</li></ul><div class="req">REQ-U-02, U-03 · REQ-S-04 … S-14, S-22</div></div>
+</div>
+</body></html>

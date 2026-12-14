@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>07 Staff close place</title><link rel="stylesheet" href="wireframe.css"><script src="theme.js"></script></head>
+<body>
+<div class="sheet-title"><b>07 · Staff: close a place for maintenance</b> — form and result (example S-05)</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/staff/closures</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places · Staff</span>
+      <a>All bookings</a><a class="active">Closures</a><a>Members</a><a>Usage report</a>
+      <div class="right"><span>Ayşe Arslan (staff)</span><a class="mode"></a><a>Log out</a></div></div>
+    <div class="content">
+      <h1>Closures</h1>
+      <div class="tabs"><span class="on">Close a place</span><span>Closed days</span></div>
+      <div class="box">
+        <div class="row">
+          <div class="field"><label>Place</label><div class="input" style="width:110px">G-05</div></div>
+          <div class="field"><label>From <span class="n">1</span></label><div class="row" style="gap:4px"><div class="input select date" style="width:150px">Tue 15 Dec 2026</div><div class="input select time" style="width:85px">10:00</div></div></div>
+          <div class="field"><label>To</label><div class="row" style="gap:4px"><div class="input select date" style="width:150px">Tue 15 Dec 2026</div><div class="input select time" style="width:85px">14:00</div></div></div>
+        </div>
+        <p class="check" style="margin:10px 0 4px;">Close now (from the current hour). A booking in use ends at once. <span class="n">2</span></p>
+        <div class="row" style="margin-top:8px;"><div class="btn primary">Close place…</div></div>
+      </div>
+      <div class="box" style="margin-top:10px; border:2px solid var(--primary); width:600px;">
+        <b>Close G-05, Tue 15 Dec, 10:00–14:00?</b> <span class="n">3</span>
+        <p style="margin:6px 0;">Confirmed bookings of G-05 in this period are moved to a free place of the same type and size, shortened, or cancelled. This cannot be undone.</p>
+        <div class="row"><div class="btn primary">Yes, close G-05</div><div class="btn">Back</div></div>
+      </div>
+      <div class="ok" style="margin-top:12px;">G-05 is closed on Tue 15 Dec, 10:00–14:00. The affected bookings and their members have been informed. <u>Show bookings of Tue 15 Dec</u> → 06</div>
+      <h2 class="muted" style="font-size:13px;">Screen 06 after the closure (All bookings, Tue 15 Dec, example S-05):</h2>
+      <table>
+        <tr><th>Place</th><th>Hours</th><th>Booked by</th><th>People</th><th>State</th></tr>
+        <tr><td><b>G-06</b></td><td>10:00–12:00</td><td>Deniz Yılmaz</td><td>4</td><td>Confirmed</td></tr>
+        <tr><td>G-05</td><td>12:00–13:00</td><td>Ali Demir</td><td>4</td><td>Cancelled</td></tr>
+        <tr><td>G-05</td><td><b>14:00–15:00</b></td><td>Can Kaya</td><td>4</td><td>Confirmed</td></tr>
+      </table>
+      <p class="small muted" style="margin:6px 0 0;">06 shows the current place, hours and state: Deniz now in G-06, Ali cancelled, Can shortened to 14:00–15:00. Each affected member got a message saying what changed (screen 05).</p>
+      <h2>Current and planned closures</h2>
+      <table><tr><th>Place</th><th>From</th><th>To</th></tr><tr><td>G-05</td><td>Tue 15 Dec 10:00</td><td>Tue 15 Dec 14:00</td></tr><tr><td>I-02</td><td>Mon 14 Dec 08:00</td><td>Wed 16 Dec 22:00</td></tr></table>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>Groups move only to the <b>same</b> size (CR-07)</li><li>Lowest number first, other floor ok (SQ-14)</li><li>"Close now": booking in use ends, 0 hours (SQ-13)</li><li>Response = the closure only; affected bookings are shown in 06 (FS-02, GET /api/bookings)</li><li>Unknown place → 404</li><li>A closure cannot be ended early in this version (UQ-07)</li></ul><div class="req">REQ-U-07 · REQ-S-19, S-26</div></div>
+</div>
+</body></html>

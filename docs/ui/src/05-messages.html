@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>05 Messages</title><link rel="stylesheet" href="wireframe.css"><script src="theme.js"></script></head>
+<body>
+<div class="sheet-title"><b>05 · Message box</b> — member</div>
+<div class="sheet">
+  <div class="screen">
+    <div class="browser"><span class="url">/messages</span></div>
+    <div class="appbar"><div class="logo"></div><span class="name">Study Places</span>
+      <a>Find a place</a><a>My bookings</a><a class="active">Messages <span class="badge">2</span> <span class="n">1</span></a>
+      <div class="right"><span>Deniz Yılmaz (member)</span><a class="mode"></a><a>Log out</a></div></div>
+    <div class="content">
+      <h1>Messages</h1>
+      <table>
+        <tr><th style="width:150px">Received</th><th>Message <span class="n">2</span></th><th style="width:120px"></th></tr>
+        <tr class="new"><td><span class="tag new">New</span> <b>Mon 14 Dec, 09:05</b></td><td><b>Your booking G-05, Tue 15 Dec, 10:00–12:00 was moved to G-06 (same size, first floor) because G-05 is closed for maintenance.</b> Your hours do not change.</td><td><u>See booking</u></td></tr>
+        <tr class="new"><td><span class="tag new">New</span> <b>Mon 14 Dec, 08:40</b></td><td><b>Your booking S-160, Thu 17 Dec, 09:00–11:00 was cancelled.</b> The 2 hours count toward your daily limit for Thu 17 Dec.</td><td><u>See booking</u></td></tr>
+        <tr class="dim"><td>Fri 11 Dec, 16:20</td><td>Your booking I-03, Thu 31 Dec, 10:00–12:00 was cancelled because the library is closed on Thu 31 Dec. The hours do not count toward your daily limit.</td><td><u>See booking</u></td></tr>
+        <tr class="dim"><td>Wed 9 Dec, 10:31</td><td>Your booking G-08, Wed 9 Dec, 09:00–11:00 was shortened to 09:00–10:00 because G-08 is closed for maintenance. Only 1 hour counts toward your daily limit.</td><td><u>See booking</u></td></tr>
+      </table>
+      <p class="small muted" style="margin:6px 0 0;">New messages are marked "New" and in bold; the number in the menu counts them. Opening the message box marks them as read, so the number disappears after this visit (UQ-05). <span class="n">3</span></p>
+      <h2 class="muted" style="font-size:13px;">Empty state</h2>
+      <div class="empty">You have no messages. You get a message here when library staff or a closure change one of your bookings.</div>
+    </div>
+  </div>
+  <div class="notes"><h3>Notes</h3><ul><li>Each message: what happened + do the hours count?</li><li>No reply, no delete</li><li>Number of unread messages in the menu on every member page (UQ-05)</li><li>Opening 05 marks all messages as read (CR-10)</li></ul><div class="req">REQ-U-12 · REQ-S-26</div></div>
+</div>
+</body></html>
