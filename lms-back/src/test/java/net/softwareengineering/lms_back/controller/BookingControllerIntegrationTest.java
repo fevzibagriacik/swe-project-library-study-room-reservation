@@ -1,0 +1,144 @@
+package net.softwareengineering.lms_back.controller;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.PlaceRepository;
+import net.softwareengineering.lms_back.repository.UserRepository;
+import net.softwareengineering.lms_back.seed.UserSeedLoader;
+
+// FS-01, REQ-S-22, REQ-S-23 (SRS Section 8.2): POST /api/bookings books a place for the
+// logged-in member. 201 with the booking, 400 {"reason": "<CODE>"} for a rejected request,
+// 404 for an unknown place, 401 without login, 403 for staff.
+@SpringBootTest
+@AutoConfigureMockMvc
+@TestPropertySource(properties = "spring.datasource.url=jdbc:sqlite:./target/test-booking-api.db?busy_timeout=10000")
+class BookingControllerIntegrationTest {
+
+    private static final String MEMBER = "ayse.yilmaz@library.test";
+    private static final String STAFF = UserSeedLoader.MANAGER_EMAIL;
+    private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
+
+    // Same fixed "now" as BookingServiceIntegrationTest: 2026-12-14 09:00, so 2026-12-15 is bookable.
+    @TestConfiguration
+    static class FixedClockConfig {
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(LocalDateTime.of(2026, 12, 14, 9, 0).atZone(LIBRARY_ZONE).toInstant(),
+                    LIBRARY_ZONE);
+        }
+    }
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private BookingRepository bookingRepository;
+
+    @Autowired
+    private PlaceRepository placeRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private Long g03;
+
+    @BeforeEach
+    void setUp() {
+        bookingRepository.deleteAll();
+        g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
+    }
+
+    private static String body(Long placeId, String start, String end) {
+        return "{\"placeId\": " + placeId + ", \"start\": \"2026-12-15T" + start + ":00\", \"end\": \"2026-12-15T"
+                + end + ":00\"}";
+    }
+
+    private ResultActions book(String email, String password, String json) throws Exception {
+        return mockMvc.perform(post("/api/bookings").with(httpBasic(email, password))
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    // FS-01 outputs: 201 with the Confirmed booking; the booker is the logged-in member (REQ-S-23).
+    @Test
+    void memberBooksPlaceAndGets201WithTheBooking() throws Exception {
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "10:00", "12:00"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.placeId").value(g03))
+                .andExpect(jsonPath("$.start").value("2026-12-15T10:00:00"))
+                .andExpect(jsonPath("$.end").value("2026-12-15T12:00:00"))
+                .andExpect(jsonPath("$.state").value("CONFIRMED"));
+
+        Long member = userRepository.findByEmail(MEMBER).orElseThrow().getId();
+        assertEquals(1, bookingRepository.count());
+        assertEquals(member, bookingRepository.findAll().get(0).getBooker().getId());
+    }
+
+    // REQ-S-22: a time rule (steps 1-6) rejects the request with its reason code.
+    @Test
+    void timeNotOnFullHoursIsRejectedWith400AndReason() throws Exception {
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "10:30", "14:30"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("NOT_FULL_HOUR"));
+        assertEquals(0, bookingRepository.count());
+    }
+
+    // REQ-S-09, REQ-S-22 step 12: an overlap is also a 400, with the reason OVERLAP (no 409).
+    @Test
+    void overlappingRequestIsRejectedWith400AndOverlap() throws Exception {
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "10:00", "12:00"))
+                .andExpect(status().isCreated());
+
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "11:00", "13:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("OVERLAP"));
+        assertEquals(1, bookingRepository.count());
+    }
+
+    // FS-01, SRS Section 8.2: an unknown place is 404, before the rules.
+    @Test
+    void unknownPlaceIsRejectedWith404() throws Exception {
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(Long.MAX_VALUE, "10:30", "14:30"))
+                .andExpect(status().isNotFound());
+    }
+
+    // REQ-S-23: login is required.
+    @Test
+    void requestWithoutLoginIsRejectedWith401() throws Exception {
+        mockMvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON)
+                .content(body(g03, "10:00", "12:00")))
+                .andExpect(status().isUnauthorized());
+        assertEquals(0, bookingRepository.count());
+    }
+
+    // SRS Section 8.2: booking is a member function; FS-01 pre-condition: member role.
+    @Test
+    void staffCannotBookAndGets403() throws Exception {
+        book(STAFF, UserSeedLoader.STAFF_PASSWORD, body(g03, "10:00", "12:00"))
+                .andExpect(status().isForbidden());
+        assertEquals(0, bookingRepository.count());
+    }
+}
