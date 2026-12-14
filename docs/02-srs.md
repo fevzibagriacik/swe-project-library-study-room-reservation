@@ -197,7 +197,9 @@ requested date, and shall filter the list by floor and place type.
 overlaps the interval and no maintenance closure in it. On a closed day no place is
 listed. If no place is free, the list is empty and a message says so. The search
 interval follows REQ-S-04, REQ-S-06 and REQ-S-07; an invalid interval is rejected with
-the same reason codes.
+the same reason codes. REQ-S-05 and REQ-S-08 do not apply to a search: it may be longer
+than 3 hours and may include hours of today that have passed; an end that is not after
+the start is rejected with `INVALID_DURATION` (KAN-38, confirmed in review 2026-12-15).
 
 ### 6.2 Booking rules
 
@@ -1032,4 +1034,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.10 | 2026-12-14 | Client review of the wireframes (`docs/10-ui-design.md` v1.0, `docs/04-client-reviews.md` Section 5): any member listed in a group booking may cancel it and sees it in their booking list (CR-09: REQ-U-04, REQ-U-05, REQ-S-15, REQ-S-24, REQ-S-26); new messages are marked and counted in the menu, opening the message box marks them as read (CR-10: REQ-U-12, REQ-S-26, new endpoint `GET /api/messages/mine/unread-count` in Section 8.2); traceability rows updated | KAN-33 |
 | 1.11 | 2026-12-14 | Enforce DEV-05 in CI via `jacoco-maven-plugin` `check` goal (>= 80 % line coverage for `rules` and `service` packages) and add DEV-05 row to Section 12 traceability | KAN-37 |
 | 1.12 | 2026-12-14 | `POST /api/bookings` implemented: the booker comes from the login (REQ-S-23), 201 with the booking, 400 `{"reason": "<CODE>"}` for a rejected request, 404 for an unknown place, 403 for staff; REQ-S-22 implemented for the existing checks (steps 1–6 and 12); NFR-01 row names the endpoint under test; Section 8.2 row planned in KAN-35 (Section 12) | KAN-35 |
-| 1.13 | 2026-12-14 | `GET /api/places/free` implemented: places with an overlapping Confirmed booking are not listed, type and floor filters, empty list when no place is free; the interval follows REQ-S-04, REQ-S-06 and REQ-S-07 with their reason codes (no 1–3 hour limit and no `ENDED` in a search; an end not after the start is rejected with `INVALID_DURATION`, team decision to confirm); closures and closed days in the search planned; NFR-02 row names the endpoint under test (Section 8.2, Section 12) | KAN-38 |
+| 1.13 | 2026-12-14 | `GET /api/places/free` implemented: places with an overlapping Confirmed booking are not listed, type and floor filters, empty list when no place is free; the interval follows REQ-S-04, REQ-S-06 and REQ-S-07 with their reason codes (no 1–3 hour limit and no `ENDED` in a search; an end not after the start is rejected with `INVALID_DURATION`, confirmed in review; stated in the boundaries of REQ-S-03); closures and closed days in the search planned; NFR-02 row names the endpoint under test (Section 8.2, Section 12) | KAN-38 |

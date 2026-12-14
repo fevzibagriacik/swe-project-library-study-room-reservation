@@ -164,7 +164,7 @@ class FreePlaceSearchIntegrationTest {
     }
 
     // A search whose end is not after its start has no interval to check. Booking rejects it with
-    // INVALID_DURATION (REQ-S-05); the search uses the same code (team decision to confirm, KAN-38).
+    // INVALID_DURATION (REQ-S-05); the search uses the same code (KAN-38, confirmed in review, SRS REQ-S-03).
     @Test
     void endNotAfterStartIsRejectedWithInvalidDuration() throws Exception {
         search("12:00", "10:00")
