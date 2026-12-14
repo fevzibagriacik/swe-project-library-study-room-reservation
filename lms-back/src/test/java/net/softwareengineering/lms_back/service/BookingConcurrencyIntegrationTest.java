@@ -41,9 +41,16 @@ import net.softwareengineering.lms_back.repository.UserRepository;
 })
 class BookingConcurrencyIntegrationTest {
 
-    private static final int REQUESTS = 5;
     private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
-    private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
+    // Five different seeded members (KAN-34, UserSeedLoader), one request each, so member rules
+    // such as the daily limit or one place at a time (KAN-36) do not change the result.
+    private static final List<String> MEMBER_EMAILS = List.of(
+            "ayse.yilmaz@library.test",
+            "ali.demir@library.test",
+            "zeynep.kaya@library.test",
+            "emre.celik@library.test",
+            "elif.sahin@library.test");
+    private static final int REQUESTS = MEMBER_EMAILS.size();
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
     // Fixed "now" (2026-12-14 09:00), so the test day 2026-12-15 is always bookable.
@@ -70,13 +77,15 @@ class BookingConcurrencyIntegrationTest {
     private UserRepository userRepository;
 
     private Long g03;
-    private Long member;
+    private List<Long> members;
 
     @BeforeEach
     void setUp() {
         bookingRepository.deleteAll();
         g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
-        member = userRepository.findByEmail(MEMBER_EMAIL).orElseThrow().getId();
+        members = MEMBER_EMAILS.stream()
+                .map(email -> userRepository.findByEmail(email).orElseThrow().getId())
+                .toList();
     }
 
     // Repeated 10 times, as the acceptance criteria of KAN-31 ask.
@@ -90,7 +99,7 @@ class BookingConcurrencyIntegrationTest {
         CountDownLatch go = new CountDownLatch(1);
         List<Future<Object>> results = new ArrayList<>();
         try {
-            for (int i = 0; i < REQUESTS; i++) {
+            for (Long member : members) {
                 Callable<Object> request = () -> {
                     ready.countDown();
                     go.await();
