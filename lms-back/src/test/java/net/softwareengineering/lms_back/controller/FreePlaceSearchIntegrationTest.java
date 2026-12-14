@@ -14,6 +14,8 @@ import java.time.ZoneId;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -135,5 +137,51 @@ class FreePlaceSearchIntegrationTest {
         search("10:00", "12:00", "floor", "FIRST", "type", "GROUP_ROOM")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(15));
+    }
+
+    // REQ-S-03 boundaries: the search interval follows REQ-S-04, REQ-S-06 and REQ-S-07, and an invalid
+    // interval is rejected with the same reason codes as a booking (400 {"reason"}, REQ-S-22 error format).
+    @ParameterizedTest(name = "{0} {1}-{2} is rejected with {3}")
+    @CsvSource({
+        "2026-12-15, 11:30, 12:00, NOT_FULL_HOUR",          // REQ-S-04
+        "2026-12-15, 07:00, 09:00, OUTSIDE_OPENING_HOURS",  // REQ-S-06, before 08:00
+        "2026-12-15, 21:00, 23:00, OUTSIDE_OPENING_HOURS",  // REQ-S-06, after 22:00
+        "2026-12-13, 10:00, 11:00, OUTSIDE_BOOKING_WINDOW", // REQ-S-07, yesterday
+        "2026-12-28, 10:00, 11:00, OUTSIDE_BOOKING_WINDOW"  // REQ-S-07, today + 14 days
+    })
+    void invalidIntervalIsRejectedWithItsReason(String date, String start, String end, String reason) throws Exception {
+        mockMvc.perform(get("/api/places/free").param("date", date).param("start", start).param("end", end))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value(reason));
+    }
+
+    // REQ-S-04 (IR-06): a search without a start time is rejected with MISSING_TIME.
+    @Test
+    void missingStartIsRejectedWithMissingTime() throws Exception {
+        mockMvc.perform(get("/api/places/free").param("date", DAY.toString()).param("end", "12:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("MISSING_TIME"));
+    }
+
+    // A search whose end is not after its start has no interval to check. Booking rejects it with
+    // INVALID_DURATION (REQ-S-05); the search uses the same code (team decision to confirm, KAN-38).
+    @Test
+    void endNotAfterStartIsRejectedWithInvalidDuration() throws Exception {
+        search("12:00", "10:00")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_DURATION"));
+    }
+
+    // REQ-S-03 names only REQ-S-04, REQ-S-06 and REQ-S-07: the 1-3 hour limit (REQ-S-05) and the
+    // ended-hour rule (REQ-S-08) do not apply to a search, so these searches are answered.
+    @Test
+    void searchIsNotLimitedByBookingDurationOrEndedHours() throws Exception {
+        search("08:00", "22:00", "type", "GROUP_ROOM")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(16));
+        mockMvc.perform(get("/api/places/free").param("date", "2026-12-14").param("start", "08:00")
+                        .param("end", "09:00").param("type", "GROUP_ROOM"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(16));
     }
 }
