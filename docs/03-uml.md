@@ -1,8 +1,8 @@
 # UML Models and Architecture: Library Study Room Reservation System
 
-Jira: KAN-25, KAN-30, KAN-34 · Version: 1.2 · Date: 2026-12-13
+Jira: KAN-25, KAN-30, KAN-34, KAN-31 · Version: 1.3 · Date: 2026-12-14
 
-> The models explain the requirements in `docs/02-srs.md` (v1.5). They do not replace the
+> The models explain the requirements in `docs/02-srs.md` (v1.9). They do not replace the
 > written rules: when a diagram and the SRS differ, the SRS applies and the diagram is
 > corrected (see Section 8).
 
@@ -309,7 +309,7 @@ sequenceDiagram
     and
         B->>S: POST /api/bookings I-07, Tuesday 14:00-15:00
     end
-    Note over S,DB: Overlap check and insert run in one write transaction.<br/>SQLite allows one writer at a time,<br/>so the two transactions run one after the other (R-01).
+    Note over S,DB: Overlap check and insert run in one write transaction.<br/>Each transaction starts as IMMEDIATE and takes the write lock first,<br/>so transaction B waits until A commits (AD-07, R-01).
     S->>DB: transaction A: overlapping Confirmed booking for I-07?
     DB-->>S: none
     S->>DB: transaction A: insert Booking (CONFIRMED), commit
@@ -325,10 +325,10 @@ the other one is rejected with `OVERLAP` (SQ-05). The same mechanism covers REQ-
 requests of one member that together exceed the daily limit run one after the other, and
 the second one is rejected with `DAILY_LIMIT`.
 
-**Not shown / open:** how the write transaction is started so that the second request waits
-instead of failing with a database "busy" error is decided in the work item for REQ-S-10
-(KAN-31). The required behavior is verified by a multi-threaded integration test (proposal,
-R-01).
+**Write lock:** every transaction starts as `IMMEDIATE` and waits up to 10 s for the write
+lock (decision AD-07, KAN-31), so the second request waits instead of failing with a database
+"busy" error. Verified by the multi-threaded integration test
+`BookingConcurrencyIntegrationTest` (5 simultaneous requests, repeated 10 times; R-01).
 
 ## 7. Architecture Description
 
@@ -365,11 +365,12 @@ flowchart LR
 | ID | Decision | Alternatives | Reason and trade-off | Requirements |
 |----|----------|--------------|----------------------|--------------|
 | AD-01 | One Spring Boot application in layers (controller, service, rules, repository) and one React single-page application | Separate services; server-rendered pages | Six weeks and five members: one deployable API is easier to build, test and deploy with Docker Compose. Trade-off: all functions scale together, which is enough for one library | SRS 2.4, proposal Section 8 |
-| AD-02 | SQLite with the overlap check and the insert in one write transaction | PostgreSQL with row locks or a unique constraint | No database server to run or back up; the file lives in a Docker volume. SQLite allows one writer at a time, so competing bookings are serialized (Section 6). Trade-off: write throughput is limited; for 324 places and one library this is accepted | REQ-S-10, REQ-S-12, R-01 |
+| AD-02 | SQLite with the overlap check and the insert in one write transaction | PostgreSQL with row locks or a unique constraint | No database server to run or back up; the file lives in a Docker volume. SQLite allows one writer at a time; with `IMMEDIATE` transactions (AD-07) competing bookings are serialized (Section 6). Trade-off: write throughput is limited; for 324 places and one library this is accepted | REQ-S-10, REQ-S-12, R-01 |
 | AD-03 | Booking checks in plain Java classes (`rules/`) | Checks inside services or controllers | Rules can be developed test-first with fast unit tests and a fixed clock, without Spring or a database (TDD evidence, KAN-28). Trade-off: services must pass the loaded data to the rules | REQ-S-04 … REQ-S-13, REQ-S-22 |
 | AD-04 | Completed is derived from the end time (Section 4) | A scheduled job that sets the state | No background job to test or monitor; the result is always current. Trade-off: every query for Completed bookings compares with the current time | REQ-S-24, REQ-S-25 |
 | AD-05 | Seeded synthetic accounts with two roles | Login with city systems | City login is out of scope (profile 1.10); synthetic data only. Trade-off: no real identity check | REQ-S-23, SRS 2.3 |
 | AD-06 | Login with HTTP Basic, stateless (no server session); the email is the login name; staff functions marked with `@PreAuthorize("hasRole('STAFF')")`; a plain 401 without a `WWW-Authenticate` header | Session cookie with a login form; JWT tokens | The React app calls the API through the Vite proxy on the same origin, so Basic needs no CORS setup, and with no cookie there is nothing for a CSRF attack to misuse, so CSRF protection can stay off. Integration tests log in with the real seeded accounts. A JWT adds token issuing and expiry that a six-week project does not need. Trade-off: the browser keeps the password in memory and sends it with every request, so it must run over HTTPS outside development, and logout means forgetting the credentials in the UI | REQ-S-23, REQ-U-11, NFR-05 |
+| AD-07 | Every SQLite transaction starts as `IMMEDIATE` and waits up to 10 s for the write lock (`transaction_mode=IMMEDIATE`, `busy_timeout=10000` as Hikari data source properties in both `application.properties` files) | A Java lock (`synchronized`) around booking creation; catching `SQLITE_BUSY` and retrying | The write lock is taken before the overlap check, so a second request reads only after the first one has committed and is rejected with `OVERLAP` (REQ-S-10); without it the later requests failed with `SQLITE_BUSY` (D-10). The lock is in the database, so it also holds if two application instances use the same file; a Java lock would not. Trade-off: all transactions, also reads, run one after another; for one library this is fast enough. A transaction must stay short (no email or other outside call inside it), and a nested new transaction (`REQUIRES_NEW`) would wait for its own outer transaction and fail after 10 s. The two settings must not be removed (for example when the data source is changed for Docker, KAN-45) | REQ-S-10, REQ-S-12, R-01 |
 
 ## 8. Relation to Requirements and Change History
 
@@ -382,3 +383,4 @@ merged.
 | 1.0 | 2026-12-08 | First models: use case, class, Booking state, two sequence diagrams, architecture with decisions AD-01 … AD-05 | KAN-25 |
 | 1.1 | 2026-12-13 | Refer to SRS v1.5; no diagram change: D-06 swaps two checks inside checks 1–6 (SRS v1.4), and the NFRs, FS-01, FS-02 and DT-01 (SRS v1.5) add no model element | KAN-30 |
 | 1.2 | 2026-12-13 | Decision AD-06 (login with HTTP Basic); `User` with `passwordHash` and `role` and the `Role` enumeration now exist in `main` | KAN-34 |
+| 1.3 | 2026-12-14 | Decision AD-07 (`IMMEDIATE` transactions with `busy_timeout`); Sequence Diagram B note and AD-02 updated; refer to SRS v1.9 | KAN-31 |
