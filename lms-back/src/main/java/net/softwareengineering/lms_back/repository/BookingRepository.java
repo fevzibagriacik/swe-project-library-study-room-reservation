@@ -1,8 +1,10 @@
 package net.softwareengineering.lms_back.repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
@@ -13,4 +15,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     // i.e. [start, end) overlaps the requested interval (REQ-S-09).
     boolean existsByPlaceIdAndStateAndStartBeforeAndEndAfter(
             Long placeId, BookingState state, LocalDateTime end, LocalDateTime start);
+
+    // REQ-S-03: ids of the places that have a booking in the given state overlapping [start, end),
+    // in one query, so the free place search does not query each of the 324 places.
+    @Query("select distinct b.place.id from Booking b where b.state = :state and b.start < :end and b.end > :start")
+    List<Long> findPlaceIdsWithOverlappingBooking(BookingState state, LocalDateTime start, LocalDateTime end);
 }
