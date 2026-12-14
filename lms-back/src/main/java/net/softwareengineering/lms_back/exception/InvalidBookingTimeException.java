@@ -1,20 +1,12 @@
 package net.softwareengineering.lms_back.exception;
 
-public class InvalidBookingTimeException extends RuntimeException {
-
-    private final BookingRejectionReason reason;
+public class InvalidBookingTimeException extends BookingRejectedException {
 
     public InvalidBookingTimeException(String message) {
         this(null, message);
     }
 
     public InvalidBookingTimeException(BookingRejectionReason reason, String message) {
-        super(message);
-        this.reason = reason;
-    }
-
-    public BookingRejectionReason getReason() {
-        return reason;
+        super(reason, message);
     }
 }
-

@@ -11,13 +11,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class BookingExceptionHandler {
 
-    @ExceptionHandler(InvalidBookingTimeException.class)
-    public ResponseEntity<Map<String, BookingRejectionReason>> handleInvalidTime(InvalidBookingTimeException ex) {
-        return ResponseEntity.badRequest().body(Map.of("reason", ex.getReason()));
-    }
-
-    @ExceptionHandler(BookingOverlapException.class)
-    public ResponseEntity<Map<String, BookingRejectionReason>> handleOverlap(BookingOverlapException ex) {
+    @ExceptionHandler(BookingRejectedException.class)
+    public ResponseEntity<Map<String, BookingRejectionReason>> handleRejection(BookingRejectedException ex) {
         return ResponseEntity.badRequest().body(Map.of("reason", ex.getReason()));
     }
 }
