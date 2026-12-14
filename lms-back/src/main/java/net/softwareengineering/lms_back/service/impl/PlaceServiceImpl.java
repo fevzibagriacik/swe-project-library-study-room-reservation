@@ -1,6 +1,7 @@
 package net.softwareengineering.lms_back.service.impl;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
@@ -16,6 +17,7 @@ import net.softwareengineering.lms_back.entity.PlaceType;
 import net.softwareengineering.lms_back.mapper.PlaceMapper;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
+import net.softwareengineering.lms_back.rules.BookingTimeRules;
 import net.softwareengineering.lms_back.service.PlaceService;
 
 @Service
@@ -24,6 +26,7 @@ public class PlaceServiceImpl implements PlaceService {
 
     private final PlaceRepository placeRepository;
     private final BookingRepository bookingRepository;
+    private final BookingTimeRules bookingTimeRules;
 
     @Override
     public List<PlaceDto> getPlaces(PlaceType type, Floor floor) {
@@ -46,8 +49,13 @@ public class PlaceServiceImpl implements PlaceService {
     // (REQ-S-09); a Cancelled booking does not block it. Same type and floor filter as getPlaces.
     @Override
     public List<PlaceDto> getFreePlaces(LocalDate date, LocalTime start, LocalTime end, PlaceType type, Floor floor) {
+        LocalDateTime from = (date == null || start == null) ? null : date.atTime(start);
+        LocalDateTime to = (date == null || end == null) ? null : date.atTime(end);
+        // REQ-S-03: an invalid interval is rejected with the reason code (400, BookingExceptionHandler).
+        bookingTimeRules.validateSearch(from, to);
+
         Set<Long> busy = Set.copyOf(bookingRepository.findPlaceIdsWithOverlappingBooking(
-                BookingState.CONFIRMED, date.atTime(start), date.atTime(end)));
+                BookingState.CONFIRMED, from, to));
         return getPlaces(type, floor).stream()
                 .filter(place -> !busy.contains(place.getId()))
                 .toList();

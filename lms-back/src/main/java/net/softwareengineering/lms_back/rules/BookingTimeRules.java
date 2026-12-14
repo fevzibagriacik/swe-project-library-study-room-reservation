@@ -59,6 +59,37 @@ public class BookingTimeRules {
         validateNotEnded(start, end);
     }
 
+    // REQ-S-03: a free place search follows REQ-S-04, REQ-S-06 and REQ-S-07 only; the 1-3 hour
+    // limit (REQ-S-05) and the ended-hour rule (REQ-S-08) do not apply. An end that is not after
+    // the start is rejected with INVALID_DURATION (KAN-38 team decision).
+    public void validateSearch(LocalDateTime start, LocalDateTime end) {
+        if (start == null || end == null) {
+            throw new InvalidBookingTimeException(
+                    BookingRejectionReason.MISSING_TIME,
+                    "Start and end time are required.");
+        }
+
+        if (!isFullHour(start) || !isFullHour(end)) {
+            throw new InvalidBookingTimeException(
+                    BookingRejectionReason.NOT_FULL_HOUR,
+                    "Bookings start and end on full hours.");
+        }
+
+        if (!end.isAfter(start)) {
+            throw new InvalidBookingTimeException(
+                    BookingRejectionReason.INVALID_DURATION,
+                    "The end must be after the start.");
+        }
+
+        if (start.toLocalTime().isBefore(OPENING) || end.toLocalTime().isAfter(CLOSING)) {
+            throw new InvalidBookingTimeException(
+                    BookingRejectionReason.OUTSIDE_OPENING_HOURS,
+                    "Bookings must be within 08:00-22:00.");
+        }
+
+        validateBookingWindow(start.toLocalDate());
+    }
+
     private void validateBookingWindow(LocalDate bookingDate) {
         LocalDate today = libraryToday();
         if (bookingDate.isBefore(today) || bookingDate.isAfter(today.plusDays(BOOKING_WINDOW_DAYS))) {
