@@ -1,9 +1,5 @@
 package net.softwareengineering.lms_back.service;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,6 +7,9 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,7 +23,6 @@ import org.springframework.test.context.TestPropertySource;
 
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
-import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
@@ -40,7 +38,9 @@ import net.softwareengineering.lms_back.repository.UserRepository;
 class BookingServiceIntegrationTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
-    private static final String MEMBER_EMAIL = "ayse.overlap@test.local";
+
+    // Seeded synthetic member (KAN-34, UserSeedLoader).
+    private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
     // The service checks the time rules (REQ-S-07, REQ-S-08) against "now", so the tests use a
@@ -76,11 +76,7 @@ class BookingServiceIntegrationTest {
         bookingRepository.deleteAll();
         g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
         g04 = placeRepository.findByCode("G-04").orElseThrow().getId();
-        member = userRepository.findAll().stream()
-                .filter(u -> MEMBER_EMAIL.equals(u.getEmail()))
-                .findFirst()
-                .orElseGet(() -> userRepository.save(new User(null, "Ayse", "Test", MEMBER_EMAIL)))
-                .getId();
+        member = userRepository.findByEmail(MEMBER_EMAIL).orElseThrow().getId();
 
         // Existing Confirmed booking of S-02: G-03, 10:00-12:00.
         bookingService.create(g03, member, at("10:00"), at("12:00"));
