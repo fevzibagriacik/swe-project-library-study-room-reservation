@@ -1,6 +1,6 @@
 # Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34 · Version: 1.8 · Date: 2026-12-14
+Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-37 · Version: 1.9 · Date: 2026-12-14
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -928,7 +928,7 @@ product functions and are decided by the team (change log 1.2, step 3).
 | DEV-02 | The CI pipeline shall build the backend and frontend and run all tests on every pull request; a pull request shall be merged only when CI passes. | Development · Organizational | Proposal 10, KAN-13 | Broken code does not reach `main` | Must | Accepted | 1 | Inspection (GitHub Actions runs) |
 | DEV-03 | Business rules (Section 6.2–6.5) shall be developed test-first; the Red, Green and Refactor commits shall stay in the branch and be recorded in `docs/06-tdd-defect-log.md`. | Development · Organizational | Working agreement 5 (Definition of Done 2), proposal 1 | Tests drive the rules and show the TDD evidence | Must | Accepted | 1 | Inspection (commit history, TDD log) |
 | DEV-04 | Branch names and commit messages shall start with the Jira key; the pull request title is the one GitHub creates from the branch name. | Development · Organizational | Working agreement 4, IR-12 | Work items, code and reviews can be traced | Must | Accepted | 2 | Inspection (Git history, Jira) |
-| DEV-05 | Line coverage of the core business logic (booking rules and services) shall be at least 80 %, measured with JaCoCo. | Development · Organizational | Proposal 10 | Shows that the core rules are tested | Must | Accepted | 1 | Inspection (JaCoCo report in CI) |
+| DEV-05 | Line coverage of the core business logic (booking rules and services) shall be at least 80 %, measured with JaCoCo. | Development · Organizational | Proposal 10 | Shows that the core rules are tested | Must | Accepted | 2 | Automated JaCoCo check in CI (`./mvnw verify`) |
 
 ## 11. Assumptions
 
@@ -995,6 +995,7 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | NFR-04 Member group booking on a phone | G4, profile 1.10 | 3 of 3 participants outside the team book a 4-person group room on their phone without help, each in at most 3 minutes | planned: usability test, week 5 | planned (KAN-39, KAN-40) | KAN-39, KAN-40, week 5 checks | Planned |
 | NFR-05 Stored passwords | Domain, profile 1.2 | 0 accounts whose stored password is not a BCrypt hash | `UserServiceIntegrationTest#createdAccountStoresABcryptHashThatMatchesAndDiffersFromThePassword`, `UserSeedIntegrationTest#databaseQueryFindsNoPasswordThatIsNotABcryptHash`, `UserSeedIntegrationTest#everyStoredPasswordIsABcryptHashThatMatchesAndDiffersFromThePassword` (KAN-34, run in CI by `./mvnw -B verify`); load-test data set in KAN-43 | `lms-back/.../security/SecurityConfig.java` (`BCryptPasswordEncoder`), `service/impl/UserServiceImpl.java` (`createAccount`), `seed/UserSeedLoader.java`, `entity/User.java` (`password_hash`) | KAN-34, KAN-43 | Implemented |
 | NFR-06 Data kept after a restart | Proposal 8, profile 1.10 | 100 % of 100 bookings, all places and all accounts are unchanged after `docker compose down` and `up` | planned: automated check script (KAN-45) | planned (KAN-45) | KAN-45 | Planned |
+| DEV-05 Core business logic coverage | Proposal 10 | Line coverage (`LINE COVEREDRATIO`) of the core business logic (`rules` and `service` packages) is at least 0.80; `./mvnw verify` fails when coverage drops below 80 % | `jacoco-maven-plugin` `check` goal in CI (`./mvnw -B verify`); verified failure on deliberately lowered coverage and pass on current code | `lms-back/pom.xml` (`jacoco-maven-plugin` `check` execution scoped to `rules/**/*.class` and `service/**/*.class`) | KAN-37 | Implemented |
 
 ## 13. Change History
 
@@ -1013,3 +1014,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.6 | 2026-12-13 | REQ-S-09 implemented: overlap check for a place with reason `OVERLAP`, Booking entity with states Confirmed and Cancelled (Section 12; DT-01 R15 linked to the KAN-30 test) | KAN-30 |
 | 1.7 | 2026-12-13 | REQ-S-04 … REQ-S-06 tests check reason codes; order tests for DT-01 R1 … R4 and for the time rules before the overlap check; `BookingService.create` looks up the place and the member first (404, FS-01) and then runs the time rules (REQ-S-22 steps 1–6) before the overlap check, with the clock in the library time zone `Europe/Istanbul` (A-01) (Section 6.8 notes, Section 12) | KAN-35 |
 | 1.8 | 2026-12-14 | REQ-S-23 and REQ-U-11 implemented: login with HTTP Basic, roles MEMBER and STAFF, 20 member and 2 staff synthetic accounts (one is the Library Manager's staff account), 401 without login and 403 for a member calling a staff function; NFR-05 implemented: passwords stored only as BCrypt hashes, checked by a test that creates an account and by a query over all seeded accounts; `GET /api/auth/me` and the staff-only `GET /api/users` added to Section 8.2 (Section 12) | KAN-34 |
+| 1.9 | 2026-12-14 | Enforce DEV-05 in CI via `jacoco-maven-plugin` `check` goal (>= 80 % line coverage for `rules` and `service` packages) and add DEV-05 row to Section 12 traceability | KAN-37 |
