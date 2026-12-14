@@ -49,8 +49,10 @@ Backend (requires JDK 21), starts on http://localhost:8080:
 ```
 cd lms-back
 ./mvnw spring-boot:run      # Windows: mvnw.cmd spring-boot:run
-./mvnw verify               # run the tests and create the JaCoCo report
+./mvnw verify               # run tests, create the JaCoCo report, and enforce >= 80% core coverage
 ```
+
+`./mvnw verify` enforces at least 80% line coverage (DEV-05) on the core business logic packages (`rules` and `service`) via `jacoco-maven-plugin`; non-core packages (`config`, `controller`, `dto`, `entity`, `exception`, `mapper`, `repository`, `security`, `seed`, and `LmsBackApplication`) are excluded from the threshold check.
 
 The backend uses SQLite (`lms-back/data/app.db`), created on the first start and not committed to Git. On startup, `PlaceSeedLoader` loads the 324 synthetic places (288 seats, 20 individual rooms, 16 group rooms; total capacity 384) when the `places` table is empty; restarting the backend does not duplicate rows. UserSeedLoader adds the 22 synthetic test accounts below when they are missing.
 
