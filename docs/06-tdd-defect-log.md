@@ -73,3 +73,49 @@ Cycles 2–6 then made them pass one rule at a time. The commit message of `b8a7
 ### Defects and findings
 
 None found in this item.
+
+## KAN-35 Reason codes, check order and time rules in the booking service (Taşkın)
+
+**Rule:** REQ-S-22 (IR-01, IR-06): a rejected request returns the reason of the first failing check; the time rules (steps 1–6) come before the overlap check (step 12). Example: `10:30–14:30` is rejected with `NOT_FULL_HOUR`, not `INVALID_DURATION`. FS-01 and SRS Section 8.2: an unknown place or member is reported (404) before any rule check.
+**Code:** `config/TimeConfig.java` (new), `service/impl/BookingServiceImpl.java`, `rules/BookingTimeRules.java` · **Tests:** `rules/BookingTimeRulesTest.java` (25 tests), `service/BookingServiceIntegrationTest.java` (13 tests; fixed `Clock` `2026-12-14 09:00`, `Europe/Istanbul`), `config/TimeConfigTest.java` (1 test)
+**Pull requests:** KAN-35 is split into two pull requests (review decision, 2026-12-13). The first one (this section) adds the time rules to the booking service; KAN-35 stays In Progress after it is merged. The second one follows after KAN-34: `POST /api/bookings` with the booker from the logged-in account (IR-09, REQ-S-23), 201 for a valid request and 400 `{"reason": "<CODE>"}` for a rejected one.
+
+### Test-only change (not a TDD cycle)
+
+The KAN-28 tests checked the rejecting rule through the exception message. They were changed to check the reason code (`MISSING_TIME`, `NOT_FULL_HOUR`, `INVALID_DURATION`, `OUTSIDE_OPENING_HOURS`), and three order tests were added, one per pair of neighbouring columns of DT-01 (R1/R2 with a missing start and `11:30`, R2/R3 with `10:30–14:30`, R3/R4 with `07:00–11:00`). The reason codes and the order had already been implemented in the KAN-29 refactor (`f78d657`), so all 25 tests passed on the first run (local run, 2026-12-13). Because there was no failing test, this change is recorded here and is not counted as a TDD cycle. Commit: `469b10c`.
+
+### Cycles
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | The booking service runs the time rules before it stores a booking and before the overlap check (REQ-S-22 steps 1–6 before step 12) | `rejectsTimeNotOnFullHoursAndCreatesNone` (G-04 `10:30–14:30` must be rejected with `NOT_FULL_HOUR`, only the existing booking stored) and `timeRulesComeBeforeOverlapCheck` (G-03 `10:30–11:30`, which also overlaps the existing `10:00–12:00`, must be rejected with `NOT_FULL_HOUR`). Compiled cleanly; 43 run, 2 failed (local run, 2026-12-13 19:22): `Expected InvalidBookingTimeException to be thrown, but nothing was thrown` and `Unexpected exception type thrown, expected: <InvalidBookingTimeException> but was: <BookingOverlapException>`. | `TimeConfig` provides a `Clock` bean (system clock) and a `BookingTimeRules` bean; `BookingServiceImpl.create` calls `bookingTimeRules.validate(start, end)` first. 43 run, 0 failed. | Removed the unused constructor `BookingTimeRules()` that read the system clock, so "now" comes only from the `Clock` bean. 43 run, 0 failed. | `5b3aefc` / `ebc4218` / `0c10fae` |
+| 2 | An unknown place or member is reported before the time rules (FS-01, SRS Section 8.2; defect D-08) | `unknownPlaceIsReportedBeforeTimeRules` (place id `Long.MAX_VALUE`) and `unknownMemberIsReportedBeforeTimeRules` (member id `Long.MAX_VALUE`), both with `10:30–14:30`. Compiled cleanly; 45 run, 2 failed (local run, 2026-12-13 20:16): `Unexpected exception type thrown, expected: <ResourceNotFoundException> but was: <InvalidBookingTimeException>`. | `create` looks up the place and the member first and then calls `bookingTimeRules.validate`; code comments updated. 45 run, 0 failed. | No useful refactoring: the change only moved the existing call below the two look-ups | `8c148cb` / `df37779` / – |
+
+**Not done in this pull request:** the HTTP response `400 {"reason": "<CODE>"}` (REQ-S-22, FS-01). It needs the booker from the logged-in account (KAN-34), so it is planned in the second KAN-35 pull request (see above). REQ-S-22 therefore stays *Partially implemented* in SRS Section 12.
+
+### Defects and findings
+
+| ID | Found in | Problem | Fix | Commit |
+|----|----------|---------|-----|--------|
+| D-07 | KAN-35 Cycle 1 preparation | Once the service runs the time rules, `BookingServiceIntegrationTest` (fixed day `2026-12-15`, system clock) would depend on the real date: on 2026-12-15 its bookings would be rejected with `ENDED` once their hours have passed, and from 2026-12-16 all of them with `OUTSIDE_BOOKING_WINDOW` (same problem as D-05). | The test declares a `@Primary` fixed `Clock` (`2026-12-14 09:00`); the service gets it through `TimeConfig`. Checked by moving the fixed date to `2026-12-20`: all 11 service tests then failed with the booking-window message, so the tests use the fixed clock (change reverted). | `5b3aefc`, `ebc4218` |
+| D-08 | Review of the first KAN-35 pull request (2026-12-13) | Cycle 1 put `bookingTimeRules.validate` at the start of `create`, before the place and member look-ups. FS-01 and SRS Section 8.2 require 404 for an unknown place or member before any rule check, but an unknown place with `10:30–14:30` was rejected with `NOT_FULL_HOUR`. | Cycle 2: tests first, then the look-ups moved before the time rules | `8c148cb`, `df37779` |
+| D-09 | Review of the first KAN-35 pull request (2026-12-13) | `TimeConfig` used `Clock.systemDefaultZone()`, so "now" and "today" followed the server's time zone. A server in UTC (usual for a Docker container) is 3 hours behind the library (assumption A-01): at 10:20 an ended `09:00–10:00` booking would be accepted. Not found by the tests because the development machine runs in `Europe/Istanbul`. | `Clock.system(ZoneId.of("Europe/Istanbul"))` and `TimeConfigTest#clockUsesTheLibraryTimeZone`. Not a TDD cycle: on the development machine the test passed before the fix too. With the JVM in UTC (`./mvnw test -Dtest=TimeConfigTest -DargLine="-Duser.timezone=UTC"`) it failed before the fix (`expected: <Europe/Istanbul> but was: <UTC>`) and passed after it. | `1cb4e40` |
+
+## KAN-31 Simultaneous requests for a place (Fevzi)
+
+**Rule:** REQ-S-10 (REQ-C17, BR-10, scenario S-02 E7, risk R-01, SQ-05): when several overlapping requests for the same place arrive at the same time, exactly one booking is created and all others are rejected with `OVERLAP`.
+**Code:** `lms-back/src/main/resources/application.properties`, `lms-back/src/test/resources/application.properties` (no Java change) · **Tests:** `service/BookingConcurrencyIntegrationTest.java` (1 test repeated 10 times with `@RepeatedTest(10)`; 5 threads started together with a `CountDownLatch`; 5 different seeded members request G-03 `2026-12-15 10:00–12:00`; connection pool of 5 as in production, own SQLite file, fixed `Clock`)
+
+### Cycles
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | Of 5 simultaneous requests for the same place and interval, exactly one creates a booking and the other 4 are rejected with `OVERLAP` | `simultaneousRequestsCreateExactlyOneBooking`: 10 run, 10 failed (local run, 2026-12-14): `expected: <[OVERLAP, OVERLAP, OVERLAP, OVERLAP]> but was: <[CannotAcquireLockException: could not execute statement [[SQLITE_BUSY] The database file is locked (database is locked)] ...`. The database held one booking in every repetition: SQLite allows one writer at a time, so no double booking was created, but the other requests failed with a database error instead of `OVERLAP` (D-10). The acceptance criterion of KAN-31 expected "two bookings created" as the Red output; that is what a database with parallel writers would show, not SQLite. `9d23cd7` then changed the test to 5 different members, one request each, so that member rules (daily limit, one place at a time, KAN-36) cannot change the result; still 10 of 10 failed with the same message. | Every transaction starts as `IMMEDIATE` (`transaction_mode=IMMEDIATE`) and waits up to 10 s for the write lock (`busy_timeout=10000`), set as Hikari data source properties in both `application.properties` files: the overlap check and the insert of one request run before the next request reads, and the later requests see the booking and get `OVERLAP` (decision AD-07). 69 run, 0 failed | No useful refactoring: the change is two configuration lines with a comment; no code was added | `92b10a3`, `9d23cd7` (test change, still Red) / `cf11b4a` / – |
+
+**Note:** REQ-S-10 allows 2 to 50 simultaneous requests; the test uses 5, the size of the production connection pool, so all requests really run in parallel. The other integration tests use a pool of 1, where requests cannot run in parallel.
+
+### Defects and findings
+
+| ID | Found in | Problem | Fix | Commit |
+|----|----------|---------|-----|--------|
+| D-10 | KAN-31 Cycle 1 Red | With a pool of 5 connections, simultaneous requests for a free place all read "no overlap" in parallel. SQLite let one insert through and stopped the others with `SQLITE_BUSY` (`CannotAcquireLockException`), so those members would get a server error (HTTP 500) instead of `OVERLAP`. The production data source also had no `busy_timeout`, so a request never waited for the lock. | Transactions start as `IMMEDIATE` and wait up to 10 s for the write lock (AD-07) | `cf11b4a` |

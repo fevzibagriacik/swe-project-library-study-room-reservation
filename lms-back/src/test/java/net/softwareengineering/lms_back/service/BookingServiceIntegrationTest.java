@@ -1,27 +1,32 @@
 package net.softwareengineering.lms_back.service;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.TestPropertySource;
 
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
-import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
+import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
+import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
@@ -33,7 +38,22 @@ import net.softwareengineering.lms_back.repository.UserRepository;
 class BookingServiceIntegrationTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
-    private static final String MEMBER_EMAIL = "ayse.overlap@test.local";
+
+    // Seeded synthetic member (KAN-34, UserSeedLoader).
+    private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
+    private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
+
+    // The service checks the time rules (REQ-S-07, REQ-S-08) against "now", so the tests use a
+    // fixed clock: today is 2026-12-14 09:00, and the test day 2026-12-15 is always bookable.
+    @TestConfiguration
+    static class FixedClockConfig {
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(LocalDateTime.of(2026, 12, 14, 9, 0).atZone(LIBRARY_ZONE).toInstant(),
+                    LIBRARY_ZONE);
+        }
+    }
 
     @Autowired
     private BookingService bookingService;
@@ -56,11 +76,7 @@ class BookingServiceIntegrationTest {
         bookingRepository.deleteAll();
         g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
         g04 = placeRepository.findByCode("G-04").orElseThrow().getId();
-        member = userRepository.findAll().stream()
-                .filter(u -> MEMBER_EMAIL.equals(u.getEmail()))
-                .findFirst()
-                .orElseGet(() -> userRepository.save(new User(null, "Ayse", "Test", MEMBER_EMAIL)))
-                .getId();
+        member = userRepository.findByEmail(MEMBER_EMAIL).orElseThrow().getId();
 
         // Existing Confirmed booking of S-02: G-03, 10:00-12:00.
         bookingService.create(g03, member, at("10:00"), at("12:00"));
@@ -106,6 +122,38 @@ class BookingServiceIntegrationTest {
         assertEquals(1, all.size());
         assertEquals(at("10:00"), all.get(0).getStart());
         assertEquals(at("12:00"), all.get(0).getEnd());
+    }
+
+    // REQ-S-22 steps 1-6: the service runs the time rules before it stores a booking.
+    @Test
+    void rejectsTimeNotOnFullHoursAndCreatesNone() {
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> bookingService.create(g04, member, at("10:30"), at("14:30")));
+        assertEquals(BookingRejectionReason.NOT_FULL_HOUR, ex.getReason());
+        assertEquals(1, bookingRepository.count());
+    }
+
+    // REQ-S-22: the time rules (steps 1-6) come before the overlap check (step 12).
+    // 10:30-11:30 is not on full hours and also overlaps the existing 10:00-12:00 booking.
+    @Test
+    void timeRulesComeBeforeOverlapCheck() {
+        InvalidBookingTimeException ex = assertThrows(InvalidBookingTimeException.class,
+                () -> bookingService.create(g03, member, at("10:30"), at("11:30")));
+        assertEquals(BookingRejectionReason.NOT_FULL_HOUR, ex.getReason());
+    }
+
+    // FS-01, SRS Section 8.2: an unknown place or member returns 404 before any rule check,
+    // so a request that also breaks a time rule is reported as "not found".
+    @Test
+    void unknownPlaceIsReportedBeforeTimeRules() {
+        assertThrows(ResourceNotFoundException.class,
+                () -> bookingService.create(Long.MAX_VALUE, member, at("10:30"), at("14:30")));
+    }
+
+    @Test
+    void unknownMemberIsReportedBeforeTimeRules() {
+        assertThrows(ResourceNotFoundException.class,
+                () -> bookingService.create(g04, Long.MAX_VALUE, at("10:30"), at("14:30")));
     }
 
     @Test
