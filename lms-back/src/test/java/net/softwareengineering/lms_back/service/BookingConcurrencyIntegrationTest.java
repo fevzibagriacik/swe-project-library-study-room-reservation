@@ -17,7 +17,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,7 +34,6 @@ import net.softwareengineering.lms_back.repository.UserRepository;
 // REQ-S-10 (REQ-C17, risk R-01): when several requests for the same place and interval
 // arrive at the same time, exactly one booking is created and the others get OVERLAP.
 // The pool has 5 connections as in application.properties, so the requests really run in parallel.
-@Disabled("Temporary: verify JaCoCo check fails below 80% for KAN-37")
 @SpringBootTest
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:sqlite:./target/test-concurrency.db?busy_timeout=10000",

@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -34,7 +33,6 @@ import net.softwareengineering.lms_back.repository.UserRepository;
 
 // REQ-S-09 (REQ-C1, BR-10, scenario S-02): a booking that overlaps a Confirmed booking
 // of the same place is rejected; adjacent intervals and other places are accepted.
-@Disabled("Temporary: verify JaCoCo check fails below 80% for KAN-37")
 @SpringBootTest
 @TestPropertySource(properties = "spring.datasource.url=jdbc:sqlite:./target/test-booking.db?busy_timeout=10000")
 class BookingServiceIntegrationTest {
