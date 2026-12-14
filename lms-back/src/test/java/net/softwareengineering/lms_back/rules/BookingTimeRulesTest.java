@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -16,6 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.InvalidBookingTimeException;
 
+@Disabled("Temporary: verify JaCoCo check fails below 80% for KAN-37")
 class BookingTimeRulesTest {
 
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
