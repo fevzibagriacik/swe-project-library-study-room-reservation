@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>07 Staff close place</title><link rel="stylesheet" href="wireframe.css"></head>
+<html lang="en"><head><meta charset="utf-8"><title>07 Staff close place</title><link rel="stylesheet" href="wireframe.css"><script src="theme.js"></script></head>
 <body>
 <div class="sheet-title"><b>07 · Staff: close a place for maintenance</b> — form and result (example S-05)</div>
 <div class="sheet">
@@ -7,7 +7,7 @@
     <div class="browser"><span class="url">/staff/closures</span></div>
     <div class="appbar"><div class="logo"></div><span class="name">Study Places · Staff</span>
       <a>All bookings</a><a class="active">Closures</a><a>Members</a><a>Usage report</a>
-      <div class="right"><span>Ayşe Arslan (staff)</span><a>Log out</a></div></div>
+      <div class="right"><span>Ayşe Arslan (staff)</span><a class="mode"></a><a>Log out</a></div></div>
     <div class="content">
       <h1>Closures</h1>
       <div class="tabs"><span class="on">Close a place</span><span>Closed days</span></div>
@@ -38,6 +38,6 @@
       <table><tr><th>Place</th><th>From</th><th>To</th></tr><tr><td>G-05</td><td>Tue 15 Dec 10:00</td><td>Tue 15 Dec 14:00</td></tr><tr><td>I-02</td><td>Mon 14 Dec 08:00</td><td>Wed 16 Dec 22:00</td></tr></table>
     </div>
   </div>
-  <div class="notes"><h3>Notes</h3><ul><li>Groups move only to the <b>same</b> size (CR-07)</li><li>Lowest number first, other floor ok (SQ-14)</li><li>"Close now": booking in use ends, 0 hours (SQ-13)</li><li>Response = the closure only; affected bookings are shown in 06 (FS-02, GET /api/bookings)</li><li>Unknown place → 404</li></ul><div class="req">REQ-U-07 · REQ-S-19, S-26</div></div>
+  <div class="notes"><h3>Notes</h3><ul><li>Groups move only to the <b>same</b> size (CR-07)</li><li>Lowest number first, other floor ok (SQ-14)</li><li>"Close now": booking in use ends, 0 hours (SQ-13)</li><li>Response = the closure only; affected bookings are shown in 06 (FS-02, GET /api/bookings)</li><li>Unknown place → 404</li><li>A closure cannot be ended early in this version (UQ-07)</li></ul><div class="req">REQ-U-07 · REQ-S-19, S-26</div></div>
 </div>
 </body></html>

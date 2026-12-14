@@ -1,27 +1,28 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33 · Version: 0.7 (before the client review) · Date: 2026-12-12
+Jira: KAN-33 · Version: 1.0 · Date: 2026-12-14
 
-The screens below are **wireframes** with real labels and example data. They use a light
-colour scheme (turquoise for actions and free places, lavender for the found or selected
-place and for closures, red only for rejections) so that the client can judge the look
-early; the colours are a proposal for the frontend, not a final visual design. They fix what each screen shows and does
-before the frontend is implemented, and they are the prototype that the simulated client
-evaluates (second elicitation technique after the interview). They follow SRS v1.5
-(`docs/02-srs.md`), including the check order of REQ-S-22 (IR-01, D-06), the
-non-functional requirements NFR-03 and NFR-04, the specification FS-02 and the changes CR-07 and CR-08
-(`docs/08-change-and-risk-log.md`).
+The screens below are **wireframes** with real labels and example data. They use the blue
+colour scheme that the client chose (blue for actions and free places, amber for closures,
+red only for rejections) and have a light and a dark mode (UQ-12). They fix what each
+screen shows and does before the frontend is implemented, and they are the prototype that
+the simulated client evaluated on 2026-12-14 (second elicitation technique after the
+interview; answers in Section 7, record in `docs/04-client-reviews.md`, Section 5). They
+follow SRS v1.10 (`docs/02-srs.md`), including the check order of REQ-S-22 (IR-01, D-06),
+the non-functional requirements NFR-03 and NFR-04, the specification FS-02 and the changes
+CR-07 … CR-10 (`docs/08-change-and-risk-log.md`).
 
 ## 1. Files
 
 | File | Content |
 |------|---------|
-| `docs/ui/01-login.png` … `docs/ui/11-mobile-search.png` | Exported wireframes, one per screen (02, 02b, 02c, 02d and 02e are the views of the place search) |
-| `docs/ui/src/*.html`, `docs/ui/src/wireframe.css` | Source of each wireframe (plain HTML and CSS); open in a browser to view or change |
-| `docs/ui/src/places.js` | Example data (324 places with an example availability) and the simplified floor plans used by 02, 02b, 02c, 02d and 02e |
-| `docs/ui/src/render.sh` | Exports all sources to PNG with headless Chrome: `sh docs/ui/src/render.sh` |
+| `docs/ui/01-login.png` … `docs/ui/11-mobile-search.png` | Exported wireframes in light mode, one per screen (02, 02b, 02c and 02d are the views of the place search) |
+| `docs/ui/*-dark.png` | The same screens in dark mode (UQ-12) |
+| `docs/ui/src/*.html`, `docs/ui/src/wireframe.css`, `docs/ui/src/theme.js` | Source of each wireframe (plain HTML and CSS); open in a browser to view or change; add `?dark` to the address for dark mode |
+| `docs/ui/src/places.js` | Example data (324 places with an example availability) and the simplified floor plans used by 02, 02b, 02c and 02d |
+| `docs/ui/src/render.sh` | Exports all sources to PNG (light and dark) with headless Chrome: `sh docs/ui/src/render.sh` |
 
-Each PNG shows the screen and a short note with the main rules and the requirement IDs. The full description of each screen (requirements, data, actions, empty
+Each PNG shows the screen and a short note with the main rules and the requirement IDs. Section 4 shows the light mode; every screen also has a dark PNG with the same content. The full description of each screen (requirements, data, actions, empty
 state, rejections, API) is in Section 4.
 
 Example data is synthetic: today is Mon 14 Dec 2026 (as in REQ-S-07); members Deniz Yılmaz,
@@ -33,13 +34,12 @@ data: seats `S-001` … `S-288`, individual rooms `I-01` … `I-20`, group rooms
 | # | Screen | Role | User requirements | System requirements |
 |---|--------|------|-------------------|---------------------|
 | 01 | Login | All | REQ-U-11 | REQ-S-23 |
-| 02 | Find a free place – floors (counters and floor overview) | Member | REQ-U-01 | REQ-S-01 … REQ-S-03, REQ-S-19, REQ-S-20 |
+| 02 | Find a free place – floors (counters and floor overview, opened from 02d) | Member | REQ-U-01 | REQ-S-01 … REQ-S-03, REQ-S-19, REQ-S-20 |
 | 02b | Floor plan: ground floor | Member | REQ-U-01 | REQ-S-01 … REQ-S-03 |
 | 02c | Floor plan: first floor | Member | REQ-U-01, REQ-U-03 | REQ-S-01 … REQ-S-03, REQ-S-14 |
-| 02d | Find a free place – list view | Member | REQ-U-01 | REQ-S-01 … REQ-S-03, REQ-S-20 |
-| 02e | Quick booking (the system finds a free place) | Member | REQ-U-01 … REQ-U-03 | REQ-S-01 … REQ-S-03, REQ-S-14 |
+| 02d | Find a free place – list view (member start page) | Member | REQ-U-01 | REQ-S-01 … REQ-S-03, REQ-S-20 |
 | 03 | Create booking (with group members) | Member | REQ-U-02, REQ-U-03 | REQ-S-04 … REQ-S-14, REQ-S-21, REQ-S-22 |
-| 04 | My bookings (with cancel) | Member | REQ-U-04, REQ-U-05 | REQ-S-15 … REQ-S-17, REQ-S-24 |
+| 04 | My bookings (with cancel, also group bookings) | Member | REQ-U-04, REQ-U-05 | REQ-S-15 … REQ-S-17, REQ-S-24, REQ-S-26 |
 | 05 | Message box | Member | REQ-U-12 | REQ-S-26 |
 | 06 | Staff: all bookings (with cancel) | Staff | REQ-U-06 | REQ-S-17, REQ-S-18, REQ-S-24, REQ-S-26 |
 | 07 | Staff: close a place for maintenance | Staff | REQ-U-07 | REQ-S-19, REQ-S-26 |
@@ -49,23 +49,21 @@ data: seats `S-001` … `S-288`, individual rooms `I-01` … `I-20`, group rooms
 | 11 | Phone layout (list view 02d on a phone) | Member | REQ-U-01 | SRS 8.1 |
 
 Every user requirement REQ-U-01 … REQ-U-12 has at least one screen. The six main screens
-named in KAN-33 are 01, 02 (with 02b–02e), 03, 04, 06 and 07/08; screens 05, 09, 10 and 11
-complete the SRS v1.5 scope.
+named in KAN-33 are 01, 02 (with 02b–02d), 03, 04, 06 and 07/08; screens 05, 09, 10 and 11
+complete the SRS v1.10 scope. Screen 02e (quick booking) was removed after the client
+review (UQ-11).
 
 ## 3. Screen flow
 
 ```mermaid
 flowchart LR
-    L["01 Login"] -->|member| S["02 Find a place: floors"]
+    L["01 Login"] -->|member| LI["02d Find a place: list"]
     L -->|staff| SB["06 All bookings"]
 
     subgraph Member
+        LI <-->|switch view| S["02 Floors"]
         S -->|open floor| FP["02b / 02c Floor plan"]
-        S <-->|switch view| LI["02d List view"]
         FP -->|select place, Book| B["03 Create booking"]
-        S -->|Quick booking| Q["02e Quick booking"]
-        Q -->|Book| B
-        Q -->|Show on the plan| FP
         LI -->|Book| B
         B -->|rejected: reason shown| B
         B -->|confirmed| M["04 My bookings"]
@@ -82,7 +80,7 @@ flowchart LR
         R["10 Usage report"]
     end
 
-    S -. menu .- M
+    LI -. menu .- M
     M -. menu .- MSG
     SB -. menu .- CP
     SB -. menu .- MB
@@ -91,7 +89,9 @@ flowchart LR
 
 Navigation is a top menu that is always visible: members have *Find a place*, *My
 bookings* and *Messages*; staff have *All bookings*, *Closures* (two tabs: 07 and 08),
-*Members* and *Usage report*. A page opened without login goes to 01 (HTTP 401); a member
+*Members* and *Usage report*. *Messages* shows the number of new messages (UQ-05). Every
+page has a light / dark mode switch in the menu bar (on a phone in the ☰ menu); the choice is
+kept in the browser, so no API is needed (UQ-12). A page opened without login goes to 01 (HTTP 401); a member
 who opens a staff page sees "This page is for library staff only." (HTTP 403).
 
 ## 4. Screens
@@ -104,7 +104,7 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
   the account, there is no role selector.
 - **Requirements:** REQ-U-11, REQ-S-23.
 - **Data:** email, password.
-- **Actions:** Log in → member to 02, staff to 06.
+- **Actions:** Log in → member to the list 02d (UQ-10), staff to 06.
 - **Empty state:** Log in is disabled until both fields are filled.
 - **Rejections:** "Email or password is not correct." (401; the text does not say which
   field was wrong).
@@ -114,8 +114,9 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 
 ![Screen 02 – Find a free place: floors](ui/02-search.png)
 
-- **Purpose:** the member's start page. It shows at a glance how many places are free for the
-  chosen time and where they are, floor by floor.
+- **Purpose:** the floor view of the search, opened from the list (02d) with "Floor plan". It
+  shows at a glance how many places are free for the chosen time and where they are, floor
+  by floor.
 - **Requirements:** REQ-U-01, REQ-S-01 … REQ-S-03, REQ-S-19, REQ-S-20.
 - **Data:** search: date (today + 13 days only), From (08:00–21:00; for today from the
   current hour, because an hour that has started can still be booked, REQ-S-08), To
@@ -133,9 +134,8 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
   | First | Group rooms for 4 / 6 / 8 people | G-03 … G-14 (12) / G-02, G-15 (2) / G-01, G-16 (2) |
 
 - **Actions:** Show (reload for a new time); open a floor plan (02b, 02c) with the button, an
-  area or a place; switch to the list view (02d) with the same filters; Quick booking: "Find
-  me a seat", "Find me an individual room" or "Find me a group room for 4 / 6 / 8 people" →
-  02e for the chosen time.
+  area or a place; switch back to the list view (02d) with the same filters. The line "Your
+  booked hours on Tue 15 Dec: 1 of 3" is shown as on 02d (UQ-01).
 - **Empty state:** no free place: counters show 0 and all places are grey, "No place is free
   for this time." Closed day: plans hidden, "The library is closed on this day."
 - **Rejections:** invalid time → text of the reason code (Section 5).
@@ -158,14 +158,14 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
   rooms 1–8 (right) and 9–16 (left) along the corridor.
 - **Requirements:** REQ-U-01, REQ-S-01 … REQ-S-03; on the first floor also REQ-S-14 (group
   room size).
-- **Data:** every bookable place is one box: light turquoise = free for the whole chosen
-  time, grey = booked, lavender hatched = closed for maintenance; a dot marks accessibility seats 95–100
-  (REQ-S-02). Rooms show their number and, for group rooms, the size. Areas that cannot be
+- **Data:** every bookable place is one box: light blue = free for the whole chosen
+  time, grey = booked, amber hatched = closed for maintenance; a dot marks accessibility seats 95–100
+  (REQ-S-02; any member can book them, UQ-11). Rooms show their number and, for group rooms, the size. Areas that cannot be
   booked (loan and information desk, training hall, cafeteria, stairs) are grey and dashed. The
   side panel shows the selected place (code, type, area, floor, capacity) and the free places
   per area of the floor.
 - **Actions:** click a free place → side panel → Book → 03 with place, date and hours. Booked
-  and closed places cannot be selected. Tabs switch between the floors; "All floors" and
+  and closed places cannot be selected. Tabs switch between the floors; "List" goes back to 02d, "All floors" and
   "Change" go back to 02.
 - **Empty state:** "No place is free on this floor for this time."; before a click the panel
   says "Click a free place to see it."
@@ -176,45 +176,28 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 
 ![Screen 02d – Find a free place: list view](ui/02d-search-list.png)
 
-- **Purpose:** the same search as a list, for members who know what they want and for phones.
+- **Purpose:** the member's start page (UQ-10): the search for a free place as a list. The
+  floor view (02) is one click away.
 - **Requirements:** REQ-U-01, REQ-S-01 … REQ-S-03, REQ-S-20.
-- **Data:** same filters as 02 plus floor. Result per place: code, type, floor, capacity,
-  accessibility mark for seats S-095 … S-100 (REQ-S-02). 20 rows per page.
+- **Data:** same filters as 02 plus floor. The member's booked hours on the chosen day:
+  "Your booked hours on Tue 15 Dec: 1 of 3" (UQ-01; computed in the browser from
+  `GET /api/bookings/mine`, no new endpoint). Result per place: code, type, floor, capacity,
+  accessibility mark for seats S-095 … S-100 (REQ-S-02; anyone can book them, UQ-11). 20 rows
+  per page.
 - **Actions:** Search; Book → 03 with place, date and hours filled in; switch to the floor
   view (02).
 - **Empty state:** "No place is free for this time. Change the date, the hours or the
   filters." On a closed day: "The library is closed on this day."
 - **Rejections:** the selection lists prevent invalid intervals; if the API still rejects one,
   the text of the code is shown (Section 5).
-- **API:** `GET /api/places/free?date=&start=&end=&type=&floor=` (planned).
-- **Proposal for the client:** show the member's booked hours for the chosen day ("1 of 3")
-  (UQ-01). Not in the SRS; drawn with a hatched box.
+- **API:** `GET /api/places/free?date=&start=&end=&type=&floor=` (planned) and
+  `GET /api/bookings/mine` (planned) for the booked hours.
 
-### 4.5 Screen 02e – Quick booking
+### 4.5 Screen 02e – Quick booking (removed)
 
-![Screen 02e – Quick booking](ui/02e-quick-booking.png)
-
-- **Purpose:** book without looking for a place: the member chooses the time and the kind of
-  place, and the system finds a free one.
-- **Requirements:** REQ-U-01 … REQ-U-03, REQ-S-01 … REQ-S-03, REQ-S-14.
-- **Data:** date, From, To (as 02); kind of place: seat, individual room or group room; for a
-  group room the number of people: 4, 6 or 8. A group always fills the room (people =
-  capacity, REQ-S-14), and the library has only 4-, 6- and 8-person rooms (profile 1.5), so no
-  other number can be chosen. Result: place code, type, capacity, floor, the time, and the
-  place marked on the floor plan.
-- **Rule:** the system takes the free place with the **lowest place number** that is free for
-  the whole chosen time (the same rule as for relocations, REQ-S-19). Seat search skips the
-  accessibility seats S-095 … S-100 (UQ-11). Nothing is booked until the member presses Book.
-- **Actions:** Book → 03 with place, date and hours filled in; Find another → the next free
-  place by number (in the example G-07, then G-12); Show on the floor plan → 02c with the
-  place selected; another kind of place or number of people → new search.
-- **Empty state:** "No group room for 8 people is free for the whole time on Tue 15 Dec 2026,
-  10:00–12:00." (similar texts for seats and individual rooms). On a closed day: "The library
-  is closed on this day."
-- **Rejections:** none on this screen; the rules are checked in 03. As in 03, a rejection there
-  does not suggest another place (REQ-S-22); the member can start a new quick booking.
-- **API:** `GET /api/places/free?date=&start=&end=&type=` (planned); the browser filters by
-  capacity and takes the lowest number. No new endpoint is needed.
+Removed after the client review on 2026-12-14: the client does not want a quick booking
+(UQ-11). Members find a place in the list (02d) or on the floor plans (02b, 02c). The
+usability task UT-11 was removed with it.
 
 ### 4.6 Screen 03 – Create booking
 
@@ -226,7 +209,7 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
   rooms only: exactly *capacity* rows (4, 6 or 8) with name and email; row 1 is the booker,
   taken from the account and not editable (IR-09).
 - **Actions:** Book → Confirmed booking, then 04 with "Booking confirmed: G-03, Tue 15 Dec
-  2026, 10:00–12:00."; Cancel → back to 02, nothing saved.
+  2026, 10:00–12:00."; Cancel → back to the search (02d or the plan), nothing saved.
 - **Empty state:** group rows start empty except row 1; Book is disabled until every row has a
   name and an email.
 - **Rejections:** one banner at the top with the text of the first failed check (check order
@@ -239,13 +222,18 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 
 ![Screen 04 – My bookings](ui/04-my-bookings.png)
 
-- **Purpose:** the member's own bookings, including changes by staff or by a closure.
-- **Requirements:** REQ-U-04, REQ-U-05, REQ-S-15 … REQ-S-17, REQ-S-24.
+- **Purpose:** the member's own bookings and the group bookings in which the member is
+  listed (UQ-04, CR-09), including changes by staff or by a closure.
+- **Requirements:** REQ-U-04, REQ-U-05, REQ-S-15 … REQ-S-17, REQ-S-24, REQ-S-26.
 - **Data:** tabs *Upcoming* (not ended, including "in use now") and *Past*; per booking:
   place, date, hours, state (Confirmed / Cancelled / Completed) and what changed ("Moved
-  from G-05 (maintenance)"). Who cancelled a booking is never shown (SQ-07).
+  from G-05 (maintenance)"). A group booking of another member shows the group size and the
+  booker ("Group of 4 · booked by Ali Demir", "You are in this group"). Who cancelled a
+  booking is never shown (SQ-07).
 - **Actions:** Cancel, only on Confirmed bookings that have not ended and that the member
-  booked. The dialog states which hours become free (the started hour and all later hours,
+  booked or is listed in as a group member (REQ-S-15, CR-09). When a group member cancels,
+  the booker and the other group members get a message and the hours count for all of them
+  (REQ-S-26, Q-04). The dialog states which hours become free (the started hour and all later hours,
   SQ-06) and that the booked hours still count toward the daily limit (REQ-S-11, Q-04).
 - **Empty state:** "You have no upcoming bookings." / "You have no past bookings."
 - **Rejections:** `NOT_CANCELLABLE`, `NOT_AUTHORIZED`, HTTP 404 for a booking that does not
@@ -258,14 +246,18 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 
 - **Purpose:** tells the member when someone else changed or cancelled one of their bookings.
 - **Requirements:** REQ-U-12, REQ-S-26.
-- **Data:** received time and text. Each text names the booking, what happened and whether the
-  hours count (staff cancellation; moved, shortened or cancelled by a closure; cancelled by a
-  closed day). It never says who cancelled. Every member of a group booking gets the message.
-- **Actions:** See booking → 04. No reply, no delete.
+- **Data:** received time and text. New messages are marked "New" and shown in bold; the menu
+  shows their number on every member page (UQ-05, CR-10). Each text names the booking, what
+  happened and whether the hours count (staff cancellation; cancellation by another member of
+  the group, CR-09; moved, shortened or cancelled by a closure; cancelled by a closed day). It
+  never says who cancelled. Every member of a group booking gets the message.
+- **Actions:** See booking → 04. No reply, no delete. Opening the message box marks all
+  messages as read; the number in the menu disappears (CR-10).
 - **Empty state:** "You have no messages. You get a message here when library staff or a
   closure change one of your bookings."
 - **Rejections:** another member's message → 403.
-- **API:** `GET /api/messages/mine` (planned).
+- **API:** `GET /api/messages/mine` (planned; marks the messages as read) and
+  `GET /api/messages/mine/unread-count` (planned) for the number in the menu (SRS 8.2).
 
 ### 4.9 Screen 06 – Staff: all bookings
 
@@ -278,7 +270,8 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
   booker, group size (opens the list of names and emails), state.
 - **Actions:** Cancel any Confirmed booking that has not ended, also during the booked time.
   The dialog requires a choice — "Yes, they count" or "No, they do not count" — with no
-  default (CR-08). The member gets a message.
+  default (CR-08). For a group booking the one choice applies to all group members (UQ-06).
+  The member gets a message.
 - **Data after a closure:** the bookings affected by a closure (screen 07) are shown here
   with their new place, new hours or cancellation (FS-02); there is no separate result list.
 - **Empty state:** "No bookings for this date and filter."
@@ -306,8 +299,8 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 - **Rejections:** `INVALID_CLOSURE`; HTTP 404 for a place that does not exist (Section 5).
 - **API:** `POST /api/places/{id}/closures` (planned; HTTP 201 with the stored closure,
   FS-02); `GET /api/bookings` (planned) for the affected bookings. Listing closures has no
-  endpoint yet (UQ-08). If the client wants the affected bookings in the closure response
-  (UQ-02), FS-02 is changed first.
+  endpoint yet (UQ-08). The client confirmed that 06 is enough (UQ-02), so FS-02 stays.
+  A closure cannot be ended early in this version (UQ-07).
 
 ### 4.11 Screen 08 – Staff: closed days
 
@@ -323,6 +316,7 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 - **Rejections:** a past day → "A past day cannot be entered as closed." (no reason code in the
   SRS, UQ-08).
 - **API:** `POST /api/closed-days` (planned); listing closed days has no endpoint yet (UQ-08).
+  A closed day cannot be removed in this version (UQ-07).
 
 ### 4.12 Screen 09 – Staff: members
 
@@ -360,10 +354,11 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 ![Screen 11 – Phone layout](ui/11-mobile-search.png)
 
 The application runs in the browser on phones and laptops (SRS 8.1). On a phone the menu
-moves into ☰ (the message badge stays visible), tables become one card per row, fields
+moves into ☰ with the light / dark switch (the number of new messages stays visible), tables become one card per row, fields
 stack, and dialogs use the full width. Screen 02 shows the counters and the area lists
 without the small plans; a floor plan opens full screen and can be zoomed. The list view
-(shown here) is the quicker way on a phone. Staff screens are designed for the front-desk
+(shown here) is the start page, as on a laptop (UQ-10), with the booked hours of the day
+(UQ-01). Staff screens are designed for the front-desk
 computer and follow the same rules on a phone.
 
 ## 5. Rejection messages
@@ -392,7 +387,7 @@ REQ-S-22: the booking window (step 5) comes before `ENDED` (step 6, D-06).
 | `PLACE_CLOSED` | {place} is closed for maintenance at this time. | 03 |
 | `OVERLAP` | {place} is already booked for part of {hours}. | 03 |
 | `MEMBER_OVERLAP` | You or a group member already have a booking at this time. A person can use only one place at a time. | 03 |
-| `NOT_AUTHORIZED` | You can cancel only your own bookings. | 04 |
+| `NOT_AUTHORIZED` | You can cancel only your own bookings and the group bookings you are listed in. | 04 |
 | `NOT_CANCELLABLE` | This booking can no longer be cancelled. It has ended or was already cancelled. | 04, 06 |
 | `INVALID_CLOSURE` | A closure must start and end on full hours, end after it starts and not start in the past. | 07 |
 | HTTP 404 | 03: "This place does not exist." · 04 and 06: "This booking does not exist. The list is reloaded." · 07: "This place does not exist." · 09: "This member does not exist." The request is answered before any rule check (SRS 8.2). | 03, 04, 06, 07, 09 |
@@ -406,7 +401,7 @@ entered values, so the member can change them and try again.
 
 UT-07 measures NFR-03 and UT-12 measures NFR-04 (SRS Section 7, accepted by the client on
 2026-12-11). The other tasks are used in the UI review (Section 9) and follow the same
-method.
+method. UT-11 (quick booking) was removed with screen 02e (UQ-11); the IDs are not reused.
 
 **Participants (NFR-03, NFR-04):** 3 people who are not members of the team and have not
 seen the screens, per role: 3 in the member role and 3 in the staff role. Nobody gets an
@@ -417,8 +412,8 @@ relocated booking with a message, and one blocked member.
 
 | ID | Role | Task (read to the participant) | Screens | Success |
 |----|------|--------------------------------|---------|---------|
-| UT-01 | Member | Book a free seat on the ground floor for tomorrow, 10:00–12:00. | 02, 02b, 03 | Confirmed booking for the right seat and hours |
-| UT-02 | Member | Book a 4-person group room for tomorrow, 14:00–16:00, for you and the three people on this card. | 02, 02c, 03 | Confirmed group booking with 4 people |
+| UT-01 | Member | Book a free seat on the ground floor for tomorrow, 10:00–12:00. | 02d (or 02, 02b), 03 | Confirmed booking for the right seat and hours |
+| UT-02 | Member | Book a 4-person group room for tomorrow, 14:00–16:00, for you and the three people on this card. | 02d (or 02, 02c), 03 | Confirmed group booking with 4 people |
 | UT-03 | Member | Cancel your booking for tomorrow. | 04 | Booking state is Cancelled |
 | UT-04 | Member | Try to book 2 more hours tomorrow. Tell us why it does not work. | 03 | Participant names the daily limit of 3 hours |
 | UT-05 | Member | One of your bookings was changed. Find out where you will study now. | 05, 04 | Participant names the new place |
@@ -426,8 +421,7 @@ relocated booking with a message, and one blocked member.
 | UT-07 | Staff | Close group room G-05 tomorrow from 10:00 to 14:00 for maintenance. | 06 → 07 | Closure saved; at most 2 minutes from the staff start page to the confirmation (NFR-03) |
 | UT-08 | Staff | The library is closed on 31 December. Enter this in the system. | 08 | Closed day saved |
 | UT-09 | Staff | Ali Demir broke the rules again. Record a warning for this member and block the account. | 09 | Warning saved and member blocked |
-| UT-10 | Member | How many group rooms are free tomorrow at 10:00–12:00, and on which floor? | 02 | Participant gives the number and the floor |
-| UT-11 | Member | Book any free individual room for tomorrow, 09:00–11:00, as fast as you can. | 02, 02e, 03 | Confirmed booking; time compared with UT-01 |
+| UT-10 | Member | How many group rooms are free tomorrow at 10:00–12:00, and on which floor? | 02d, 02 | Participant gives the number and the floor |
 | UT-12 | Member, own phone | Book a 4-person group room for tomorrow from 10:00 to 12:00 for yourself and the three members on this card. | 11 → 03 | Confirmed group booking with 4 people; at most 3 minutes from the start page to the confirmation (NFR-04) |
 
 **Measures:** task completed without help (yes / no) and time from the start page to the
@@ -439,22 +433,25 @@ The NFR checks are planned for week 5 on the implemented pages.
 
 ## 7. Open questions
 
-**For the simulated client (prototype review):**
+**For the simulated client (prototype review, answered on 2026-12-14):** the record is in
+`docs/04-client-reviews.md`, Section 5. All ten client questions are answered; none is open.
 
-| ID | Screen | Question |
-|----|--------|----------|
-| UQ-01 | 02 | Should a member see how many hours they have already booked on the chosen day ("1 of 3")? |
-| UQ-02 | 07 | After a closure, staff see the affected bookings in the list of all bookings (06, FS-02). Is that enough, or should screen 07 list them right after the closure (this would change FS-02)? |
-| UQ-03 | 03 | When a group booking is rejected because of one group member (daily limit, block, not a member, other booking), should the message name that person? |
-| UQ-04 | 04 | Should a group booking also appear in the lists of the other group members (without a Cancel button)? |
-| UQ-05 | 05 | Should new messages be marked, with a number in the menu? |
-| UQ-06 | 06 | When staff cancel a group booking, does the "hours count" choice apply to all group members? |
-| UQ-07 | 07, 08 | Can staff end a closure early or remove a closed day? |
-| UQ-10 | 02 | Is the floor view a good start page, or should the list (02d) come first? Are the areas and the simplified plans close enough to the library? |
-| UQ-11 | 02e | Should the quick booking leave out the accessibility seats S-095 … S-100, so that they stay free for members who need them? |
-| UQ-12 | all | Are the colours (turquoise, lavender, red for rejections) acceptable for the library? |
+| ID | Screen | Question | Client answer | Result |
+|----|--------|----------|---------------|--------|
+| UQ-01 | 02 | Should a member see how many hours they have already booked on the chosen day ("1 of 3")? | Yes. | Line on 02d, 02 and 11; computed from `GET /api/bookings/mine`; no SRS change |
+| UQ-02 | 07 | After a closure, staff see the affected bookings in the list of all bookings (06, FS-02). Is that enough, or should screen 07 list them right after the closure (this would change FS-02)? | Enough (team proposal accepted). | No change; FS-02 stays |
+| UQ-03 | 03 | When a group booking is rejected because of one group member (daily limit, block, not a member, other booking), should the message name that person? | No, only the reason (team proposal accepted). | No change |
+| UQ-04 | 04 | Should a group booking also appear in the lists of the other group members (without a Cancel button)? | Yes, and any person of the group can cancel it. | CR-09; SRS v1.10 (REQ-S-15, REQ-S-24, REQ-S-26); screen 04 with Cancel; `NOT_AUTHORIZED` text (Section 5) |
+| UQ-05 | 05 | Should new messages be marked, with a number in the menu? | Yes. | CR-10; SRS v1.10 (REQ-S-26, Section 8.2); screen 05 and the menu; opening the message box marks the messages as read (team decision) |
+| UQ-06 | 06 | When staff cancel a group booking, does the "hours count" choice apply to all group members? | Yes, one choice for the whole group (team proposal accepted). | No change; CR-08 stays |
+| UQ-07 | 07, 08 | Can staff end a closure early or remove a closed day? | No, not in this version (team proposal accepted). | No change |
+| UQ-10 | 02 | Is the floor view a good start page, or should the list (02d) come first? Are the areas and the simplified plans close enough to the library? | The list comes first. | 02d is the start page; flow (Section 3), 01, 02, 02d and 11 changed |
+| UQ-11 | 02e | Should the quick booking leave out the accessibility seats S-095 … S-100, so that they stay free for members who need them? | There will be no quick booking; everyone can book the accessibility seats. | Screen 02e and UT-11 removed; REQ-S-02 unchanged |
+| UQ-12 | all | Are the colours (turquoise, lavender, red for rejections) acceptable for the library? | No: blue (option B of the colour samples), and a dark mode. | Blue colour scheme on all screens; light / dark switch in the menu, choice kept in the browser (no API, not in the SRS); dark PNG of every screen |
 
 **For the team (SRS 8.2 in a later item):**
+
+These are not client questions; they stay open for the team and are settled in later items.
 
 | ID | Topic |
 |----|-------|
@@ -463,10 +460,11 @@ The NFR checks are planned for week 5 on the implemented pages.
 
 ## 8. Reviews
 
-- **Team review:** in the KAN-33 pull request (screens against the SRS v1.5, the change log
+- **Team review:** in the KAN-33 pull request #22 (screens against the SRS, the change log
   and the client answers).
-- **Client review (prototype evaluation):** the wireframes are shown to the simulated client;
-  feedback, date and decisions are recorded in `docs/04-client-reviews.md`, Section 5.
+- **Client review (prototype evaluation):** done on 2026-12-14 with wireframes v0.7; the
+  client answered UQ-01 … UQ-07 and UQ-10 … UQ-12 (Section 7). Feedback, date and decisions
+  are recorded in `docs/04-client-reviews.md`, Section 5; the changes are in version 1.0.
   Accepted changes are applied to the wireframes and listed in Section 10; a new requirement
   becomes a candidate, and a changed client fact gets a CR in the change log.
 - **UI review (weeks 4–5):** each implemented screen is compared with its wireframe. The
@@ -478,7 +476,7 @@ The NFR checks are planned for week 5 on the implemented pages.
 | Screen | Implemented in (Jira, PR) | Matches the wireframe? | Differences and decision | Date |
 |--------|---------------------------|------------------------|--------------------------|------|
 | 01 Login | | | | |
-| 02 Find a place: floors (02b, 02c, 02d, 02e) | | | | |
+| 02d / 02 Find a place: list and floors (02b, 02c) | | | | |
 | 03 Create booking | | | | |
 | 04 My bookings | | | | |
 | 05 Message box | | | | |
@@ -499,3 +497,4 @@ The NFR checks are planned for week 5 on the implemented pages.
 | 0.5 | 2026-12-11 | Light colour scheme (turquoise and lavender); quick booking on 02 and new screen 02e; UT-11, UQ-11, UQ-12 | KAN-33 |
 | 0.6 | 2026-12-12 | Self-review: From list for today starts at the current hour (REQ-S-08); free-place count on 11 matches 02 | KAN-33 |
 | 0.7 | 2026-12-12 | Pull request review: screen 07 aligned with FS-02 (affected bookings shown in 06); HTTP 404 texts; usability tasks linked to NFR-03 (UT-07) and NFR-04 (new UT-12); booking window before `ENDED` in Section 5 (REQ-S-22, D-06); SRS v1.5; REQ-S-26 for screen 06 | KAN-33 |
+| 1.0 | 2026-12-14 | Client review of v0.7 (Section 7, `docs/04-client-reviews.md` Section 5): blue colour scheme and dark mode with a switch in the menu, dark PNG of every screen (UQ-12); list view 02d is the start page (UQ-10); booked hours "1 of 3" on 02d, 02 and 11 (UQ-01); quick booking, screen 02e and UT-11 removed (UQ-11); group bookings in every group member's list, any group member can cancel (UQ-04, CR-09); new messages marked and counted in the menu (UQ-05, CR-10); answers to UQ-02, UQ-03, UQ-06 and UQ-07 recorded; SRS v1.10 | KAN-33 |

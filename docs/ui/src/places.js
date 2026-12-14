@@ -45,10 +45,22 @@
 
   // ---------- SVG helpers (drawing area 1900 × 840) ----------
   const FONT = "Segoe UI, Arial, sans-serif";
-  // Colour theme of the wireframes (turquoise and lavender). draw() can pass another theme.
-  const THEME = { free: "#DDF3F0", freeLine: "#23706B", booked: "#BCC5C8", bookedText: "#26333A", closedBg: "#F1ECFA", closedLine: "#7A5BB5",
-    table: "#EEF3F3", tableLine: "#869597", area: "#EFF3F3", areaLine: "#B8C6C6", areaText: "#6F7F80", wall: "#2A3B3B", inner: "#B4C3C3",
-    text: "#1F2D2C", muted: "#5B6B6A", selected: "#7A5BB5", shelf: "#F5F0E6" };
+  // Colour theme of the wireframes (blue, client review 2026-12-14). The colours of free, booked
+  // and closed places come from wireframe.css (--plan-*), so the legends and the plans match.
+  // Dark mode (html.dark, see theme.js) uses DARK and maps the plain greys of the drawing.
+  const css = (v, d) => (getComputedStyle(document.documentElement).getPropertyValue(v).trim() || d);
+  const DARKMODE = document.documentElement.classList.contains("dark");
+  const LIGHT = { table: "#EDF1F6", tableLine: "#8795A6", area: "#F0F3F7", areaLine: "#B9C4D1", areaText: "#748194", wall: "#2B3A4C",
+    inner: "#B0BCCB", bookedText: "#233142", text: "#1E2A38", muted: "#5D6B7C", selected: "#173E66", shelf: "#F4EFE6" };
+  const DARK = { table: "#313849", tableLine: "#7D889C", area: "#2B3140", areaLine: "#4A5366", areaText: "#9AA6B8", wall: "#A9B6CC",
+    inner: "#4A5366", bookedText: "#C9D1DD", text: "#E3E8F0", muted: "#9AA6B8", selected: "#F5E27A", shelf: "#3A3528" };
+  const THEME = Object.assign({}, DARKMODE ? DARK : LIGHT, {
+    free: css("--plan-free", "#E3EEFA"), freeLine: css("--plan-free-line", "#2F5D8A"), booked: css("--plan-booked", "#B7C0CB"),
+    closedBg: css("--plan-closed", "#FFF3DC"), closedLine: css("--plan-closed-line", "#D98E04"),
+    selected: css("--plan-selected", DARKMODE ? DARK.selected : LIGHT.selected) });
+  // Plain colours used in the drawing → dark mode colours (paper, ink, grey text, thin lines).
+  const DARKMAP = { "#fff": "#262B38", "#222": "#C9D1DD", "#555": "#9AA6B8", "#666": "#9AA6B8", "#999": "#5A6478", "#aaa": "#5A6478", "#dedede": "#313849" };
+  const darken = (svg) => (DARKMODE ? svg.replace(/"(#fff|#222|#555|#666|#999|#aaa|#dedede)"/g, (m, c) => '"' + DARKMAP[c] + '"') : svg);
   let TH = THEME, HID = "hatch0", drawCount = 0;
   const DEFS_ = () => `<defs><pattern id="${HID}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
     <rect width="10" height="10" fill="${TH.closedBg}"/><line x1="0" y1="0" x2="0" y2="10" stroke="${TH.closedLine}" stroke-width="3"/></pattern></defs>`;
@@ -214,7 +226,7 @@
     areaCount: (id) => count((p) => p.area === id),
     floorCount: (f) => count((p) => AREAS.find((a) => a.id === p.area).floor === f),
     THEME,
-    draw(el, floor, sel, theme) { SEL = sel || null; TH = Object.assign({}, THEME, theme || {}); HID = "hatch" + drawCount++; el.setAttribute("viewBox", "0 0 1900 840"); el.innerHTML = floor === "First" ? first() : ground(); },
+    draw(el, floor, sel, theme) { SEL = sel || null; TH = Object.assign({}, THEME, theme || {}); HID = "hatch" + drawCount++; el.setAttribute("viewBox", "0 0 1900 840"); el.innerHTML = darken(floor === "First" ? first() : ground()); },
     fill: (root) => root.querySelectorAll("[data-count]").forEach((e) => {
       const [kind, id] = e.dataset.count.split(":");
       const c = kind === "area" ? LIB.areaCount(id) : kind === "floor" ? LIB.floorCount(id)
