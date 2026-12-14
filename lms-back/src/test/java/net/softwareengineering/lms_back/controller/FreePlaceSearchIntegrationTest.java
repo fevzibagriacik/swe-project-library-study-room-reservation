@@ -184,4 +184,16 @@ class FreePlaceSearchIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(16));
     }
+
+    // REQ-S-03: if no place is free, the list is empty (the web UI shows the message).
+    @Test
+    void listIsEmptyWhenNoPlaceIsFree() throws Exception {
+        for (int i = 1; i <= 16; i++) {
+            book(String.format("G-%02d", i), "10:00", "12:00", BookingState.CONFIRMED);
+        }
+
+        search("10:00", "12:00", "floor", "FIRST", "type", "GROUP_ROOM")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }
