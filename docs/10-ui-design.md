@@ -252,7 +252,8 @@ usability task UT-11 was removed with it.
   the group, CR-09; moved, shortened or cancelled by a closure; cancelled by a closed day). It
   never says who cancelled. Every member of a group booking gets the message.
 - **Actions:** See booking → 04. No reply, no delete. Opening the message box marks all
-  messages as read; the number in the menu disappears (CR-10).
+  messages as read; the number in the menu disappears (CR-10; when a message counts as read
+  is a team decision, not the client's).
 - **Empty state:** "You have no messages. You get a message here when library staff or a
   closure change one of your bookings."
 - **Rejections:** another member's message → 403.
@@ -496,5 +497,5 @@ These are not client questions; they stay open for the team and are settled in l
 | 0.4 | 2026-12-11 | Floor plans 02, 02b and 02c redrawn after the layout of the real floor plans (areas, rooms, tables, shelves, stairs, entrance) | KAN-33 |
 | 0.5 | 2026-12-11 | Light colour scheme (turquoise and lavender); quick booking on 02 and new screen 02e; UT-11, UQ-11, UQ-12 | KAN-33 |
 | 0.6 | 2026-12-12 | Self-review: From list for today starts at the current hour (REQ-S-08); free-place count on 11 matches 02 | KAN-33 |
-| 0.7 | 2026-12-12 | Pull request review: screen 07 aligned with FS-02 (affected bookings shown in 06); HTTP 404 texts; usability tasks linked to NFR-03 (UT-07) and NFR-04 (new UT-12); booking window before `ENDED` in Section 5 (REQ-S-22, D-06); SRS v1.5; REQ-S-26 for screen 06 | KAN-33 |
+| 0.7 | 2026-12-13 | Pull request review: screen 07 aligned with FS-02 (affected bookings shown in 06); HTTP 404 texts; usability tasks linked to NFR-03 (UT-07) and NFR-04 (new UT-12); booking window before `ENDED` in Section 5 (REQ-S-22, D-06); SRS v1.5; REQ-S-26 for screen 06 | KAN-33 |
 | 1.0 | 2026-12-14 | Client review of v0.7 (Section 7, `docs/04-client-reviews.md` Section 5): blue colour scheme and dark mode with a switch in the menu, dark PNG of every screen (UQ-12); list view 02d is the start page (UQ-10); booked hours "1 of 3" on 02d, 02 and 11 (UQ-01); quick booking, screen 02e and UT-11 removed (UQ-11); group bookings in every group member's list, any group member can cancel (UQ-04, CR-09); new messages marked and counted in the menu (UQ-05, CR-10); answers to UQ-02, UQ-03, UQ-06 and UQ-07 recorded; SRS v1.10 | KAN-33 |
