@@ -14,6 +14,8 @@ export const FULL_HOURS = [
   '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00',
 ]
 
+export const BOOKING_WINDOW_DAYS = 13
+
 export function toIsoDate(dateObj) {
   const year = dateObj.getFullYear()
   const month = String(dateObj.getMonth() + 1).padStart(2, '0')
@@ -21,10 +23,58 @@ export function toIsoDate(dateObj) {
   return `${year}-${month}-${day}`
 }
 
+export function getTodayIsoDate() {
+  return toIsoDate(new Date())
+}
+
 export function getTomorrowIsoDate() {
   const d = new Date()
   d.setDate(d.getDate() + 1)
   return toIsoDate(d)
+}
+
+export function getMaxBookingIsoDate() {
+  const d = new Date()
+  d.setDate(d.getDate() + BOOKING_WINDOW_DAYS)
+  return toIsoDate(d)
+}
+
+export function formatHour(hour) {
+  return `${String(hour).padStart(2, '0')}:00`
+}
+
+export function getStartHoursForDate(isoDate) {
+  const now = new Date()
+  const isToday = isoDate === toIsoDate(now)
+  const minHour = isToday ? Math.max(8, now.getHours()) : 8
+  const hours = []
+  for (let h = minHour; h <= 21; h += 1) {
+    hours.push(formatHour(h))
+  }
+  return hours
+}
+
+export function getEndHoursForDate(isoDate) {
+  const now = new Date()
+  const isToday = isoDate === toIsoDate(now)
+  const minHour = isToday ? Math.max(9, now.getHours() + 1) : 9
+  const hours = []
+  for (let h = minHour; h <= 22; h += 1) {
+    hours.push(formatHour(h))
+  }
+  return hours
+}
+
+export function isEndedFullHourOnToday(isoDate, startTime) {
+  if (!isoDate || !startTime) return false
+  const now = new Date()
+  if (isoDate !== toIsoDate(now)) return false
+  const parts = startTime.split(':').map(Number)
+  if (parts.length < 2 || parts.some(Number.isNaN)) return false
+  const [hour, minute] = parts
+  if (minute !== 0) return false
+  if (hour < 8 || hour > 21) return false
+  return hour < now.getHours()
 }
 
 export function formatReadableDate(isoDate) {

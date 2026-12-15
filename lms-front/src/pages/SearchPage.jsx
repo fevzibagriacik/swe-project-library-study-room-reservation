@@ -2,10 +2,15 @@ import { useEffect, useState } from 'react'
 import { ApiError, fetchFreePlaces } from '../api/client'
 import { formatRejectionReason } from '../api/rejectionMessages'
 import {
-  FULL_HOURS,
   formatFloor,
+  formatHour,
   formatPlaceType,
   formatReadableDate,
+  getEndHoursForDate,
+  getMaxBookingIsoDate,
+  getStartHoursForDate,
+  getTodayIsoDate,
+  isEndedFullHourOnToday,
 } from '../utils/format'
 
 const PAGE_SIZE = 20
@@ -82,6 +87,18 @@ export default function SearchPage({
     if (confirmationMessage) {
       onClearConfirmation()
     }
+    if (field === 'date' && value === getTodayIsoDate()) {
+      const next = { ...filters, date: value }
+      if (isEndedFullHourOnToday(value, filters.start)) {
+        const currentHour = Math.max(8, new Date().getHours())
+        if (currentHour <= 21) {
+          next.start = formatHour(currentHour)
+          next.end = formatHour(Math.min(currentHour + 2, 22))
+        }
+      }
+      onFiltersChange(next)
+      return
+    }
     onFiltersChange({ ...filters, [field]: value })
   }
 
@@ -91,6 +108,12 @@ export default function SearchPage({
       onClearConfirmation()
     }
     const query = { ...filters }
+    if (isEndedFullHourOnToday(query.date, query.start)) {
+      setError(formatRejectionReason('ENDED'))
+      setPlaces([])
+      setSearchedQuery(null)
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -118,6 +141,10 @@ export default function SearchPage({
   const showingFrom = places.length === 0 ? 0 : startIndex + 1
   const showingTo = Math.min(startIndex + PAGE_SIZE, places.length)
   const isStaff = user?.role === 'STAFF'
+  const todayIso = getTodayIsoDate()
+  const maxDateIso = getMaxBookingIsoDate()
+  const startHours = getStartHoursForDate(filters.date)
+  const endHours = getEndHoursForDate(filters.date)
 
   return (
     <main className="page-content">
@@ -159,6 +186,8 @@ export default function SearchPage({
             <input
               id="search-date"
               type="date"
+              min={todayIso}
+              max={maxDateIso}
               className="input"
               value={filters.date}
               onChange={(e) => handleFieldChange('date', e.target.value)}
@@ -170,7 +199,9 @@ export default function SearchPage({
             <input
               id="search-start"
               type="time"
-              list="full-hours-list"
+              min={startHours[0] || '08:00'}
+              max="21:00"
+              list="search-start-hours-list"
               className="input input-time"
               value={filters.start}
               onChange={(e) => handleFieldChange('start', e.target.value)}
@@ -182,7 +213,9 @@ export default function SearchPage({
             <input
               id="search-end"
               type="time"
-              list="full-hours-list"
+              min={endHours[0] || '09:00'}
+              max="22:00"
+              list="search-end-hours-list"
               className="input input-time"
               value={filters.end}
               onChange={(e) => handleFieldChange('end', e.target.value)}
@@ -223,8 +256,14 @@ export default function SearchPage({
           </button>
         </div>
 
-        <datalist id="full-hours-list">
-          {FULL_HOURS.map((hour) => (
+        <datalist id="search-start-hours-list">
+          {startHours.map((hour) => (
+            <option key={hour} value={hour} />
+          ))}
+        </datalist>
+
+        <datalist id="search-end-hours-list">
+          {endHours.map((hour) => (
             <option key={hour} value={hour} />
           ))}
         </datalist>
@@ -272,11 +311,22 @@ export default function SearchPage({
                           {place.accessible && (
                             <span className="tag">♿ Accessibility seat</span>
                           )}
+                          {place.type === 'GROUP_ROOM' && (
+                            <span className="muted small">
+                              Group rooms cannot be booked online yet.
+                            </span>
+                          )}
                         </td>
                         <td className="action-cell">
                           <button
                             type="button"
                             className="btn small"
+                            disabled={place.type === 'GROUP_ROOM'}
+                            title={
+                              place.type === 'GROUP_ROOM'
+                                ? 'Group rooms cannot be booked online yet.'
+                                : undefined
+                            }
                             onClick={() => onSelectPlace(place, searchedQuery)}
                           >
                             Book

@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { ApiError, createBooking } from '../api/client'
 import { formatRejectionReason } from '../api/rejectionMessages'
 import {
-  FULL_HOURS,
   calculateDurationLabel,
   formatCapacity,
   formatFloor,
   formatPlaceType,
   formatReadableDate,
+  getEndHoursForDate,
+  getMaxBookingIsoDate,
+  getStartHoursForDate,
+  getTodayIsoDate,
 } from '../utils/format'
 
 export default function BookingPage({
@@ -28,9 +31,17 @@ export default function BookingPage({
 
   const durationLabel = calculateDurationLabel(start, end)
   const hoursLabel = start && end ? `${start}–${end}` : ''
+  const isGroupRoom = place.type === 'GROUP_ROOM'
+  const todayIso = getTodayIsoDate()
+  const maxDateIso = getMaxBookingIsoDate()
+  const startHours = getStartHoursForDate(date)
+  const endHours = getEndHoursForDate(date)
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (isGroupRoom) {
+      return
+    }
     setError('')
     setSubmitting(true)
 
@@ -110,6 +121,8 @@ export default function BookingPage({
               <input
                 id="booking-date"
                 type="date"
+                min={todayIso}
+                max={maxDateIso}
                 className={`input${error ? ' err' : ''}`}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -121,7 +134,9 @@ export default function BookingPage({
               <input
                 id="booking-start"
                 type="time"
-                list="booking-hours-list"
+                min={startHours[0] || '08:00'}
+                max="21:00"
+                list="booking-start-hours-list"
                 className={`input input-time${error ? ' err' : ''}`}
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
@@ -133,7 +148,9 @@ export default function BookingPage({
               <input
                 id="booking-end"
                 type="time"
-                list="booking-hours-list"
+                min={endHours[0] || '09:00'}
+                max="22:00"
+                list="booking-end-hours-list"
                 className={`input input-time${error ? ' err' : ''}`}
                 value={end}
                 onChange={(e) => setEnd(e.target.value)}
@@ -152,21 +169,31 @@ export default function BookingPage({
             </div>
           </div>
 
-          <datalist id="booking-hours-list">
-            {FULL_HOURS.map((hour) => (
+          <datalist id="booking-start-hours-list">
+            {startHours.map((hour) => (
               <option key={hour} value={hour} />
             ))}
           </datalist>
 
-          {place.type === 'GROUP_ROOM' && (
+          <datalist id="booking-end-hours-list">
+            {endHours.map((hour) => (
+              <option key={hour} value={hour} />
+            ))}
+          </datalist>
+
+          {isGroupRoom && (
             <p className="muted small" style={{ margin: '12px 0 0' }}>
-              Group member list entry (REQ-S-14) will be connected in a later work item.
+              Group rooms cannot be booked online yet.
             </p>
           )}
         </div>
 
         <div className="row" style={{ marginTop: 14 }}>
-          <button type="submit" className="btn primary" disabled={submitting}>
+          <button
+            type="submit"
+            className="btn primary"
+            disabled={submitting || isGroupRoom}
+          >
             {submitting
               ? 'Booking…'
               : `Book ${place.code}${hoursLabel ? `, ${hoursLabel}` : ''}`}

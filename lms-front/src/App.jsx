@@ -5,22 +5,7 @@ import LoginPage from './pages/LoginPage'
 import SearchPage from './pages/SearchPage'
 import { getTomorrowIsoDate } from './utils/format'
 
-const SESSION_KEY = 'lms_session'
 const THEME_KEY = 'lms_theme'
-
-function loadStoredSession() {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (parsed && parsed.authHeader && parsed.user) {
-      return parsed
-    }
-  } catch {
-    // Ignore malformed sessionStorage values.
-  }
-  return null
-}
 
 function loadDarkMode() {
   try {
@@ -31,7 +16,8 @@ function loadDarkMode() {
 }
 
 export default function App() {
-  const [session, setSession] = useState(loadStoredSession)
+  // Keep auth credentials in memory only (not in sessionStorage).
+  const [session, setSession] = useState(null)
   const [darkMode, setDarkMode] = useState(loadDarkMode)
   const [loginError, setLoginError] = useState('')
   const [filters, setFilters] = useState(() => ({
@@ -58,11 +44,6 @@ export default function App() {
     setLoginError('')
     setSelectedBooking(null)
     setConfirmationMessage('')
-    try {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(newSession))
-    } catch {
-      // Ignore storage errors.
-    }
   }
 
   function handleLogout() {
@@ -70,11 +51,6 @@ export default function App() {
     setSelectedBooking(null)
     setConfirmationMessage('')
     setLoginError('')
-    try {
-      sessionStorage.removeItem(SESSION_KEY)
-    } catch {
-      // Ignore storage errors.
-    }
   }
 
   function handleUnauthorized() {
@@ -82,11 +58,6 @@ export default function App() {
     setSelectedBooking(null)
     setConfirmationMessage('')
     setLoginError('Your session has expired. Please log in again.')
-    try {
-      sessionStorage.removeItem(SESSION_KEY)
-    } catch {
-      // Ignore storage errors.
-    }
   }
 
   function handleSelectPlace(place, query) {
