@@ -61,8 +61,8 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 // response time) and the NFR-05 inspection on the data set of SRS Section 7. The application
 // runs on a real port with the connection pool of application.properties (5); 20 client
 // threads send HTTP requests without pause until at least 1,000 are answered. The measured
-// values are written to target/nfr-results/nfr-results.md (and to the GitHub Actions job
-// summary) before the thresholds are checked, so a missed threshold is still recorded.
+// values are written to target/nfr-results/nfr-results.md, to the GitHub Actions job summary
+// and to the build log (lines starting with [NFR]) before the thresholds are checked, so a missed threshold is still recorded.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:sqlite:./target/test-nfr.db?busy_timeout=10000",
@@ -421,6 +421,7 @@ class PerformanceNfrIntegrationTest {
     }
 
     private void append(String text) throws IOException {
+        text.lines().filter(line -> !line.isBlank()).forEach(line -> System.out.println("[NFR] " + line));
         Files.writeString(RESULTS, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                 StandardOpenOption.APPEND);
         String summary = System.getenv("GITHUB_STEP_SUMMARY");
