@@ -1,6 +1,6 @@
 # Team Working Agreement
 
-Version: 1.2 · Agreed on: 2026-11-28 · Last changed: 2026-12-07 · Agreed by: all 5 members
+Version: 1.3 · Agreed on: 2026-11-28 · Last changed: 2026-12-15 · Agreed by: all 5 members
 
 ## 1. Team and Communication
 - Members: Fevzi (@fevzibagriacik), Hasan (@Cehang17), Serhat (@SlainST),
@@ -11,7 +11,10 @@ Version: 1.2 · Agreed on: 2026-11-28 · Last changed: 2026-12-07 · Agreed by: 
 - Fevzi records the meeting notes and the weekly metrics.
 - The team channel is WhatsApp. Decisions made in the channel are recorded in the meeting
   notes or in the related Jira item. Chat messages are not evidence.
-- A weekly meeting is mandatory. Meetings are held in person or on Microsoft Teams.
+- There is no fixed weekly meeting. The team meets when a topic needs a discussion by all
+  members. Meetings are held in person or on Microsoft Teams.
+- The flow metrics and process improvements are discussed every project week, in a meeting
+  or in the pull request that updates `docs/05-process-metrics.md`.
 - Jira items, commits, pull requests and documents are written in English.
 
 ## 2. Work Item and Workflow
@@ -31,7 +34,7 @@ Version: 1.2 · Agreed on: 2026-11-28 · Last changed: 2026-12-07 · Agreed by: 
   and the item moves here.
 - **Done** (no limit): the item moves here after approval and merge.
 - Before pulling new work from Ready, members first check pull requests waiting in Review.
-- A WIP limit breach is written as a comment on the item and discussed in the weekly meeting.
+- A WIP limit breach is written as a comment on the item and recorded in the weekly metrics.
 
 ## 4. Git and GitHub
 - Every item gets its own branch. The branch name starts with the Jira key
@@ -78,7 +81,6 @@ moved to Done because a deadline has arrived.
   may add their own usage.
 - Requirement changes and risks are kept in `docs/08-change-and-risk-log.md`.
 - Every member completes at least one TDD cycle and contributes to both code and documentation.
-  Every member takes at least one TDD item, and nobody takes more than one.
 - Pair programming is not used.
 - A Done item is never reopened. A defect found later gets a new Bug item.
 - An abandoned item that nobody has worked on is deleted. If work has started on it, it is
@@ -86,11 +88,13 @@ moved to Done because a deadline has arrived.
   `wont-do` label. Items with the `wont-do` label are excluded from the metrics.
 
 ## 8. Changing This Agreement
-Any member may propose a change. The decision is made in the weekly meeting. The change is
-added through a pull request reviewed by all members, and the version number is increased.
+Any member may propose a change. The decision is made in a meeting or in the pull request.
+The change is added through a pull request reviewed by all members, and the version number is
+increased.
 
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0 | 2026-11-28 | Initial agreement |
 | 1.1 | 2026-12-05 | AI usage is compiled at the end of the project; pull request template; at most one TDD item per member (meeting 2026-12-04). `wont-do` items excluded from the metrics (meeting 2026-11-28). Meetings may be held in person. |
 | 1.2 | 2026-12-07 | Pull request titles: the title GitHub creates from the branch name is kept (independent review IR-12, KAN-20) |
+| 1.3 | 2026-12-15 | No fixed weekly meeting; metrics and improvements are discussed every week in a meeting or in the metrics pull request; changes to this agreement may be decided in the pull request; a member may take more than one TDD item (KAN-44, no meeting) |
