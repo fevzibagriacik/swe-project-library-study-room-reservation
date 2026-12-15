@@ -26,6 +26,13 @@ jobs:
           name: jacoco-report
           path: lms-back/target/site/jacoco
           if-no-files-found: error
+      # KAN-43: measured NFR values (also in the job summary); uploaded even when a threshold is missed.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nfr-results
+          path: lms-back/target/nfr-results
+          if-no-files-found: warn
 
   frontend:
     runs-on: ubuntu-latest
