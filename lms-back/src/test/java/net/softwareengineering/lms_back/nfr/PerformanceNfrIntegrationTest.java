@@ -19,9 +19,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
@@ -143,6 +145,7 @@ class PerformanceNfrIntegrationTest {
         // One BCrypt hash for all synthetic members: hashing 6,000 passwords one by one would
         // take minutes; the stored value is still a real BCrypt hash of the member password.
         String hash = passwordEncoder.encode(UserSeedLoader.MEMBER_PASSWORD);
+        append(authenticationCost(hash));
         memberEmails = new ArrayList<>();
         for (int i = 0; i < MEMBERS; i++) {
             memberEmails.add(MEMBER_EMAIL_PREFIX + i + "@library.test");
@@ -366,12 +369,39 @@ class PerformanceNfrIntegrationTest {
                 + "- Endpoint: `" + endpoint + "`\n"
                 + "- Workload: " + CLIENTS + " concurrent clients without pause until at least " + MIN_ANSWERS
                 + " answers. " + workload + "\n"
-                + "- Answered: " + m.answers() + " in " + String.format(java.util.Locale.ROOT, "%.1f", m.seconds()) + " s; statuses: "
+                + "- Answered: " + m.answers() + " in " + String.format(Locale.ROOT, "%.1f", m.seconds()) + " s ("
+                + String.format(Locale.ROOT, "%.1f", m.answers() / m.seconds()) + " requests/s); statuses: "
                 + m.statuses() + "\n"
                 + "- Response time: p50 " + m.p50Ms() + " ms, **p95 " + m.p95Ms() + " ms**, max " + m.maxMs() + " ms\n"
                 + "- HTTP 5xx: " + m.serverErrors() + "\n"
                 + "- Threshold: p95 <= " + P95_LIMIT_MS + " ms and 0 % HTTP 5xx\n"
                 + "- Result: " + (met ? "met" : "NOT MET") + "\n\n");
+    }
+
+    // Root cause check (KAN-43, first CI run missed NFR-01 and NFR-02): every request is
+    // authenticated with HTTP Basic, so every request verifies a BCrypt hash. The time of one
+    // verification bounds the throughput: at most CPUs x 1000 / (ms per verification) requests/s.
+    private String authenticationCost(String hash) {
+        int warmUp = 5;
+        int runs = 20;
+        long[] ms = new long[runs];
+        for (int i = 0; i < warmUp + runs; i++) {
+            long t0 = System.nanoTime();
+            passwordEncoder.matches(UserSeedLoader.MEMBER_PASSWORD, hash);
+            if (i >= warmUp) {
+                ms[i - warmUp] = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+            }
+        }
+        Arrays.sort(ms);
+        long median = Math.max(1, ms[runs / 2]);
+        int cpus = Runtime.getRuntime().availableProcessors();
+        return "## Authentication cost (root cause check)\n\n"
+                + "- Every request is authenticated with HTTP Basic (stateless), so every request verifies one BCrypt hash\n"
+                + "- BCrypt cost factor: " + hash.substring(4, 6) + "\n"
+                + "- One verification on this machine: median " + median + " ms (" + runs + " runs after " + warmUp
+                + " warm-up runs)\n"
+                + "- Upper bound from BCrypt alone: about " + cpus * 1000 / median + " requests/s (" + cpus
+                + " CPUs x 1000 / " + median + " ms)\n\n";
     }
 
     private static String environmentLines() {
