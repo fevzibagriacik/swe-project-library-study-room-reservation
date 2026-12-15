@@ -64,7 +64,7 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 // values are written to target/nfr-results/nfr-results.md, to the GitHub Actions job summary
 // and to the build log (lines starting with [NFR]).
 // Team decision in the KAN-43 review (2026-12-15): a missed p95 of NFR-01 or NFR-02 does not
-// fail the build until the login is fixed (KAN-XX, D-12); it is recorded as NOT MET and shown
+// fail the build until the login is fixed (KAN-53, D-12); it is recorded as NOT MET and shown
 // as a GitHub Actions warning. Unanswered requests, HTTP 5xx, unexpected status codes and
 // NFR-05 still fail the build.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -379,7 +379,7 @@ class PerformanceNfrIntegrationTest {
                 + "- Threshold: p95 <= " + P95_LIMIT_MS + " ms and 0 % HTTP 5xx\n"
                 + "- Result: " + (met ? "met" : "NOT MET") + "\n"
                 + (met ? "" : "- **Warning:** threshold missed; does not fail the build until the login is fixed"
-                        + " (KAN-XX, D-12)\n")
+                        + " (KAN-53, D-12)\n")
                 + "\n");
         if (!met) {
             // GitHub Actions workflow command: shown as a warning annotation on the run and the pull request.
