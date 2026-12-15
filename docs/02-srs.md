@@ -1,6 +1,6 @@
 # Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-31, KAN-33, KAN-37, KAN-38, KAN-43 · Version: 1.14 · Date: 2026-12-15
+Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-31, KAN-33, KAN-37, KAN-38, KAN-43, KAN-45 · Version: 1.15 · Date: 2026-12-15
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -572,6 +572,9 @@ allow staff functions (REQ-S-18 … REQ-S-21, REQ-S-25) only to staff.
 
 **Boundaries and errors:** a request without login is rejected (HTTP 401); a member
 calling a staff function is rejected (HTTP 403). Accounts are seeded synthetic accounts.
+The health status (`GET /actuator/health`, which returns only `{"status": "UP"}`) is open
+without login for the deployment health check (proposal Section 10, KAN-45); all other
+actuator endpoints need a login.
 
 #### REQ-S-24 Booking list
 
@@ -921,6 +924,17 @@ started again.
   (proposal 8).
 - Planned in: KAN-45 (Docker Compose, week 4).
 
+**Results (KAN-45):** automated check `scripts/nfr06-restart-check.sh`, run in CI (job
+`docker`) on every pull request after `docker compose up`. Environment: GitHub Actions
+`ubuntu-latest`, Docker Compose with the images of `lms-back/Dockerfile` and
+`lms-front/Dockerfile`, database file in the named volume `db-data` (`docs/12-deployment.md`).
+There is no booking list endpoint yet, so bookings are read through the free place search:
+each booked place must be missing from the free list of its hour.
+
+| Date | Commit | Bookings created | Places unchanged | Accounts unchanged | Bookings present before / after | Free lists of the booked hours unchanged | Threshold | Result |
+|------|--------|------------------|------------------|--------------------|---------------------------------|------------------------------------------|-----------|--------|
+| 2026-12-15 | `4c4c044` | 100 of 100 | 324 of 324 | 22 of 22 | 100 / 100 of 100 | 5 of 5 | 100 % | Met |
+
 ## 8. Interfaces
 
 ### 8.1 User interface
@@ -938,6 +952,7 @@ the implemented state is shown in the traceability table (Section 12).
 | Endpoint | Purpose | Role | Requirements | Planned in |
 |----------|---------|------|--------------|------------|
 | `GET /api/auth/me` | Login check: the logged-in account and its role (HTTP Basic) | Member, staff | REQ-U-11, REQ-S-23 | KAN-34 |
+| `GET /actuator/health` | Health status for the deployment health check (`{"status": "UP"}`) | No login | REQ-S-23, NFR-06 | KAN-45 |
 | `GET /api/users`, `GET /api/users/{id}` | Account list and account details | Staff | REQ-S-23 | KAN-34 |
 | `GET /api/places?type=&floor=` | List places | Member, staff | REQ-S-01, REQ-S-02 | KAN-27 |
 | `GET /api/places/free?date=&start=&end=&type=&floor=` | Free place search | Member, staff | REQ-S-03 | KAN-38 (closures and closed days: later items) |
@@ -1039,7 +1054,7 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | REQ-S-20 Closed days | REQ-C13, Q-13, profile 1.4, client review 2026-12-06, IR-07 | Given a closed day entered by staff, bookings on that day return `CLOSED_DAY`, existing bookings on it are cancelled with 0 daily-limit penalty, and affected members receive messages (S-01 E7) | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-21 Warn and block | REQ-C11, BR-15, Q-10, Q-16, CR-06, SQ-03, IR-04, IR-11 | Given a blocked member (or blocked group member), booking requests return `MEMBER_BLOCKED`; future bookings stay; after staff unblock, member can book again; warnings are recorded (S-01 E6) | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-22 Rejection reason | REQ-C19, S-01, S-02, SQ-04, Q-16, IR-01 | Given any rejected request, API returns HTTP 400 with `{"reason": "<CODE>"}` in the defined check order without suggesting another place or time (S-01, S-02) | `BookingTimeRulesTest#rejectsMissingTimes`, `#rejectsTimesNotOnFullHours`, `#rejectsInvalidDuration`, `#rejectsBookingsOutsideOpeningHours`, `#missingTimeComesBeforeNotFullHour`, `#notFullHourComesBeforeInvalidDuration`, `#invalidDurationComesBeforeOutsideOpeningHours`, `BookingServiceIntegrationTest#rejectsTimeNotOnFullHoursAndCreatesNone`, `BookingServiceIntegrationTest#timeRulesComeBeforeOverlapCheck`, `BookingServiceIntegrationTest#unknownPlaceIsReportedBeforeTimeRules`, `BookingServiceIntegrationTest#unknownMemberIsReportedBeforeTimeRules`, `TimeConfigTest#clockUsesTheLibraryTimeZone`, `BookingControllerIntegrationTest#timeNotOnFullHoursIsRejectedWith400AndReason`, `BookingControllerIntegrationTest#overlappingRequestIsRejectedWith400AndOverlap`, `BookingControllerIntegrationTest#unknownPlaceIsRejectedWith404` | `lms-back/.../rules/BookingTimeRules.java`, `config/TimeConfig.java`, `service/impl/BookingServiceImpl.java`, `exception/BookingRejectionReason.java`, `exception/BookingRejectedException.java`, `exception/BookingExceptionHandler.java`, `controller/BookingController.java` | KAN-29, KAN-30, KAN-35 | Implemented for the checks that exist (steps 1–6 and 12): HTTP 400 `{"reason": "<CODE>"}` from `POST /api/bookings`, unknown place 404 first; the codes of steps 7–11 and 13 follow with their rules |
-| REQ-S-23 Login and roles | profile 1.10, proposal Section 5 | Given protected endpoints, unauthenticated calls return HTTP 401 and member calls to staff endpoints return HTTP 403; synthetic accounts can log in | `SecurityIntegrationTest#requestWithoutLoginIsRejectedWith401`, `SecurityIntegrationTest#wrongPasswordOrUnknownAccountIsRejectedWith401`, `SecurityIntegrationTest#memberCallingStaffFunctionIsRejectedWith403`, `SecurityIntegrationTest#staffCallingStaffFunctionGets200`, `SecurityIntegrationTest#memberCanUseMemberFunctions`, `UserSeedIntegrationTest#seedsTwentyMembersAndTwoStaffAccounts`, `UserSeedIntegrationTest#libraryManagerIsAStaffAccount`, `UserSeedIntegrationTest#runningSeedTwiceDoesNotDuplicateAccounts` | `lms-back/.../security/SecurityConfig.java`, `security/LibraryUserDetailsService.java`, `security/LibraryUserPrincipal.java`, `entity/Role.java`, `entity/User.java`, `seed/UserSeedLoader.java`, `service/impl/UserServiceImpl.java`, `controller/UserController.java` (staff only), `controller/AuthController.java` | KAN-34 | Implemented |
+| REQ-S-23 Login and roles | profile 1.10, proposal Section 5 | Given protected endpoints, unauthenticated calls return HTTP 401 and member calls to staff endpoints return HTTP 403; synthetic accounts can log in | `SecurityIntegrationTest#requestWithoutLoginIsRejectedWith401`, `SecurityIntegrationTest#healthEndpointIsOpenWithoutLoginAndOtherActuatorEndpointsAreNot` (KAN-45), `SecurityIntegrationTest#wrongPasswordOrUnknownAccountIsRejectedWith401`, `SecurityIntegrationTest#memberCallingStaffFunctionIsRejectedWith403`, `SecurityIntegrationTest#staffCallingStaffFunctionGets200`, `SecurityIntegrationTest#memberCanUseMemberFunctions`, `UserSeedIntegrationTest#seedsTwentyMembersAndTwoStaffAccounts`, `UserSeedIntegrationTest#libraryManagerIsAStaffAccount`, `UserSeedIntegrationTest#runningSeedTwiceDoesNotDuplicateAccounts` | `lms-back/.../security/SecurityConfig.java`, `security/LibraryUserDetailsService.java`, `security/LibraryUserPrincipal.java`, `entity/Role.java`, `entity/User.java`, `seed/UserSeedLoader.java`, `service/impl/UserServiceImpl.java`, `controller/UserController.java` (staff only), `controller/AuthController.java` | KAN-34, KAN-45 | Implemented |
 | REQ-S-24 Booking list | REQ-U-04, Q-07, SQ-07, profile 1.11, CR-09 | Given a logged-in member, returns only their own bookings and the group bookings in which they are listed, split into upcoming and past (past ended bookings shown as Completed), including relocations/staff cancellations without actor name; staff see all bookings | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-25 Usage report | REQ-C15, BR-16, Q-15, Q-16, CR-05, IR-08 | Given a valid date range, counts only Confirmed and Completed bookings per day and place type (group = 1, relocated = 1, zero counts for empty range); end date before start date rejected | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-26 Message box | REQ-U-12, client review 2026-12-06, CR-09, CR-10 | Given staff cancellation, cancellation by another group member, maintenance change or closed-day cancellation, every affected member (including all group members) receives a message naming booking, event and daily-limit effect; self-cancellation creates no message for the canceller; the unread count shows new messages and is 0 after `GET /api/messages/mine`; reading another member's message returns 403 | planned (later item) | planned (later item) | Later item | Planned |
@@ -1048,7 +1063,7 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | NFR-03 Staff closing a place without training | profile 1.1, profile 1.10, G3 | 3 of 3 participants outside the team close G-05 for maintenance without help, each in at most 2 minutes | planned: usability test, week 5 | planned (KAN-48) | KAN-48, week 5 checks | Planned |
 | NFR-04 Member group booking on a phone | G4, profile 1.10 | 3 of 3 participants outside the team book a 4-person group room on their phone without help, each in at most 3 minutes | planned: usability test, week 5 | planned (KAN-39, KAN-40) | KAN-39, KAN-40, week 5 checks | Planned |
 | NFR-05 Stored passwords | Domain, profile 1.2 | 0 accounts whose stored password is not a BCrypt hash | `UserServiceIntegrationTest#createdAccountStoresABcryptHashThatMatchesAndDiffersFromThePassword`, `UserSeedIntegrationTest#databaseQueryFindsNoPasswordThatIsNotABcryptHash`, `UserSeedIntegrationTest#everyStoredPasswordIsABcryptHashThatMatchesAndDiffersFromThePassword` (KAN-34, run in CI by `./mvnw -B verify`); `PerformanceNfrIntegrationTest#nfr05NoStoredPasswordIsNotABcryptHash` (KAN-43: 0 of 6,022 accounts, met) | `lms-back/.../security/SecurityConfig.java` (`BCryptPasswordEncoder`), `service/impl/UserServiceImpl.java` (`createAccount`), `seed/UserSeedLoader.java`, `entity/User.java` (`password_hash`) | KAN-34, KAN-43 | Implemented |
-| NFR-06 Data kept after a restart | Proposal 8, profile 1.10 | 100 % of 100 bookings, all places and all accounts are unchanged after `docker compose down` and `up` | planned: automated check script (KAN-45) | planned (KAN-45) | KAN-45 | Planned |
+| NFR-06 Data kept after a restart | Proposal 8, profile 1.10 | 100 % of 100 bookings, all places and all accounts are unchanged after `docker compose down` and `up` | `scripts/nfr06-restart-check.sh` (CI job `docker`); measured 2026-12-15: 100 of 100 bookings, 324 of 324 places, 22 of 22 accounts, **met** (Section 7) | `docker-compose.yml` (volume `db-data`), `lms-back/Dockerfile`, `lms-front/Dockerfile` | KAN-45 | Implemented |
 | DEV-05 Core business logic coverage | Proposal 10 | Line coverage (`LINE COVEREDRATIO`) of the core business logic (`rules` and `service` packages) is at least 0.80; `./mvnw verify` fails when coverage drops below 80 % | `jacoco-maven-plugin` `check` goal in CI (`./mvnw -B verify`); verified failure on deliberately lowered coverage and pass on current code | `lms-back/pom.xml` (`jacoco-maven-plugin` `check` execution scoped to `rules/**/*.class` and `service/**/*.class`) | KAN-37 | Implemented |
 
 ## 13. Change History
@@ -1074,3 +1089,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.12 | 2026-12-14 | `POST /api/bookings` implemented: the booker comes from the login (REQ-S-23), 201 with the booking, 400 `{"reason": "<CODE>"}` for a rejected request, 404 for an unknown place, 403 for staff; REQ-S-22 implemented for the existing checks (steps 1–6 and 12); NFR-01 row names the endpoint under test; Section 8.2 row planned in KAN-35 (Section 12) | KAN-35 |
 | 1.13 | 2026-12-14 | `GET /api/places/free` implemented: places with an overlapping Confirmed booking are not listed, type and floor filters, empty list when no place is free; the interval follows REQ-S-04, REQ-S-06 and REQ-S-07 with their reason codes (no 1–3 hour limit and no `ENDED` in a search; an end not after the start is rejected with `INVALID_DURATION`, confirmed in review; stated in the boundaries of REQ-S-03); closures and closed days in the search planned; NFR-02 row names the endpoint under test (Section 8.2, Section 12) | KAN-38 |
 | 1.14 | 2026-12-15 | NFR-01, NFR-02 and NFR-05 checked automatically in CI (`PerformanceNfrIntegrationTest`): NFR-05 met; NFR-01 (p95 1,405 ms) and NFR-02 (p95 1,315 ms) **not met** on the 2-CPU CI runner, recorded as measured with environment, date and commit; cause BCrypt verification on every request (D-12), login fix in KAN-53; until then a missed p95 is a CI warning, not a failure (team decision in review); NFR-01 and NFR-02 Partially implemented (Section 7, Section 12) | KAN-43 |
+| 1.15 | 2026-12-15 | Docker Compose setup (proposal Section 10): `/actuator/health` open without login, all other actuator endpoints still need a login (REQ-S-23 boundaries, Section 8.2); NFR-06 checked automatically in CI after `docker compose down` and `up`: met (Section 7, Section 12) | KAN-45 |

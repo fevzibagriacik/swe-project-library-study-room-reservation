@@ -59,7 +59,9 @@ Problems and fixes: pending.
 
 | Date | Commit | Images built | Health | NFR-06 restart check | Web client and `/api` forwarding |
 |------|--------|--------------|--------|----------------------|----------------------------------|
-| | | pending | pending | pending | pending |
+| 2026-12-15 | `4c4c044` | Yes (API and web client) | UP | Met: 100 of 100 bookings created; places 324 of 324, accounts 22 of 22, bookings 100 / 100 of 100 before / after, free lists 5 of 5 unchanged | Yes (`/` answers, `/api/places` forwarded: 401 without login) |
+
+Job time: 1 min 25 s (GitHub Actions `ubuntu-latest`).
 
 ## 4. Change history
 

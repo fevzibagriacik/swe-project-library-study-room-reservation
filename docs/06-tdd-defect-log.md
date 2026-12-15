@@ -175,3 +175,20 @@ None found in this item.
    - Lower the BCrypt cost factor (for example 10 → 8, about four times less work per verification). NFR-05 stays met; the hashes become cheaper to attack.
    - Changing the threshold or the workload is not proposed: they were accepted by the client (2026-12-11) and would need a change request.
 6. **Status.** Open until KAN-53 is merged. The three failed CI runs (`c78db69`, `188c9a8`, `0098874`) are kept as evidence; from the review on, a missed p95 is a CI warning and the job stays green as long as there is no HTTP 5xx, no unexpected status code and NFR-05 is met.
+
+## KAN-45 Docker Compose deployment (Taşkın)
+
+**Rule:** proposal Section 10 and REQ-S-23: the Docker Compose health check calls `GET /actuator/health` without an account, so the health status must be open without login; all other actuator endpoints and API functions still need a login.
+**Code:** `security/SecurityConfig.java` · **Tests:** `security/SecurityIntegrationTest.java` (`healthEndpointIsOpenWithoutLoginAndOtherActuatorEndpointsAreNot`)
+
+### Cycles
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | `GET /actuator/health` answers 200 with `{"status": "UP"}` without login; `GET /actuator` still answers 401 | `healthEndpointIsOpenWithoutLoginAndOtherActuatorEndpointsAreNot`. Compiled cleanly; `SecurityIntegrationTest` 8 run, 1 failed (local run, 2026-12-15 15:35): `Status expected:<200> but was:<401>`, because every request except `/error` needed a login. | `requestMatchers("/actuator/health").permitAll()` in `SecurityConfig`. 92 run, 0 failed (`./mvnw verify` with the JaCoCo check, 15:37). | No useful refactoring: one matcher line | `d065cf8` / `a6089b1` / – |
+
+**Not a TDD cycle:** the Docker files, `docker-compose.yml`, the CI job `docker` and the NFR-06 restart check (`scripts/nfr06-restart-check.sh`) are setup and measurement, not business rules (`docs/12-deployment.md`).
+
+### Defects and findings
+
+None found in this item.
