@@ -572,7 +572,8 @@ allow staff functions (REQ-S-18 … REQ-S-21, REQ-S-25) only to staff.
 
 **Boundaries and errors:** a request without login is rejected (HTTP 401); a member
 calling a staff function is rejected (HTTP 403). Accounts are seeded synthetic accounts.
-The health status (`GET /actuator/health`, which returns only `{"status": "UP"}`) is open
+The health status (`GET /actuator/health`, which returns the status and the names of the
+health groups, no details) is open
 without login for the deployment health check (proposal Section 10, KAN-45); all other
 actuator endpoints need a login.
 
@@ -952,7 +953,7 @@ the implemented state is shown in the traceability table (Section 12).
 | Endpoint | Purpose | Role | Requirements | Planned in |
 |----------|---------|------|--------------|------------|
 | `GET /api/auth/me` | Login check: the logged-in account and its role (HTTP Basic) | Member, staff | REQ-U-11, REQ-S-23 | KAN-34 |
-| `GET /actuator/health` | Health status for the deployment health check (`{"status": "UP"}`) | No login | REQ-S-23, NFR-06 | KAN-45 |
+| `GET /actuator/health` | Health status for the deployment health check (`"status": "UP"`, no details) | No login | REQ-S-23, NFR-06 | KAN-45 |
 | `GET /api/users`, `GET /api/users/{id}` | Account list and account details | Staff | REQ-S-23 | KAN-34 |
 | `GET /api/places?type=&floor=` | List places | Member, staff | REQ-S-01, REQ-S-02 | KAN-27 |
 | `GET /api/places/free?date=&start=&end=&type=&floor=` | Free place search | Member, staff | REQ-S-03 | KAN-38 (closures and closed days: later items) |

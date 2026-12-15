@@ -47,7 +47,9 @@ cd swe-project-library-study-room-reservation
 ### Run with Docker Compose (recommended for a test deployment)
 
 Requires Docker Desktop (Windows, macOS) or Docker Engine with the Compose plugin (Linux),
-and nothing else: no JDK and no Node.js. Start Docker Desktop first, then, in the repository root:
+and nothing else: no JDK and no Node.js. Start Docker Desktop once and wait until it shows
+"Engine running". If the terminal then says `command not found: docker`, open a new terminal
+window (the installer adds `docker` to the path of new terminals only). Then, in the repository root:
 
 ```
 docker compose up -d --build
@@ -59,7 +61,7 @@ The first build downloads the base images and dependencies and takes a few minut
 |------|---------|
 | Web client | http://localhost:3000 |
 | API | http://localhost:8080 (log in with a test account below) |
-| API health (no login) | http://localhost:8080/actuator/health → `{"status":"UP"}` |
+| API health (no login) | http://localhost:8080/actuator/health → `"status":"UP"` |
 
 Useful commands:
 

@@ -1,6 +1,6 @@
 # Deployment
 
-Jira: KAN-45 · Version: 0.1 · Date: 2026-12-15
+Jira: KAN-45 · Version: 0.2 · Date: 2026-12-15
 
 The system runs on one machine with Docker Compose (proposal Section 10): an API container
 and a web client container, with the SQLite database file in a Docker volume. How to run it
@@ -40,9 +40,14 @@ from `git clone` to a working web client, and every problem with its fix.
 
 | Date | Member | Machine (OS, CPU, memory, Docker version) | Steps followed | Time | Result |
 |------|--------|-------------------------------------------|----------------|------|--------|
-| | Taşkın | | README, "Run with Docker Compose" | | pending |
+| 2026-12-15 | Taşkın | macOS 27.2.1, Apple M5, 16 GB; Docker Desktop with Docker Engine 29.10.2 and Compose v5.8.1 (10 CPUs and 7.7 GB for Docker) | README, "Run with Docker Compose", in a fresh clone of `KAN-45-docker-compose-deployment` (`4c4c044` and later) | 5 min 32 s (16:14:44 `git clone` → 16:20:16 checks done); first image build 157 s | Works: `api` healthy, health `UP`, web client on port 3000, `/api` forwarded (401 without login, 200 with a member account) |
 
-Problems and fixes: pending.
+Problems and fixes:
+
+1. Right after installing Docker Desktop, `docker compose version` gave `zsh: command not found: docker`. Cause: Docker Desktop was installed for the user only and added `~/.docker/bin` to `~/.zprofile`, which a terminal opened before the installation does not read. Fix: open a new terminal window (or run `source ~/.zprofile`). The README now says this.
+2. Docker Desktop had to be started once (licence screen) before the first command; until then the CLI could not reach the Docker engine. The README says to start it and wait for "Engine running".
+
+The longest build steps were `apt-get install curl` in the API runtime image (124 s) and the Maven dependency download (118 s), which ran in parallel. A second `docker compose up -d --build` reuses the cached layers.
 
 ### 2.2 Independent deployment by another member (KAN-45 acceptance criterion 4)
 
@@ -68,3 +73,4 @@ Job time: 1 min 25 s (GitHub Actions `ubuntu-latest`).
 | Version | Date | Change | Jira |
 |---------|------|--------|------|
 | 0.1 | 2026-12-15 | Setup, health check, restart check, CI job; deployment records prepared | KAN-45 |
+| 0.2 | 2026-12-15 | First test deployment (Taşkın) and the first CI check recorded; README note on a new terminal after installing Docker Desktop | KAN-45 |
