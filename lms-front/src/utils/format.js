@@ -1,0 +1,70 @@
+export const PLACE_TYPE_LABELS = {
+  SEAT: 'Seat',
+  INDIVIDUAL_ROOM: 'Individual room',
+  GROUP_ROOM: 'Group room',
+}
+
+export const FLOOR_LABELS = {
+  GROUND: 'Ground',
+  FIRST: 'First',
+}
+
+export const FULL_HOURS = [
+  '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00',
+  '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00',
+]
+
+export function toIsoDate(dateObj) {
+  const year = dateObj.getFullYear()
+  const month = String(dateObj.getMonth() + 1).padStart(2, '0')
+  const day = String(dateObj.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+export function getTomorrowIsoDate() {
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  return toIsoDate(d)
+}
+
+export function formatReadableDate(isoDate) {
+  if (!isoDate) return ''
+  const parts = isoDate.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate
+  const [year, month, day] = parts
+  const dateObj = new Date(year, month - 1, day)
+  return dateObj.toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+export function formatPlaceType(type) {
+  return PLACE_TYPE_LABELS[type] || type
+}
+
+export function formatFloor(floor) {
+  return FLOOR_LABELS[floor] || floor
+}
+
+export function formatCapacity(capacity) {
+  return capacity === 1 ? '1 person' : `${capacity} people`
+}
+
+export function calculateDurationLabel(start, end) {
+  if (!start || !end) return '—'
+  const [sh, sm] = start.split(':').map(Number)
+  const [eh, em] = end.split(':').map(Number)
+  if ([sh, sm, eh, em].some(Number.isNaN)) return '—'
+  const diffMinutes = (eh * 60 + em) - (sh * 60 + sm)
+  if (diffMinutes <= 0) return 'Invalid'
+  if (diffMinutes % 60 === 0) {
+    const hours = diffMinutes / 60
+    return hours === 1 ? '1 hour' : `${hours} hours`
+  }
+  const hours = Math.floor(diffMinutes / 60)
+  const minutes = diffMinutes % 60
+  return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`
+}
