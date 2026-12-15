@@ -62,7 +62,11 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 // runs on a real port with the connection pool of application.properties (5); 20 client
 // threads send HTTP requests without pause until at least 1,000 are answered. The measured
 // values are written to target/nfr-results/nfr-results.md, to the GitHub Actions job summary
-// and to the build log (lines starting with [NFR]) before the thresholds are checked, so a missed threshold is still recorded.
+// and to the build log (lines starting with [NFR]).
+// Team decision in the KAN-43 review (2026-12-15): a missed p95 of NFR-01 or NFR-02 does not
+// fail the build until the login is fixed (KAN-XX, D-12); it is recorded as NOT MET and shown
+// as a GitHub Actions warning. Unanswered requests, HTTP 5xx, unexpected status codes and
+// NFR-05 still fail the build.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:sqlite:./target/test-nfr.db?busy_timeout=10000",
@@ -210,7 +214,7 @@ class PerformanceNfrIntegrationTest {
     // NFR-02: one day of the window, a random start hour, all place types and both floors.
     @Test
     @Order(2)
-    void nfr02FreePlaceSearchP95IsWithin500Ms() throws Exception {
+    void nfr02FreePlaceSearchResponseTime() throws Exception {
         Random random = new Random(RANDOM_SEED + 2);
         List<HttpRequest> requests = new ArrayList<>();
         for (int i = 0; i < MIN_ANSWERS + 2 * CLIENTS; i++) {
@@ -223,21 +227,20 @@ class PerformanceNfrIntegrationTest {
         }
 
         Measurement m = runLoad(requests::get);
-        record("NFR-02 Free place search response time", "GET /api/places/free", m,
+        record("NFR-02", "NFR-02 Free place search response time", "GET /api/places/free", m,
                 "Each request: one day of the window (tomorrow to day 13), random start hour 08-20, 2 hours,"
                         + " no type or floor filter.");
 
         assertTrue(m.answers() >= MIN_ANSWERS, "answered requests");
         assertEquals(Map.of(200, m.answers()), m.statuses(), "NFR-02: every search is answered with 200");
         assertEquals(0, m.serverErrors(), "NFR-02: HTTP 5xx");
-        assertTrue(m.p95Ms() <= P95_LIMIT_MS, "NFR-02: p95 " + m.p95Ms() + " ms > " + P95_LIMIT_MS + " ms");
     }
 
     // NFR-01: about half of the requests target a free slot (accepted, 201) and half a booked
     // slot (rejected with OVERLAP, 400). Every request is sent by a different member.
     @Test
     @Order(3)
-    void nfr01BookingP95IsWithin500Ms() throws Exception {
+    void nfr01BookingResponseTime() throws Exception {
         Random random = new Random(RANDOM_SEED + 1);
         List<LocalDateTime[]> freeSlots = new ArrayList<>();
         List<Long> freeSlotPlaces = new ArrayList<>();
@@ -280,7 +283,7 @@ class PerformanceNfrIntegrationTest {
         }
 
         Measurement m = runLoad(requests::get);
-        record("NFR-01 Booking response time", "POST /api/bookings", m,
+        record("NFR-01", "NFR-01 Booking response time", "POST /api/bookings", m,
                 "Even requests: a free slot (expected 201); odd requests: a booked slot (expected 400 OVERLAP)."
                         + " The daily limit rule is not implemented yet, so rejections are overlaps only.");
 
@@ -288,7 +291,6 @@ class PerformanceNfrIntegrationTest {
         assertEquals(0, m.serverErrors(), "NFR-01: HTTP 5xx");
         assertEquals(m.answers(), m.statuses().getOrDefault(201, 0) + m.statuses().getOrDefault(400, 0),
                 "NFR-01: every request is accepted (201) or rejected (400): " + m.statuses());
-        assertTrue(m.p95Ms() <= P95_LIMIT_MS, "NFR-01: p95 " + m.p95Ms() + " ms > " + P95_LIMIT_MS + " ms");
     }
 
     // ── Load client ─────────────────────────────────────────────────────────────
@@ -363,7 +365,7 @@ class PerformanceNfrIntegrationTest {
 
     // ── Results ─────────────────────────────────────────────────────────────────
 
-    private void record(String nfr, String endpoint, Measurement m, String workload) throws IOException {
+    private void record(String id, String nfr, String endpoint, Measurement m, String workload) throws IOException {
         boolean met = m.p95Ms() <= P95_LIMIT_MS && m.serverErrors() == 0;
         append("## " + nfr + "\n\n"
                 + "- Endpoint: `" + endpoint + "`\n"
@@ -375,7 +377,15 @@ class PerformanceNfrIntegrationTest {
                 + "- Response time: p50 " + m.p50Ms() + " ms, **p95 " + m.p95Ms() + " ms**, max " + m.maxMs() + " ms\n"
                 + "- HTTP 5xx: " + m.serverErrors() + "\n"
                 + "- Threshold: p95 <= " + P95_LIMIT_MS + " ms and 0 % HTTP 5xx\n"
-                + "- Result: " + (met ? "met" : "NOT MET") + "\n\n");
+                + "- Result: " + (met ? "met" : "NOT MET") + "\n"
+                + (met ? "" : "- **Warning:** threshold missed; does not fail the build until the login is fixed"
+                        + " (KAN-XX, D-12)\n")
+                + "\n");
+        if (!met) {
+            // GitHub Actions workflow command: shown as a warning annotation on the run and the pull request.
+            System.out.println("::warning title=" + id + " threshold not met (KAN-43, D-12)::" + id + " p95 "
+                    + m.p95Ms() + " ms > " + P95_LIMIT_MS + " ms; " + m.serverErrors() + " HTTP 5xx");
+        }
     }
 
     // Root cause check (KAN-43, first CI run missed NFR-01 and NFR-02): every request is

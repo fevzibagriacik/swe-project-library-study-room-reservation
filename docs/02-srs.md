@@ -781,7 +781,7 @@ the requests under the workload below.
   member's laptop; CPU, memory and operating system are recorded with the result.
 - Planned in: KAN-43 (after KAN-35); repeated with the Docker Compose setup (KAN-45).
 
-**Results (KAN-43):** automated check `PerformanceNfrIntegrationTest#nfr01BookingP95IsWithin500Ms`,
+**Results (KAN-43):** automated check `PerformanceNfrIntegrationTest#nfr01BookingResponseTime`,
 run by `./mvnw -B verify` in CI. Environment: GitHub Actions `ubuntu-latest` (image ubuntu26 20261129.15.1, Linux X64, 2 CPUs available to the JVM, max heap 1,984 MB, Java 21.0.13.1); application and load client on the same runner; SQLite file, pool size 5; JaCoCo agent attached as in every CI run. Runner details were printed from the third run on; the first two runs used the same workflow and runner label. About half of the requests target a free
 slot (201) and half a booked slot (400 `OVERLAP`); the daily limit rule is not implemented
 yet, so no request is rejected for the daily limit.
@@ -794,7 +794,10 @@ yet, so no request is rejected for the daily limit.
 
 Cause: every request is authenticated with HTTP Basic and verifies one BCrypt hash (cost 10,
 73 ms on the runner), which limits the runner to about 27 requests/s (root cause analysis:
-`docs/06-tdd-defect-log.md`, KAN-43, D-12). The fix is open. For comparison only (not the
+`docs/06-tdd-defect-log.md`, KAN-43, D-12). The login is fixed in KAN-XX (team decision in the
+KAN-43 review, 2026-12-15). Until then a missed p95 of NFR-01 or NFR-02 is shown as a CI warning
+and recorded as NOT MET in the log, the job summary and the `nfr-results` artifact, but does not
+fail the build; HTTP 5xx, unexpected status codes and NFR-05 still fail it. For comparison only (not the
 verification environment): on a team member's laptop (Apple silicon, 10 CPUs, Java 25) the
 same test gave p95 240 ms on 2026-12-15.
 
@@ -819,7 +822,7 @@ The system shall answer a free place search for one day (`GET /api/places/free`)
 - Environment: as NFR-01.
 - Planned in: KAN-43 (after KAN-38), in the same test as NFR-01.
 
-**Results (KAN-43):** automated check `PerformanceNfrIntegrationTest#nfr02FreePlaceSearchP95IsWithin500Ms`,
+**Results (KAN-43):** automated check `PerformanceNfrIntegrationTest#nfr02FreePlaceSearchResponseTime`,
 run by `./mvnw -B verify` in CI. Environment: as NFR-01. Each search is for one day of the
 window (tomorrow to day 13), a random start hour from 08:00 to 20:00 and 2 hours, with no type
 or floor filter.
@@ -1040,8 +1043,8 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | REQ-S-24 Booking list | REQ-U-04, Q-07, SQ-07, profile 1.11, CR-09 | Given a logged-in member, returns only their own bookings and the group bookings in which they are listed, split into upcoming and past (past ended bookings shown as Completed), including relocations/staff cancellations without actor name; staff see all bookings | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-25 Usage report | REQ-C15, BR-16, Q-15, Q-16, CR-05, IR-08 | Given a valid date range, counts only Confirmed and Completed bookings per day and place type (group = 1, relocated = 1, zero counts for empty range); end date before start date rejected | planned (later item) | planned (later item) | Later item | Planned |
 | REQ-S-26 Message box | REQ-U-12, client review 2026-12-06, CR-09, CR-10 | Given staff cancellation, cancellation by another group member, maintenance change or closed-day cancellation, every affected member (including all group members) receives a message naming booking, event and daily-limit effect; self-cancellation creates no message for the canceller; the unread count shows new messages and is 0 after `GET /api/messages/mine`; reading another member's message returns 403 | planned (later item) | planned (later item) | Later item | Planned |
-| NFR-01 Booking response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 booking requests are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr01BookingP95IsWithin500Ms` (KAN-43, CI); measured 2026-12-15: p95 1,405 ms, **threshold not met** (Section 7, D-12) | endpoint under test: `controller/BookingController.java` (`POST /api/bookings`, KAN-35) | KAN-43 | Planned |
-| NFR-02 Free place search response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 free place searches are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr02FreePlaceSearchP95IsWithin500Ms` (KAN-43, CI); measured 2026-12-15: p95 1,315 ms, **threshold not met** (Section 7, D-12) | endpoint under test: `controller/PlaceController.java` (`GET /api/places/free`, KAN-38) | KAN-43 | Planned |
+| NFR-01 Booking response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 booking requests are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr01BookingResponseTime` (KAN-43, CI); measured 2026-12-15: p95 1,405 ms, **threshold not met** (Section 7, D-12; fix in KAN-XX) | endpoint under test: `controller/BookingController.java` (`POST /api/bookings`, KAN-35) | KAN-43, KAN-XX | Partially implemented |
+| NFR-02 Free place search response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 free place searches are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr02FreePlaceSearchResponseTime` (KAN-43, CI); measured 2026-12-15: p95 1,315 ms, **threshold not met** (Section 7, D-12; fix in KAN-XX) | endpoint under test: `controller/PlaceController.java` (`GET /api/places/free`, KAN-38) | KAN-43, KAN-XX | Partially implemented |
 | NFR-03 Staff closing a place without training | profile 1.1, profile 1.10, G3 | 3 of 3 participants outside the team close G-05 for maintenance without help, each in at most 2 minutes | planned: usability test, week 5 | planned (KAN-48) | KAN-48, week 5 checks | Planned |
 | NFR-04 Member group booking on a phone | G4, profile 1.10 | 3 of 3 participants outside the team book a 4-person group room on their phone without help, each in at most 3 minutes | planned: usability test, week 5 | planned (KAN-39, KAN-40) | KAN-39, KAN-40, week 5 checks | Planned |
 | NFR-05 Stored passwords | Domain, profile 1.2 | 0 accounts whose stored password is not a BCrypt hash | `UserServiceIntegrationTest#createdAccountStoresABcryptHashThatMatchesAndDiffersFromThePassword`, `UserSeedIntegrationTest#databaseQueryFindsNoPasswordThatIsNotABcryptHash`, `UserSeedIntegrationTest#everyStoredPasswordIsABcryptHashThatMatchesAndDiffersFromThePassword` (KAN-34, run in CI by `./mvnw -B verify`); `PerformanceNfrIntegrationTest#nfr05NoStoredPasswordIsNotABcryptHash` (KAN-43: 0 of 6,022 accounts, met) | `lms-back/.../security/SecurityConfig.java` (`BCryptPasswordEncoder`), `service/impl/UserServiceImpl.java` (`createAccount`), `seed/UserSeedLoader.java`, `entity/User.java` (`password_hash`) | KAN-34, KAN-43 | Implemented |
@@ -1070,4 +1073,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.11 | 2026-12-14 | Enforce DEV-05 in CI via `jacoco-maven-plugin` `check` goal (>= 80 % line coverage for `rules` and `service` packages) and add DEV-05 row to Section 12 traceability | KAN-37 |
 | 1.12 | 2026-12-14 | `POST /api/bookings` implemented: the booker comes from the login (REQ-S-23), 201 with the booking, 400 `{"reason": "<CODE>"}` for a rejected request, 404 for an unknown place, 403 for staff; REQ-S-22 implemented for the existing checks (steps 1–6 and 12); NFR-01 row names the endpoint under test; Section 8.2 row planned in KAN-35 (Section 12) | KAN-35 |
 | 1.13 | 2026-12-14 | `GET /api/places/free` implemented: places with an overlapping Confirmed booking are not listed, type and floor filters, empty list when no place is free; the interval follows REQ-S-04, REQ-S-06 and REQ-S-07 with their reason codes (no 1–3 hour limit and no `ENDED` in a search; an end not after the start is rejected with `INVALID_DURATION`, confirmed in review; stated in the boundaries of REQ-S-03); closures and closed days in the search planned; NFR-02 row names the endpoint under test (Section 8.2, Section 12) | KAN-38 |
-| 1.14 | 2026-12-15 | NFR-01, NFR-02 and NFR-05 checked automatically in CI (`PerformanceNfrIntegrationTest`): NFR-05 met; NFR-01 (p95 1,405 ms) and NFR-02 (p95 1,315 ms) **not met** on the 2-CPU CI runner, recorded as measured with environment, date and commit; cause BCrypt verification on every request (D-12), fix open (Section 7, Section 12) | KAN-43 |
+| 1.14 | 2026-12-15 | NFR-01, NFR-02 and NFR-05 checked automatically in CI (`PerformanceNfrIntegrationTest`): NFR-05 met; NFR-01 (p95 1,405 ms) and NFR-02 (p95 1,315 ms) **not met** on the 2-CPU CI runner, recorded as measured with environment, date and commit; cause BCrypt verification on every request (D-12), login fix in KAN-XX; until then a missed p95 is a CI warning, not a failure (team decision in review); NFR-01 and NFR-02 Partially implemented (Section 7, Section 12) | KAN-43 |

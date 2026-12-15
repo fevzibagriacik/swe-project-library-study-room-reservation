@@ -147,7 +147,7 @@ None found in this item.
 
 ## KAN-43 Automated NFR checks in CI (Taşkın)
 
-**Checks:** NFR-01 (`POST /api/bookings`), NFR-02 (`GET /api/places/free`) and NFR-05 (stored passwords) in `lms-back/src/test/java/.../nfr/PerformanceNfrIntegrationTest.java`, run by `./mvnw -B verify` in CI. The test seeds the data set of SRS Section 7 (324 places, 6,000 synthetic members with one shared BCrypt hash, 25,872 Confirmed bookings over 14 days), starts the application on a real port with the production pool size (5), and sends HTTP requests from 20 client threads without pause until at least 1,000 are answered. It writes the measured values, the thresholds and the environment to the build log (`[NFR]` lines), the job summary and the `nfr-results` artifact before it checks the thresholds, so a missed threshold is still recorded. A missed threshold fails the build.
+**Checks:** NFR-01 (`POST /api/bookings`), NFR-02 (`GET /api/places/free`) and NFR-05 (stored passwords) in `lms-back/src/test/java/.../nfr/PerformanceNfrIntegrationTest.java`, run by `./mvnw -B verify` in CI. The test seeds the data set of SRS Section 7 (324 places, 6,000 synthetic members with one shared BCrypt hash, 25,872 Confirmed bookings over 14 days), starts the application on a real port with the production pool size (5), and sends HTTP requests from 20 client threads without pause until at least 1,000 are answered. It writes the measured values, the thresholds and the environment to the build log (`[NFR]` lines), the job summary and the `nfr-results` artifact before it checks the thresholds, so a missed threshold is still recorded. Team decision in the KAN-43 review (2026-12-15): until the login is fixed in KAN-XX, a missed p95 of NFR-01 or NFR-02 is shown as a GitHub Actions warning and recorded as NOT MET, but does not fail the build. Unanswered requests, HTTP 5xx, unexpected status codes and NFR-05 still fail it.
 
 **Not a TDD cycle:** the item measures existing behaviour and adds no production code.
 
@@ -155,7 +155,7 @@ None found in this item.
 
 | ID | Found in | Problem | Fix | Commit |
 |----|----------|---------|-----|--------|
-| D-12 | First CI run of the KAN-43 checks (2026-12-15, `c78db69`), repeated in `188c9a8` and `0098874` | NFR-01 and NFR-02 are not met on the CI runner: p95 1,154–1,405 ms against 500 ms, 0 HTTP 5xx. The CI job failed on both thresholds. On a 10-CPU laptop the same test gives p95 about 240 ms. | Open: team decision needed (see the root cause analysis below) | – |
+| D-12 | First CI run of the KAN-43 checks (2026-12-15, `c78db69`), repeated in `188c9a8` and `0098874` | NFR-01 and NFR-02 are not met on the CI runner: p95 1,154–1,405 ms against 500 ms, 0 HTTP 5xx. The CI job failed on both thresholds. On a 10-CPU laptop the same test gives p95 about 240 ms. | Open: the login is fixed in KAN-XX (team decision in the KAN-43 review, 2026-12-15). Until then the missed p95 is a CI warning, not a failure | – |
 
 ### Root cause analysis: D-12
 
@@ -170,8 +170,8 @@ None found in this item.
    - Why so few? Each request spends about 73 ms of CPU on a BCrypt verification before the controller runs.
    - Why is there a BCrypt verification on every request? Login is HTTP Basic with a stateless session (`SecurityConfig`, KAN-34): the password is sent and checked with every request instead of once per login.
 4. **Root cause.** The authentication design checks the password with a deliberately slow hash on every request; the NFR workload (20 clients without pause) and the 2-CPU CI runner turn that cost into queueing time.
-5. **Options for the fix** (to be decided by the team, as they change the login design of KAN-34):
+5. **Decision** (KAN-43 review, 2026-12-15): the login is fixed in a separate item, KAN-XX, after the progress report; KAN-43 only measures and records. Options considered for KAN-XX (they change the login design of KAN-34):
    - Check the password once at login and use a session or a token for later requests, so that BCrypt runs once per login.
    - Lower the BCrypt cost factor (for example 10 → 8, about four times less work per verification). NFR-05 stays met; the hashes become cheaper to attack.
    - Changing the threshold or the workload is not proposed: they were accepted by the client (2026-12-11) and would need a change request.
-6. **Status.** Open. The CI job stays red until the fix is merged; the failed runs are kept as evidence.
+6. **Status.** Open until KAN-XX is merged. The three failed CI runs (`c78db69`, `188c9a8`, `0098874`) are kept as evidence; from the review on, a missed p95 is a CI warning and the job stays green as long as there is no HTTP 5xx, no unexpected status code and NFR-05 is met.
