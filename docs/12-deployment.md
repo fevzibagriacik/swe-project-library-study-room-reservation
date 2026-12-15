@@ -1,0 +1,68 @@
+# Deployment
+
+Jira: KAN-45 · Version: 0.1 · Date: 2026-12-15
+
+The system runs on one machine with Docker Compose (proposal Section 10): an API container
+and a web client container, with the SQLite database file in a Docker volume. How to run it
+is in `README.md`, "Run with Docker Compose"; this document describes the setup and records
+the deployments.
+
+## 1. Setup
+
+| Part | File | Content |
+|------|------|---------|
+| API image | `lms-back/Dockerfile` | Stage 1 builds the jar with the Maven wrapper on `eclipse-temurin:21-jdk` (tests run in CI, not in the image build); stage 2 runs it on `eclipse-temurin:21-jre` as the non-root user `app`, with `curl` for the health check |
+| Web client image | `lms-front/Dockerfile`, `lms-front/nginx.conf` | Stage 1 builds the React app with Vite on `node:24-alpine`; stage 2 serves `dist/` with `nginx:stable-alpine`, forwards `/api/` to the `api` service and loads `index.html` for unknown paths |
+| Compose file | `docker-compose.yml` | Services `api` (port 8080) and `web` (port 3000 → 80); named volume `db-data` mounted at `/data`; `web` starts when `api` is healthy |
+| Health check | `docker-compose.yml`, `security/SecurityConfig.java` | `curl -fs http://localhost:8080/actuator/health` every 5 s; `/actuator/health` is the only actuator endpoint open without login (KAN-45 TDD cycle, `SecurityIntegrationTest`) |
+| Restart check | `scripts/nfr06-restart-check.sh` | NFR-06: 100 bookings through the API, `docker compose down` and `up`, then compares places, accounts and bookings |
+| CI | `.github/workflows/ci.yml`, job `docker` | On every pull request: builds both images, starts the system, runs the restart check, checks that the web client answers and forwards `/api`, then removes the test volume |
+
+Configuration:
+
+- Database: `SPRING_DATASOURCE_URL=jdbc:sqlite:/data/app.db` (set in the API image). All other
+  settings come from `lms-back/src/main/resources/application.properties` (pool size 5,
+  `IMMEDIATE` transactions, AD-07).
+- Seed data: on the first start with an empty volume, `PlaceSeedLoader` and `UserSeedLoader`
+  add the 324 places and the 22 test accounts; later starts add nothing.
+- Data is deleted only by `docker compose down -v` (removes the volume).
+
+Limitation: there is no endpoint that lists bookings yet. The restart check therefore reads
+bookings through the free place search: each booked place must be missing from the free list
+of its hour before and after the restart.
+
+## 2. Deployment records
+
+Each deployment by a team member is recorded here: who, when, on which machine, how long
+from `git clone` to a working web client, and every problem with its fix.
+
+### 2.1 First test deployment (author)
+
+| Date | Member | Machine (OS, CPU, memory, Docker version) | Steps followed | Time | Result |
+|------|--------|-------------------------------------------|----------------|------|--------|
+| | Taşkın | | README, "Run with Docker Compose" | | pending |
+
+Problems and fixes: pending.
+
+### 2.2 Independent deployment by another member (KAN-45 acceptance criterion 4)
+
+The member follows only `README.md`, without help, on their own machine, and records the time
+and every problem.
+
+| Date | Member | Machine (OS, CPU, memory, Docker version) | Steps followed | Time | Result |
+|------|--------|-------------------------------------------|----------------|------|--------|
+| | | | README, "Run with Docker Compose" | | pending |
+
+Problems and fixes: pending.
+
+## 3. Checks in CI
+
+| Date | Commit | Images built | Health | NFR-06 restart check | Web client and `/api` forwarding |
+|------|--------|--------------|--------|----------------------|----------------------------------|
+| | | pending | pending | pending | pending |
+
+## 4. Change history
+
+| Version | Date | Change | Jira |
+|---------|------|--------|------|
+| 0.1 | 2026-12-15 | Setup, health check, restart check, CI job; deployment records prepared | KAN-45 |
