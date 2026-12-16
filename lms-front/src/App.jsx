@@ -1,122 +1,125 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import AppBar from './components/AppBar'
+import BookingPage from './pages/BookingPage'
+import LoginPage from './pages/LoginPage'
+import SearchPage from './pages/SearchPage'
+import { getTomorrowIsoDate } from './utils/format'
 
-function App() {
-  const [count, setCount] = useState(0)
+const THEME_KEY = 'lms_theme'
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function loadDarkMode() {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'dark'
+  } catch {
+    return false
+  }
 }
 
-export default App
+export default function App() {
+  // Keep auth credentials in memory only (not in sessionStorage).
+  const [session, setSession] = useState(null)
+  const [darkMode, setDarkMode] = useState(loadDarkMode)
+  const [loginError, setLoginError] = useState('')
+  const [filters, setFilters] = useState(() => ({
+    date: getTomorrowIsoDate(),
+    start: '10:00',
+    end: '12:00',
+    type: '',
+    floor: '',
+  }))
+  const [selectedBooking, setSelectedBooking] = useState(null)
+  const [confirmationMessage, setConfirmationMessage] = useState('')
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode)
+    try {
+      localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light')
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [darkMode])
+
+  function handleLoginSuccess(newSession) {
+    setSession(newSession)
+    setLoginError('')
+    setSelectedBooking(null)
+    setConfirmationMessage('')
+  }
+
+  function handleLogout() {
+    setSession(null)
+    setSelectedBooking(null)
+    setConfirmationMessage('')
+    setLoginError('')
+  }
+
+  function handleUnauthorized() {
+    setSession(null)
+    setSelectedBooking(null)
+    setConfirmationMessage('')
+    setLoginError('Your session has expired. Please log in again.')
+  }
+
+  function handleSelectPlace(place, query) {
+    setConfirmationMessage('')
+    setSelectedBooking({
+      place,
+      date: query.date,
+      start: query.start,
+      end: query.end,
+    })
+  }
+
+  function handleBookingConfirmed(message, bookedRange) {
+    setFilters((prev) => ({
+      ...prev,
+      date: bookedRange.date,
+      start: bookedRange.start,
+      end: bookedRange.end,
+    }))
+    setSelectedBooking(null)
+    setConfirmationMessage(message)
+  }
+
+  return (
+    <div className="app-shell">
+      <AppBar
+        user={session?.user || null}
+        darkMode={darkMode}
+        onToggleTheme={() => setDarkMode((prev) => !prev)}
+        onNavigateSearch={() => setSelectedBooking(null)}
+        onLogout={handleLogout}
+      />
+
+      {!session ? (
+        <LoginPage
+          key={loginError || 'login'}
+          initialError={loginError}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      ) : selectedBooking ? (
+        <BookingPage
+          authHeader={session.authHeader}
+          place={selectedBooking.place}
+          initialDate={selectedBooking.date}
+          initialStart={selectedBooking.start}
+          initialEnd={selectedBooking.end}
+          onBack={() => setSelectedBooking(null)}
+          onBookingConfirmed={handleBookingConfirmed}
+          onUnauthorized={handleUnauthorized}
+        />
+      ) : (
+        <SearchPage
+          authHeader={session.authHeader}
+          user={session.user}
+          filters={filters}
+          onFiltersChange={setFilters}
+          confirmationMessage={confirmationMessage}
+          onClearConfirmation={() => setConfirmationMessage('')}
+          onSelectPlace={handleSelectPlace}
+          onUnauthorized={handleUnauthorized}
+        />
+      )}
+    </div>
+  )
+}
