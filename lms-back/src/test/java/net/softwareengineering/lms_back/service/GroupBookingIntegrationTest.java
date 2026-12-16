@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -109,5 +111,51 @@ class GroupBookingIntegrationTest {
 
         assertEquals(BookingRejectionReason.INVALID_GROUP_SIZE, ex.getReason());
         assertEquals(0, bookingRepository.count());
+    }
+
+    // The booker, the given person and 2 others: the size is right for G-03.
+    private static List<GroupMemberRequest> groupWith(GroupMemberRequest person) {
+        List<GroupMemberRequest> group = new ArrayList<>(group(4));
+        group.set(1, person);
+        return group;
+    }
+
+    private void assertRejected(BookingRejectionReason reason, List<GroupMemberRequest> group) {
+        BookingRejectedException ex = assertThrows(BookingRejectedException.class,
+                () -> bookingService.create(g03, booker, at("10:00"), at("12:00"), group));
+
+        assertEquals(reason, ex.getReason());
+        assertEquals(0, bookingRepository.count());
+    }
+
+    // KAN-40 acceptance criterion: a missing name or an invalid email is rejected.
+    @ParameterizedTest(name = "name \"{0}\", email \"{1}\" is rejected with INVALID_GROUP_MEMBER")
+    @CsvSource(nullValues = "NULL", value = {
+        "NULL, ali.demir@library.test",
+        "'', ali.demir@library.test",
+        "'  ', ali.demir@library.test",
+        "Ali Demir, NULL",
+        "Ali Demir, ''",
+        "Ali Demir, ali.demir",
+        "Ali Demir, ali.demir@",
+        "Ali Demir, ali.demir@library",
+        "Ali Demir, ali demir@library.test"
+    })
+    void rejectsMissingNameOrInvalidEmail(String name, String email) {
+        assertRejected(BookingRejectionReason.INVALID_GROUP_MEMBER,
+                groupWith(new GroupMemberRequest(name, email)));
+    }
+
+    // An empty entry in the JSON list ("groupMembers": [null, ...]).
+    @Test
+    void rejectsEmptyListEntry() {
+        assertRejected(BookingRejectionReason.INVALID_GROUP_MEMBER, groupWith(null));
+    }
+
+    // DT-01 (R7 before R8): 3 people, one of them without a name.
+    @Test
+    void groupSizeComesBeforeInvalidMember() {
+        assertRejected(BookingRejectionReason.INVALID_GROUP_SIZE,
+                groupWith(new GroupMemberRequest("", "ali.demir@library.test")).subList(0, 3));
     }
 }

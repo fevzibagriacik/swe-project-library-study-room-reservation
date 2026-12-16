@@ -8,5 +8,6 @@ public enum BookingRejectionReason {
     ENDED,
     OUTSIDE_BOOKING_WINDOW,
     OVERLAP,
-    INVALID_GROUP_SIZE
+    INVALID_GROUP_SIZE,
+    INVALID_GROUP_MEMBER
 }
