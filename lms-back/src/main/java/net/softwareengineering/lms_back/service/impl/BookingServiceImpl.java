@@ -64,6 +64,14 @@ public class BookingServiceImpl implements BookingService {
             throw new InvalidGroupException(BookingRejectionReason.INVALID_GROUP_SIZE,
                     "The group must have " + place.getCapacity() + " people.");
         }
+        for (GroupMemberRequest member : groupMembers) {
+            if (member == null || member.getName() == null || member.getName().isBlank()
+                    || member.getEmail() == null
+                    || !member.getEmail().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+                throw new InvalidGroupException(BookingRejectionReason.INVALID_GROUP_MEMBER,
+                        "Every group member needs a name and a valid email.");
+            }
+        }
     }
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
