@@ -45,18 +45,25 @@ public class BookingServiceImpl implements BookingService {
         // REQ-S-22: the time rules (steps 1-6) run before the overlap check (step 12).
         bookingTimeRules.validate(start, end);
 
-        // REQ-S-14, REQ-S-22 step 7: a group room booking lists as many people as the room holds.
-        if (place.getType() == PlaceType.GROUP_ROOM) {
-            int people = groupMembers == null ? 0 : groupMembers.size();
-            if (people != place.getCapacity()) {
-                throw new InvalidGroupException(BookingRejectionReason.INVALID_GROUP_SIZE,
-                        "The group must have " + place.getCapacity() + " people.");
-            }
-        }
+        // REQ-S-22 step 7: the group list of a group room (REQ-S-14).
+        ensureValidGroup(place, groupMembers);
 
         ensureNoOverlap(placeId, start, end);
 
         return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
+    }
+
+    // REQ-S-14: a group room booking lists as many people as the room holds, the booker
+    // included. A seat or an individual room needs no list.
+    private void ensureValidGroup(Place place, List<GroupMemberRequest> groupMembers) {
+        if (place.getType() != PlaceType.GROUP_ROOM) {
+            return;
+        }
+        int people = groupMembers == null ? 0 : groupMembers.size();
+        if (people != place.getCapacity()) {
+            throw new InvalidGroupException(BookingRejectionReason.INVALID_GROUP_SIZE,
+                    "The group must have " + place.getCapacity() + " people.");
+        }
     }
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
