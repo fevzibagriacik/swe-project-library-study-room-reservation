@@ -11,8 +11,11 @@ import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.Place;
+import net.softwareengineering.lms_back.entity.PlaceType;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
+import net.softwareengineering.lms_back.exception.BookingRejectionReason;
+import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
@@ -41,6 +44,15 @@ public class BookingServiceImpl implements BookingService {
 
         // REQ-S-22: the time rules (steps 1-6) run before the overlap check (step 12).
         bookingTimeRules.validate(start, end);
+
+        // REQ-S-14, REQ-S-22 step 7: a group room booking lists as many people as the room holds.
+        if (place.getType() == PlaceType.GROUP_ROOM) {
+            int people = groupMembers == null ? 0 : groupMembers.size();
+            if (people != place.getCapacity()) {
+                throw new InvalidGroupException(BookingRejectionReason.INVALID_GROUP_SIZE,
+                        "The group must have " + place.getCapacity() + " people.");
+            }
+        }
 
         ensureNoOverlap(placeId, start, end);
 
