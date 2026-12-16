@@ -12,8 +12,11 @@ import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.PlaceType;
+import net.softwareengineering.lms_back.entity.Role;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
+import net.softwareengineering.lms_back.exception.BookingRejectionReason;
+import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
@@ -59,6 +62,17 @@ public class BookingServiceImpl implements BookingService {
             return;
         }
         groupMemberRules.validate(place.getCapacity(), groupMembers);
+        ensureRegisteredMembers(groupMembers);
+    }
+
+    // REQ-S-14 (SQ-16): every email belongs to a registered library member; a staff account is
+    // no member. The emails are all different here, so each one must be found once.
+    private void ensureRegisteredMembers(List<GroupMemberRequest> groupMembers) {
+        List<String> emails = groupMembers.stream().map(GroupMemberRequest::getEmail).toList();
+        if (userRepository.countByRoleAndEmailIn(Role.MEMBER, emails) != emails.size()) {
+            throw new InvalidGroupException(BookingRejectionReason.NOT_A_MEMBER,
+                    "Every group member must be a registered library member.");
+        }
     }
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
