@@ -52,15 +52,20 @@ client's facts are elicitation results, not changes; they are listed in
 | CR-08 | 2026-12-05 | Library Manager (simulated), SQ-07, SQ-11, SQ-13 | Exceptions to "cancelled hours count toward the daily limit" (Q-04): hours lost through maintenance (no free place, or closure of a booking in use) never count; for other cancellations by staff (for example a no-show), staff decide in each case whether the hours count | Hours lost through maintenance are not the member's fault; staff judge the other cases | Q-04, BR-05, BR-14 → REQ-C6, REQ-C9, REQ-C10 | The daily-limit calculation must know why a booking was cancelled; the staff cancel function needs a "counts toward the limit" choice. No code or tests yet | Accepted by the client, 2026-12-05 (SQ-07, SQ-11, SQ-13) | Code not started |
 | CR-09 | 2026-12-14 | Library Manager (simulated), client review of the wireframes (UQ-04) | Any member listed in a group booking may cancel it, and the group booking appears in the booking list of every listed member (before: only the booker or staff may cancel, and the list shows only the member's own bookings) | Group hours count toward the daily limit of every group member (KAN-22 session, 2026-12-05); a member of the group who learns that the group cannot come should be able to free the room | BR-11, REQ-C3 → REQ-U-04, REQ-U-05, REQ-S-15, REQ-S-24, REQ-S-26 | The cancel check and the booking list also look at the group members; the booker and the other group members get a message (REQ-S-26) and the hours count for all of them (Q-04). Screen 04 shows the group booking with Cancel. Cancellation is not implemented yet, so no code or tests change | Accepted by the client, 2026-12-14 (UQ-04) | SRS v1.10, wireframes v1.0 (KAN-33); code not started |
 | CR-10 | 2026-12-14 | Library Manager (simulated), client review of the wireframes (UQ-05); marking as read: team decision | New messages are marked, and the menu shows the number of new messages (client request). Opening the message box marks all messages as read (team decision, 2026-12-14; the client did not say when a message counts as read, see `docs/04-client-reviews.md`, Section 5) | Members should notice at once that one of their bookings was changed | REQ-U-12 → REQ-S-26; SRS 8.2 | A message gets a read state; new endpoint `GET /api/messages/mine/unread-count`; `GET /api/messages/mine` marks the messages as read. The message box is not implemented yet, so no code or tests change | Marking and count accepted by the client, 2026-12-14 (UQ-05); marking as read on opening decided by the team, 2026-12-14 | SRS v1.10, wireframes v1.0 (KAN-33); code not started |
+| CR-11 | 2026-12-16 | Library Manager (simulated), change challenge (2) of the proposal (Section 14), chosen in the weekly client session | Bookings of individual rooms need approval: a request creates a booking in state Requested; a staff member approves it (Confirmed) or rejects it (Cancelled, the hours do not count). Seats and group rooms are unchanged. Before: every accepted booking is Confirmed at once (REQ-U-02, FS-01) | Staff want to control who uses the individual rooms. The change is planned in the proposal from the start and chosen by the client; it was not made up for the report | REQ-U-02, REQ-S-03, REQ-S-09, REQ-S-11 (revised in SRS v1.17); REQ-S-10, REQ-S-13, REQ-S-15, REQ-S-24, REQ-S-26 and the staff overview REQ-U-06 (revised in KAN-46); FS-01, DT-01, Section 8.2 | Rule already in the code: `POST /api/bookings` stores every accepted booking as Confirmed (KAN-35) and the overlap check (KAN-30, KAN-31) and the free place search (KAN-38) look only at Confirmed. Old and new criteria, tests and code: Section 1.5 | Accepted by the client, 2026-12-16 (client session, change challenge 2); details marked as open points in Section 1.5 are team proposals for the next client session | SRS v1.17 (this item, KAN-42); code and regression tests planned in KAN-46 |
 
 ### 1.4 Notes
 
 - CR-01 … CR-10 happened before the affected rules were implemented (CR-09 and CR-10 change
-  cancellation and the message box, which are later items). The course guide also asks for a
-  change that affects an existing implemented rule; that change is still to come.
+  cancellation and the message box, which are later items). CR-11 is the change that
+  affects an existing implemented rule, as the course guide asks: the booking creation of
+  KAN-35 stores every accepted booking as Confirmed, and CR-11 changes this for individual
+  rooms.
 - The proposal (Section 14) plans two change challenges: (1) at most two reservations per
   member per day, (2) an approval step (state Requested) for one room category. The client
-  decides which one is introduced and when. Neither has been requested yet.
+  chose (2) on 2026-12-16 (CR-11). Challenge (1) is not introduced. It would have changed
+  the daily limit (REQ-S-11), which is not in the code yet (KAN-36), so it would not have
+  changed an implemented rule.
 - Client profile 1.14 (rule 5) and interview finding F-08 said that the profile would get
   a new version after the interview. On 2026-12-04 the team decided to keep profile v1.2
   as the baseline: Section 1 of `docs/04-client-reviews.md` is not changed, and the rules
@@ -79,6 +84,75 @@ client's facts are elicitation results, not changes; they are listed in
 
 ---
 
+### 1.5 CR-11 impact analysis: approval of individual room bookings
+
+**Choice, date and reason.** In the weekly client session of 2026-12-16 the Library Manager
+(simulated) chose change challenge (2) of the proposal (Section 14) for the individual rooms
+I-01 … I-20, because staff want to control who uses them. The change was planned in the
+proposal from the start; it is not made up for the report. The implementation follows in
+KAN-46.
+
+**Details decided with the change and details still open.** The client decided that an
+individual room booking is a request until staff approve it. The following details are team
+proposals; they are put to the client in the next session and written down in Section 5 of
+`docs/04-client-reviews.md`:
+
+| ID | Question | Proposal | Status |
+|----|----------|----------|--------|
+| CQ-01 | Does a Requested booking hold the room? | Yes. It blocks the room like a Confirmed booking (overlap check, free place search), otherwise two members can request the same hours and staff must choose | Proposal |
+| CQ-02 | Do Requested hours count toward the daily limit? | Yes, for the booker, so that a member cannot request more than 3 hours a day. A rejected request does not count (like hours lost through maintenance) | Proposal |
+| CQ-03 | What happens when a request is not decided before the start? | The request is rejected at the start of the booked hour and the member gets a message | Proposal |
+| CQ-04 | May the member cancel a Requested booking? | Yes, with the rules of REQ-S-15; the hours of a cancelled request do not count | Proposal |
+
+**Old and new acceptance criteria.**
+
+| Requirement | Before (SRS v1.16) | After (SRS v1.17, requirement version raised by one) |
+|-------------|--------------------|------------------------------------------|
+| REQ-U-02 Book a free place | Given a free place and a valid 1–3 h full-hour slot, a Confirmed booking is created | Seat and group room: a Confirmed booking is created. Individual room: a Requested booking is created, and it becomes Confirmed only when staff approve it |
+| REQ-S-09 No overlapping bookings | An overlap with a Confirmed booking is rejected with `OVERLAP` | An overlap with a Confirmed or Requested booking is rejected with `OVERLAP`; Cancelled bookings (also rejected requests) do not block the place |
+| REQ-S-03 Free place search | A place is free when no Confirmed booking overlaps the interval | A place is free when no Confirmed or Requested booking overlaps the interval |
+| REQ-S-11 Daily limit | Counted hours: Confirmed and Completed bookings, cancelled hours, group hours | Requested bookings count as well; a rejected request does not count |
+
+**Affected requirements.** Revised in SRS v1.17: REQ-U-02, REQ-S-03, REQ-S-09, REQ-S-11
+(version raised by one, source CR-11). To be revised in KAN-46 together with the code: REQ-S-10
+(concurrent requests also look at Requested), REQ-S-13 (a Requested booking holds the member),
+REQ-S-15 (cancelling a Requested booking), REQ-S-24 (booking list shows the state), REQ-S-26
+(messages for approval, rejection and automatic rejection), REQ-U-06 (staff overview shows the
+requests), FS-01 and DT-01 (state of the created booking), Section 8.2 (staff endpoints for
+approve and reject), the state diagram (`docs/03-uml.md`, Section 4) and wireframe 03.
+
+**Affected tests** (all in `lms-back/src/test/java/net/softwareengineering/lms_back`):
+
+| Test | Effect |
+|------|--------|
+| `controller/BookingControllerIntegrationTest#memberBooksPlaceAndGets201WithTheBooking` | Books the group room G-03 and expects `CONFIRMED`: still valid. A new test books an individual room and expects `REQUESTED` |
+| `service/BookingServiceIntegrationTest` (REQ-S-09 tests) | Still valid for Confirmed. New tests: a Requested booking blocks the room (`OVERLAP`); a rejected request does not |
+| `service/BookingConcurrencyIntegrationTest#simultaneousRequestsCreateExactlyOneBooking` | Stays. New variant for an individual room: exactly one Requested booking exists |
+| `controller/FreePlaceSearchIntegrationTest` (`placeWithOverlappingConfirmedBookingIsNotListed`, `cancelledBookingDoesNotHideThePlace`) | Stay. New test: a Requested booking hides the room, a rejected one does not |
+| `rules/BookingTimeRulesTest` | Not affected (time rules) |
+| `performance/PerformanceNfrIntegrationTest` | Counts Confirmed bookings in its data set; checked in KAN-46 that NFR-01 and NFR-02 still run with the same data |
+
+No existing test is replaced: the old tests book seats and group rooms, for which nothing
+changes. The behaviour for individual rooms is new and is tested first (KAN-46, TDD).
+
+**Affected code** (`lms-back/src/main/java/net/softwareengineering/lms_back` and `lms-front`):
+
+| File | Effect |
+|------|--------|
+| `entity/BookingState.java` | New state `REQUESTED` |
+| `service/impl/BookingServiceImpl.java` | `create` stores `REQUESTED` for an individual room; the overlap check looks at `CONFIRMED` and `REQUESTED` |
+| `repository/BookingRepository.java` | Overlap query takes a list of states |
+| `service/impl/PlaceServiceImpl.java` | Free place search looks at `CONFIRMED` and `REQUESTED` |
+| `controller/BookingController.java`, `dto/BookingDto.java` | Response carries the state `REQUESTED`; new staff endpoints for approve and reject |
+| `rules` (daily limit, KAN-36) | Counts Requested hours; the rule does not exist yet, so KAN-36 and KAN-46 must agree |
+| `lms-front` `BookingPage.jsx`, `SearchPage.jsx` | The confirmation banner says "Booking requested" for an individual room |
+
+**Regression plan (KAN-46).** Before the change, all tests pass. The new tests for the
+individual room are written first and fail (Red), then the code is changed (Green). At the
+end, all old tests pass unchanged, which shows that seats and group rooms behave as before.
+The results are linked here when KAN-46 is done.
+
+---
 ## 2. Risk Register
 
 Likelihood and impact use the scale of the proposal: Low, Medium, High.
@@ -124,3 +198,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | 2026-12-07 | R-04 mitigation and "Last reviewed" after the independent review; IR-05 added to R-03 "Related"; note in Section 1.4 | KAN-20 |
 | 2026-12-14 | R-01 mitigation implemented and verified: `IMMEDIATE` transactions (AD-07) and a multi-threaded integration test; "Last reviewed" set | KAN-31 |
 | 2026-12-14 | CR-09 (group members may cancel a group booking, UQ-04) and CR-10 (new messages marked, UQ-05) from the client review of the wireframes; note in Section 1.4 | KAN-33 |
+| 2026-12-16 | CR-11 (approval step for individual room bookings, change challenge 2) with impact analysis in the new Section 1.5; notes in Section 1.4 updated | KAN-42 |
