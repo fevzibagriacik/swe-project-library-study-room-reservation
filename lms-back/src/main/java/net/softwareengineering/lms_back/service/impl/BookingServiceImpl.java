@@ -14,13 +14,12 @@ import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.PlaceType;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
-import net.softwareengineering.lms_back.exception.BookingRejectionReason;
-import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.rules.BookingTimeRules;
+import net.softwareengineering.lms_back.rules.GroupMemberRules;
 import net.softwareengineering.lms_back.service.BookingService;
 
 @Service
@@ -31,6 +30,7 @@ public class BookingServiceImpl implements BookingService {
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
     private final BookingTimeRules bookingTimeRules;
+    private final GroupMemberRules groupMemberRules = new GroupMemberRules();
 
     @Override
     @Transactional
@@ -53,25 +53,12 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
     }
 
-    // REQ-S-14: a group room booking lists as many people as the room holds, the booker
-    // included. A seat or an individual room needs no list.
+    // REQ-S-14: only a group room booking has a group list. A seat or an individual room needs none.
     private void ensureValidGroup(Place place, List<GroupMemberRequest> groupMembers) {
         if (place.getType() != PlaceType.GROUP_ROOM) {
             return;
         }
-        int people = groupMembers == null ? 0 : groupMembers.size();
-        if (people != place.getCapacity()) {
-            throw new InvalidGroupException(BookingRejectionReason.INVALID_GROUP_SIZE,
-                    "The group must have " + place.getCapacity() + " people.");
-        }
-        for (GroupMemberRequest member : groupMembers) {
-            if (member == null || member.getName() == null || member.getName().isBlank()
-                    || member.getEmail() == null
-                    || !member.getEmail().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
-                throw new InvalidGroupException(BookingRejectionReason.INVALID_GROUP_MEMBER,
-                        "Every group member needs a name and a valid email.");
-            }
-        }
+        groupMemberRules.validate(place.getCapacity(), groupMembers);
     }
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
