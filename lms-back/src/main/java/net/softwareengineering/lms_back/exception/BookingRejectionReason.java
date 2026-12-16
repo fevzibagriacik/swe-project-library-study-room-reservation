@@ -7,5 +7,6 @@ public enum BookingRejectionReason {
     OUTSIDE_OPENING_HOURS,
     ENDED,
     OUTSIDE_BOOKING_WINDOW,
-    OVERLAP
+    OVERLAP,
+    INVALID_GROUP_SIZE
 }

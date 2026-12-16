@@ -125,6 +125,27 @@ class BookingControllerIntegrationTest {
         assertEquals(1, bookingRepository.count());
     }
 
+    // REQ-S-14, KAN-40: a group room request without a group member list has the wrong
+    // number of people for G-03 (capacity 4).
+    @Test
+    void groupRoomWithoutGroupMembersIsRejectedWith400AndInvalidGroupSize() throws Exception {
+        String json = "{\"placeId\": " + g03 + ", \"start\": \"2026-12-15T10:00:00\", \"end\": \"2026-12-15T12:00:00\"}";
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, json)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_GROUP_SIZE"));
+        assertEquals(0, bookingRepository.count());
+    }
+
+    // REQ-S-14, KAN-40: a seat needs no group member list.
+    @Test
+    void seatWithoutGroupMembersIsBookedWith201() throws Exception {
+        Long seat = placeRepository.findByCode("S-001").orElseThrow().getId();
+        String json = "{\"placeId\": " + seat + ", \"start\": \"2026-12-15T10:00:00\", \"end\": \"2026-12-15T12:00:00\"}";
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, json)
+                .andExpect(status().isCreated());
+        assertEquals(1, bookingRepository.count());
+    }
+
     // FS-01, SRS Section 8.2: an unknown place is 404, before the rules.
     @Test
     void unknownPlaceIsRejectedWith404() throws Exception {
