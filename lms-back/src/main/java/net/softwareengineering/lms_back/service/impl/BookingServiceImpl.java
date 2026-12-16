@@ -1,11 +1,13 @@
 package net.softwareengineering.lms_back.service.impl;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.AllArgsConstructor;
+import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.Place;
@@ -29,7 +31,8 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
-    public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end) {
+    public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end,
+            List<GroupMemberRequest> groupMembers) {
         // FS-01, SRS Section 8.2: an unknown place or member returns 404 before any rule check.
         Place place = placeRepository.findById(placeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Place not found: " + placeId));

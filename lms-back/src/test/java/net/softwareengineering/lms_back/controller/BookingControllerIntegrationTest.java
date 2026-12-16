@@ -71,9 +71,16 @@ class BookingControllerIntegrationTest {
         g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
     }
 
+    // G-03 is a group room of capacity 4 (KAN-27): the request lists the logged-in booker and
+    // 3 other seeded members (REQ-S-14, KAN-40).
+    private static final String GROUP = "[{\"name\": \"Ayşe Yılmaz\", \"email\": \"" + MEMBER + "\"}, "
+            + "{\"name\": \"Ali Demir\", \"email\": \"ali.demir@library.test\"}, "
+            + "{\"name\": \"Zeynep Kaya\", \"email\": \"zeynep.kaya@library.test\"}, "
+            + "{\"name\": \"Emre Çelik\", \"email\": \"emre.celik@library.test\"}]";
+
     private static String body(Long placeId, String start, String end) {
         return "{\"placeId\": " + placeId + ", \"start\": \"2026-12-15T" + start + ":00\", \"end\": \"2026-12-15T"
-                + end + ":00\"}";
+                + end + ":00\", \"groupMembers\": " + GROUP + "}";
     }
 
     private ResultActions book(String email, String password, String json) throws Exception {

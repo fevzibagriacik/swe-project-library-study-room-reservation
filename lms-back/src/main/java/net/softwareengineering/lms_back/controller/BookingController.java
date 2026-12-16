@@ -24,14 +24,15 @@ public class BookingController {
     private final BookingService bookingService;
 
     // FS-01, SRS Section 8.2: a member books a place; the booker is the logged-in account
-    // (REQ-S-23). Rejections become 400 {"reason"} in BookingExceptionHandler.
+    // (REQ-S-23); a group room booking also lists its group members (REQ-S-14). Rejections become 400 {"reason"} in BookingExceptionHandler.
     @PostMapping
     @PreAuthorize("hasRole('MEMBER')")
     public ResponseEntity<BookingDto> createBooking(
             @AuthenticationPrincipal LibraryUserPrincipal principal,
             @RequestBody BookingRequest request) {
         BookingDto booking = BookingMapper.mapToBookingDto(bookingService.create(
-                request.getPlaceId(), principal.getId(), request.getStart(), request.getEnd()));
+                request.getPlaceId(), principal.getId(), request.getStart(), request.getEnd(),
+                request.getGroupMembers()));
         return ResponseEntity.status(HttpStatus.CREATED).body(booking);
     }
 }
