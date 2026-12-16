@@ -49,3 +49,26 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  # KAN-45: builds both images on every pull request, starts the system with Docker Compose,
+  # checks that /actuator/health is UP and that the data survives a restart (NFR-06).
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the API and web client images
+        run: docker compose build
+      - name: Start the system
+        run: docker compose up -d
+      - name: Health and NFR-06 restart check
+        run: bash scripts/nfr06-restart-check.sh
+      - name: Web client answers and forwards /api
+        run: |
+          curl -fs http://localhost:3000/ | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/places)" = "401"
+      - name: Container logs (only when a step failed)
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop and remove the test volume
+        if: always()
+        run: docker compose down -v

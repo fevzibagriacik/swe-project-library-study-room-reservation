@@ -32,6 +32,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Spring's error page, so a 404 or 400 is not turned into a 401.
                         .requestMatchers("/error").permitAll()
+                        // KAN-45: Docker Compose and the deployment check read the health status
+                        // without an account. Only the health endpoint is open.
+                        .requestMatchers("/actuator/health").permitAll()
                         // Every other request needs a login. Staff functions are marked
                         // with @PreAuthorize("hasRole('STAFF')") on the controller (403 for members).
                         .anyRequest().authenticated())

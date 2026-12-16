@@ -44,6 +44,44 @@ git clone https://github.com/fevzibagriacik/swe-project-library-study-room-reser
 cd swe-project-library-study-room-reservation
 ```
 
+### Run with Docker Compose (recommended for a test deployment)
+
+Requires Docker Desktop (Windows, macOS) or Docker Engine with the Compose plugin (Linux),
+and nothing else: no JDK and no Node.js. Start Docker Desktop (Windows: Start menu → "Docker Desktop";
+macOS: Applications → "Docker") and wait until it shows "Engine running". If the terminal then says `command not found: docker`, open a new terminal
+window (the installer adds `docker` to the path of new terminals only). Then, in the repository root:
+
+```
+docker compose up -d --build
+```
+
+The first build downloads the base images and dependencies and takes a few minutes (more than
+10 minutes on a slow connection); later builds reuse them. Then:
+
+| What | Address |
+|------|---------|
+| Web client | http://localhost:3000 |
+| API | http://localhost:8080 (log in with a test account below) |
+| API health (no login) | http://localhost:8080/actuator/health → `"status":"UP"` |
+
+Useful commands:
+
+| Command | Effect |
+|---------|--------|
+| `docker compose ps` | Shows both containers; `api` is `healthy` when it is ready |
+| `docker compose logs -f api` | Follows the API log (Ctrl+C to stop following) |
+| `docker compose down` | Stops the system; the database is kept |
+| `docker compose up -d` | Starts it again with the same data |
+| `docker compose down -v` | Stops the system and **deletes the database** (fresh seed data on the next start) |
+
+The SQLite database file is kept in the Docker volume `db-data` (`/data/app.db` in the API
+container), so bookings, places and accounts survive `down` and `up` (NFR-06). To check this,
+run `bash scripts/nfr06-restart-check.sh` on a fresh volume (needs `curl` and `jq`); CI runs
+the same check on every pull request. Ports 8080 and 3000 must be free; deployment notes and
+known problems are in `docs/12-deployment.md`.
+
+### Run for development
+
 Backend (requires JDK 21), starts on http://localhost:8080:
 
 ```
@@ -64,7 +102,7 @@ The backend uses SQLite (`lms-back/data/app.db`), created on the first start and
 
 ### Login and test accounts
 
-Every request needs a login, except Spring's error page (REQ-S-23); this includes `/actuator/health` until the Docker setup (KAN-45) decides how its health check logs in. The backend uses HTTP Basic: send the account email and password with each request, for example `curl -u ayse.yilmaz@library.test:member123 http://localhost:8080/api/places`. `GET /api/auth/me` returns the logged-in account and its role (the frontend's login check). Without a login the API answers 401; a member calling a staff function gets 403. Passwords are stored only as BCrypt hashes (NFR-05).
+Every request needs a login, except Spring's error page and `/actuator/health` (REQ-S-23; the health status is open for the Docker Compose health check, KAN-45). The backend uses HTTP Basic: send the account email and password with each request, for example `curl -u ayse.yilmaz@library.test:member123 http://localhost:8080/api/places`. `GET /api/auth/me` returns the logged-in account and its role (the frontend's login check). Without a login the API answers 401; a member calling a staff function gets 403. Passwords are stored only as BCrypt hashes (NFR-05).
 
 If your `lms-back/data/app.db` was created before KAN-34, delete it once (see "Resetting the synthetic seed data") so the `users` table gets the new `password_hash` and `role` columns.
 
@@ -121,6 +159,7 @@ In development, requests to `/api` are forwarded to the backend by the Vite prox
 | `docs/08-change-and-risk-log.md` | Change log and risk register | available |
 | `docs/09-ai-usage-log.md` | AI usage log (added at the end of the project) | planned |
 | `docs/10-ui-design.md` | UI design and wireframes | planned |
+| `docs/12-deployment.md` | Docker Compose deployment and deployment records | available |
 | `docs/meetings/` | Meeting notes | available |
 
 ## Contribution rules

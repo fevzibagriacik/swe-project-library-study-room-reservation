@@ -43,6 +43,18 @@ class SecurityIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // KAN-45 (proposal Section 10): Docker Compose and the deployment check call the health
+    // endpoint without an account. Only the health status is open; the other actuator
+    // endpoints still need a login.
+    @Test
+    void healthEndpointIsOpenWithoutLoginAndOtherActuatorEndpointsAreNot() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+        mockMvc.perform(get("/actuator"))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test
     void wrongPasswordOrUnknownAccountIsRejectedWith401() throws Exception {
         mockMvc.perform(get("/api/places").with(httpBasic(MEMBER, "wrong-password")))
