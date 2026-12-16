@@ -144,3 +144,34 @@ KAN-38 acceptance criterion 4 (if no place is free, the list is empty): `listIsE
 ### Defects and findings
 
 None found in this item.
+
+## KAN-43 Automated NFR checks in CI (Taşkın)
+
+**Checks:** NFR-01 (`POST /api/bookings`), NFR-02 (`GET /api/places/free`) and NFR-05 (stored passwords) in `lms-back/src/test/java/.../nfr/PerformanceNfrIntegrationTest.java`, run by `./mvnw -B verify` in CI. The test seeds the data set of SRS Section 7 (324 places, 6,000 synthetic members with one shared BCrypt hash, 25,872 Confirmed bookings over 14 days), starts the application on a real port with the production pool size (5), and sends HTTP requests from 20 client threads without pause until at least 1,000 are answered. It writes the measured values, the thresholds and the environment to the build log (`[NFR]` lines), the job summary and the `nfr-results` artifact before it checks the thresholds, so a missed threshold is still recorded. Team decision in the KAN-43 review (2026-12-15): until the login is fixed in KAN-53, a missed p95 of NFR-01 or NFR-02 is shown as a GitHub Actions warning and recorded as NOT MET, but does not fail the build. Unanswered requests, HTTP 5xx, unexpected status codes and NFR-05 still fail it.
+
+**Not a TDD cycle:** the item measures existing behaviour and adds no production code.
+
+### Defects and findings
+
+| ID | Found in | Problem | Fix | Commit |
+|----|----------|---------|-----|--------|
+| D-12 | First CI run of the KAN-43 checks (2026-12-15, `c78db69`), repeated in `188c9a8` and `0098874` | NFR-01 and NFR-02 are not met on the CI runner: p95 1,154–1,405 ms against 500 ms, 0 HTTP 5xx. The CI job failed on both thresholds. On a 10-CPU laptop the same test gives p95 about 240 ms. | Open: the login is fixed in KAN-53 (team decision in the KAN-43 review, 2026-12-15). Until then the missed p95 is a CI warning, not a failure | – |
+
+### Root cause analysis: D-12
+
+1. **Problem.** With 20 concurrent clients, the p95 response time is about 1.3 s on the CI runner for both endpoints, more than twice the threshold.
+2. **Evidence** (CI run of `0098874`, 2026-12-15; values printed by the test):
+   - Both endpoints have the same throughput (17.2 and 18.0 requests/s) and the same p50 (about 1.1 s), although one writes a booking and the other reads about 26,000 bookings. The bottleneck is therefore in a step that both requests share, not in the database work of either endpoint.
+   - The runner has 2 CPUs. One BCrypt verification (cost 10) takes 73 ms there, so BCrypt alone allows at most about 27 requests/s (2 × 1000 / 73). The measured 18 requests/s is about two thirds of that limit; the load client and the JaCoCo agent use the same 2 CPUs.
+   - With 20 clients that never pause, the waiting time follows from the throughput: 20 / 18 requests/s ≈ 1.1 s, which matches the measured p50.
+3. **Why chain.**
+   - Why is p95 above 500 ms? Requests wait in a queue for the CPU.
+   - Why do they queue? The server handles only about 18 requests/s on 2 CPUs.
+   - Why so few? Each request spends about 73 ms of CPU on a BCrypt verification before the controller runs.
+   - Why is there a BCrypt verification on every request? Login is HTTP Basic with a stateless session (`SecurityConfig`, KAN-34): the password is sent and checked with every request instead of once per login.
+4. **Root cause.** The authentication design checks the password with a deliberately slow hash on every request; the NFR workload (20 clients without pause) and the 2-CPU CI runner turn that cost into queueing time.
+5. **Decision** (KAN-43 review, 2026-12-15): the login is fixed in a separate item, KAN-53, after the progress report; KAN-43 only measures and records. Options considered for KAN-53 (they change the login design of KAN-34):
+   - Check the password once at login and use a session or a token for later requests, so that BCrypt runs once per login.
+   - Lower the BCrypt cost factor (for example 10 → 8, about four times less work per verification). NFR-05 stays met; the hashes become cheaper to attack.
+   - Changing the threshold or the workload is not proposed: they were accepted by the client (2026-12-11) and would need a change request.
+6. **Status.** Open until KAN-53 is merged. The three failed CI runs (`c78db69`, `188c9a8`, `0098874`) are kept as evidence; from the review on, a missed p95 is a CI warning and the job stays green as long as there is no HTTP 5xx, no unexpected status code and NFR-05 is met.
