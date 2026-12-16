@@ -158,4 +158,22 @@ class GroupBookingIntegrationTest {
         assertRejected(BookingRejectionReason.INVALID_GROUP_SIZE,
                 groupWith(new GroupMemberRequest("", "ali.demir@library.test")).subList(0, 3));
     }
+
+    // KAN-40 acceptance criterion: an email without an account is rejected with NOT_A_MEMBER.
+    // A staff account is registered, but it is no library member (SQ-16).
+    @ParameterizedTest(name = "{0} is rejected with NOT_A_MEMBER")
+    @ValueSource(strings = {"unknown.person@library.test", "staff@library.test"})
+    void rejectsEmailOfNoRegisteredMember(String email) {
+        assertRejected(BookingRejectionReason.NOT_A_MEMBER,
+                groupWith(new GroupMemberRequest("Somebody Else", email)));
+    }
+
+    // DT-01 (R9 before R10): an unknown email that is listed twice.
+    @Test
+    void duplicateComesBeforeNotAMember() {
+        GroupMemberRequest unknown = new GroupMemberRequest("Somebody Else", "unknown.person@library.test");
+        List<GroupMemberRequest> group = groupWith(unknown);
+        group.set(2, unknown);
+        assertRejected(BookingRejectionReason.DUPLICATE_GROUP_MEMBER, group);
+    }
 }
