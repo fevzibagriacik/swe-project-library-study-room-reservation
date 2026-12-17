@@ -176,7 +176,8 @@ class BookingControllerIntegrationTest {
     // REQ-S-23: login is required.
     @Test
     void requestWithoutLoginIsRejectedWith401() throws Exception {
-        mockMvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON)
+        // With a valid CSRF token (KAN-53), so the 401 comes from the missing login.
+        mockMvc.perform(post("/api/bookings").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(body(g03, "10:00", "12:00")))
                 .andExpect(status().isUnauthorized());
         assertEquals(0, bookingRepository.count());

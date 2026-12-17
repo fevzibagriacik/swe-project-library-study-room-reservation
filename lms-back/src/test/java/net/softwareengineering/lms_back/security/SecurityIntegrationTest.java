@@ -53,7 +53,8 @@ class SecurityIntegrationTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        // With a valid CSRF token (KAN-53), so the 401 comes from the missing login.
+        mockMvc.perform(post("/api/users").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
     }
 

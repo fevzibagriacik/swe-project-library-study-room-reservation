@@ -12,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -65,6 +66,14 @@ public class AuthController {
 
         LibraryUserPrincipal principal = (LibraryUserPrincipal) authentication.getPrincipal();
         return ResponseEntity.ok(userService.getUser(principal.getId()));
+    }
+
+    // KAN-53: reading the token makes Spring Security write it to the XSRF-TOKEN cookie.
+    // The React app calls this once before its first POST (the login).
+    @GetMapping("/csrf")
+    public ResponseEntity<Void> csrf(CsrfToken token) {
+        token.getToken();
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")

@@ -30,8 +30,10 @@ public class SecurityConfig {
         AuthenticationEntryPoint unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
 
         http
-                // No session cookie is used, so there is no cookie a CSRF attack could misuse.
-                .csrf(csrf -> csrf.disable())
+                // KAN-53: the login is kept in a session cookie, which the browser sends by itself, so
+                // every POST also needs the CSRF token. spa(): the token is in the XSRF-TOKEN cookie
+                // (readable by the React app) and must come back in the X-XSRF-TOKEN header.
+                .csrf(csrf -> csrf.spa())
                 .authorizeHttpRequests(auth -> auth
                         // Spring's error page, so a 404 or 400 is not turned into a 401.
                         .requestMatchers("/error").permitAll()
@@ -40,6 +42,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // KAN-53: the login call itself checks the email and password.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        // KAN-53: the CSRF token is needed before the login, which is a POST too.
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         // Every other request needs a login. Staff functions are marked
                         // with @PreAuthorize("hasRole('STAFF')") on the controller (403 for members).
                         .anyRequest().authenticated())

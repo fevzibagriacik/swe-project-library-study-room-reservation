@@ -135,6 +135,8 @@ class PerformanceNfrIntegrationTest {
     private int membersBookedPerDay;
     // Session cookie ("JSESSIONID=...") of each member of the load test, from the login.
     private final Map<String, String> sessionCookies = new ConcurrentHashMap<>();
+    // CSRF token from GET /api/auth/csrf, sent as cookie and X-XSRF-TOKEN header (KAN-53).
+    private String csrfToken;
 
     @BeforeAll
     void seedDataSet() throws Exception {
@@ -208,6 +210,10 @@ class PerformanceNfrIntegrationTest {
     // here, once per member; this time is not part of the measured response times.
     private void logInLoadMembers() throws Exception {
         List<String> emails = memberEmails.subList(membersBookedPerDay, membersBookedPerDay + MIN_ANSWERS + 2 * CLIENTS);
+        HttpResponse<String> csrf = client.send(HttpRequest.newBuilder(uri("/api/auth/csrf")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(204, csrf.statusCode(), "CSRF token");
+        csrfToken = cookieValue(csrf, "XSRF-TOKEN");
         ExecutorService pool = Executors.newFixedThreadPool(CLIENTS);
         long begin = System.nanoTime();
         try {
@@ -218,15 +224,13 @@ class PerformanceNfrIntegrationTest {
                             + "\"}";
                     HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri("/api/auth/login"))
                             .header("Content-Type", "application/json")
+                            .header("Cookie", "XSRF-TOKEN=" + csrfToken)
+                            .header("X-XSRF-TOKEN", csrfToken)
                             .POST(HttpRequest.BodyPublishers.ofString(body))
                             .timeout(Duration.ofSeconds(60))
                             .build(), HttpResponse.BodyHandlers.ofString());
                     assertEquals(200, response.statusCode(), "login of " + email);
-                    String cookie = response.headers().allValues("Set-Cookie").stream()
-                            .filter(c -> c.startsWith("JSESSIONID="))
-                            .map(c -> c.split(";", 2)[0])
-                            .findFirst().orElseThrow(() -> new AssertionError("no session cookie for " + email));
-                    sessionCookies.put(email, cookie);
+                    sessionCookies.put(email, cookieValue(response, "JSESSIONID"));
                     return null;
                 }));
             }
@@ -397,11 +401,20 @@ class PerformanceNfrIntegrationTest {
         return sorted[Math.max(0, rank - 1)];
     }
 
-    // KAN-53: the request carries the member's session cookie, not the password.
+    // KAN-53: the request carries the member's session cookie and the CSRF token, not the password.
     private HttpRequest authorized(HttpRequest.Builder builder, String email) {
-        return builder.header("Cookie", sessionCookies.get(email))
+        return builder.header("Cookie", "JSESSIONID=" + sessionCookies.get(email) + "; XSRF-TOKEN=" + csrfToken)
+                .header("X-XSRF-TOKEN", csrfToken)
                 .timeout(Duration.ofSeconds(60))
                 .build();
+    }
+
+    // Value of a cookie the response sets ("Set-Cookie: NAME=value; Path=/; ...").
+    private static String cookieValue(HttpResponse<String> response, String name) {
+        return response.headers().allValues("Set-Cookie").stream()
+                .filter(c -> c.startsWith(name + "="))
+                .map(c -> c.substring(name.length() + 1).split(";", 2)[0])
+                .findFirst().orElseThrow(() -> new AssertionError("no " + name + " cookie"));
     }
 
     private URI uri(String pathAndQuery) {
