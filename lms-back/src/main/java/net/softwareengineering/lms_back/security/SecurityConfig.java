@@ -2,11 +2,13 @@ package net.softwareengineering.lms_back.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -28,19 +30,27 @@ public class SecurityConfig {
         http
                 // No session cookie is used, so there is no cookie a CSRF attack could misuse.
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // Spring's error page, so a 404 or 400 is not turned into a 401.
                         .requestMatchers("/error").permitAll()
                         // KAN-45: Docker Compose and the deployment check read the health status
                         // without an account. Only the health endpoint is open.
                         .requestMatchers("/actuator/health").permitAll()
+                        // KAN-53: the login call itself checks the email and password.
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         // Every other request needs a login. Staff functions are marked
                         // with @PreAuthorize("hasRole('STAFF')") on the controller (403 for members).
                         .anyRequest().authenticated())
                 .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorized));
         return http.build();
+    }
+
+    // KAN-53: AuthController checks the password at login with the same manager Spring Security
+    // uses (LibraryUserDetailsService + BCrypt).
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
     }
 
     @Bean
