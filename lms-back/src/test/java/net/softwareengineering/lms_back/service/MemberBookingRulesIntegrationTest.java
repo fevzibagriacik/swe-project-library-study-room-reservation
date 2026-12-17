@@ -157,4 +157,16 @@ class MemberBookingRulesIntegrationTest {
         assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "12:00")));
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i06, at(TODAY, "13:00"), at(TODAY, "14:00"));
     }
+
+    // ---- Day of use, not day of request (SQ-02) ----
+
+    @Test
+    void bookingMadeOnMondayForWednesdayCountsOnWednesday() {
+        // Today is Monday 2026-12-14.
+        bookingService.create(seat12, member, at(WEDNESDAY, "10:00"), at(WEDNESDAY, "13:00"));
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "13:00")));
+        assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05,
+                at(WEDNESDAY, "14:00"), at(WEDNESDAY, "15:00"));
+    }
 }
