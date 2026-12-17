@@ -57,6 +57,23 @@ class SessionLoginIntegrationTest {
                 .andExpect(jsonPath("$.email").value(MEMBER));
     }
 
+    // After logout the old session is rejected, even if someone kept its cookie.
+    @Test
+    void afterLogoutTheOldSessionIsRejectedWith401() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(MEMBER, UserSeedLoader.MEMBER_PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+
+        mockMvc.perform(post("/api/auth/logout").with(csrf()).session(session))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/places").session(session))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test
     void loginWithWrongPasswordIsRejectedWith401() throws Exception {
         mockMvc.perform(post("/api/auth/login").with(csrf())
