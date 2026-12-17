@@ -2,6 +2,7 @@ package net.softwareengineering.lms_back.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -71,6 +72,14 @@ class SessionLoginIntegrationTest {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/places").session(session))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // The password is no longer accepted on ordinary requests: an HTTP Basic header
+    // would make BCrypt run on every request again (D-12).
+    @Test
+    void basicHeaderWithCorrectPasswordIsNoLongerAccepted() throws Exception {
+        mockMvc.perform(get("/api/places").with(httpBasic(MEMBER, UserSeedLoader.MEMBER_PASSWORD)))
                 .andExpect(status().isUnauthorized());
     }
 
