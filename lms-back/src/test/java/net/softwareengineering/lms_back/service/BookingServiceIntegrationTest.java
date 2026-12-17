@@ -41,6 +41,9 @@ class BookingServiceIntegrationTest {
 
     // Seeded synthetic member (KAN-34, UserSeedLoader).
     private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
+    // KAN-36: the existing booking belongs to another member, so the daily limit (REQ-S-11)
+    // and one place at a time (REQ-S-13) of the tested member do not hide the OVERLAP check.
+    private static final String OTHER_MEMBER_EMAIL = "ali.demir@library.test";
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
     // The service checks the time rules (REQ-S-07, REQ-S-08) against "now", so the tests use a
@@ -70,6 +73,7 @@ class BookingServiceIntegrationTest {
     private Long g03;
     private Long g04;
     private Long member;
+    private Long otherMember;
 
     @BeforeEach
     void setUp() {
@@ -77,9 +81,10 @@ class BookingServiceIntegrationTest {
         g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
         g04 = placeRepository.findByCode("G-04").orElseThrow().getId();
         member = userRepository.findByEmail(MEMBER_EMAIL).orElseThrow().getId();
+        otherMember = userRepository.findByEmail(OTHER_MEMBER_EMAIL).orElseThrow().getId();
 
         // Existing Confirmed booking of S-02: G-03, 10:00-12:00.
-        bookingService.create(g03, member, at("10:00"), at("12:00"));
+        bookingService.create(g03, otherMember, at("10:00"), at("12:00"));
     }
 
     private static LocalDateTime at(String time) {
