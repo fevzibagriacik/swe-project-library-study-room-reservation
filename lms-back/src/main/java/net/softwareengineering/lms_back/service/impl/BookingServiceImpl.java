@@ -3,6 +3,7 @@ package net.softwareengineering.lms_back.service.impl;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -56,7 +57,7 @@ public class BookingServiceImpl implements BookingService {
         bookingTimeRules.validate(start, end);
 
         // REQ-S-22 step 7: the group list of a group room (REQ-S-14).
-        ensureValidGroup(place, groupMembers);
+        ensureValidGroup(place, booker, groupMembers);
 
         // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
         ensureWithinDailyLimit(bookerId, start, end);
@@ -67,12 +68,26 @@ public class BookingServiceImpl implements BookingService {
     }
 
     // REQ-S-14: only a group room booking has a group list. A seat or an individual room needs none.
-    private void ensureValidGroup(Place place, List<GroupMemberRequest> groupMembers) {
+    private void ensureValidGroup(Place place, User booker, List<GroupMemberRequest> groupMembers) {
         if (place.getType() != PlaceType.GROUP_ROOM) {
             return;
         }
-        groupMemberRules.validate(place.getCapacity(), groupMembers);
-        ensureRegisteredMembers(groupMembers);
+        List<GroupMemberRequest> people = withBooker(booker, groupMembers);
+        groupMemberRules.validate(place.getCapacity(), people);
+        ensureRegisteredMembers(people);
+    }
+
+    // IR-09: the booker is always one of the people. If the request does not list them, their
+    // entry is taken from the logged-in account.
+    private List<GroupMemberRequest> withBooker(User booker, List<GroupMemberRequest> groupMembers) {
+        List<GroupMemberRequest> people = new ArrayList<>(groupMembers == null ? List.of() : groupMembers);
+        boolean listed = people.stream()
+                .anyMatch(person -> person != null && booker.getEmail().equals(person.getEmail()));
+        if (!listed) {
+            people.add(0, new GroupMemberRequest(
+                    booker.getFirstName() + " " + booker.getLastName(), booker.getEmail()));
+        }
+        return people;
     }
 
     // REQ-S-14 (SQ-16): every email belongs to a registered library member; a staff account is
