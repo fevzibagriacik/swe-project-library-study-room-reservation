@@ -256,4 +256,42 @@ class GroupBookingIntegrationTest {
         assertRejected(BookingRejectionReason.DAILY_LIMIT, placeId("S-012"),
                 memberId("ali.demir@library.test"), "14:00", "16:00", List.of());
     }
+
+    // KAN-40 acceptance criterion, REQ-S-13 (client review 2026-12-06): a listed group member
+    // holds the group booking, so their own booking at the same time is rejected.
+    @Test
+    void listedGroupMemberCannotBookAnotherPlaceAtTheSameTime() {
+        bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4));
+
+        assertRejected(BookingRejectionReason.MEMBER_OVERLAP, placeId("S-012"),
+                memberId("ali.demir@library.test"), "10:00", "11:00", List.of());
+    }
+
+    // REQ-S-13: Elif books G-04 and lists Ali, Zeynep and Emre, who are in G-03 until 12:00.
+    @Test
+    void secondGroupBookingWithTheSamePeopleAtTheSameTimeIsRejected() {
+        bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4));
+
+        assertRejected(BookingRejectionReason.MEMBER_OVERLAP, placeId("G-04"),
+                memberId("elif.sahin@library.test"), "11:00", "12:00", PEOPLE.subList(1, 5));
+    }
+
+    // REQ-S-13: one listed person already has a seat at that time.
+    @Test
+    void groupBookingIsRejectedIfOneMemberHasAnotherPlaceAtTheSameTime() {
+        bookingService.create(placeId("S-012"), memberId("ali.demir@library.test"),
+                at("11:00"), at("12:00"), List.of());
+
+        assertRejected(BookingRejectionReason.MEMBER_OVERLAP, g03, booker, "10:00", "12:00", group(4));
+    }
+
+    // REQ-S-13: the next hour does not overlap.
+    @Test
+    void listedGroupMemberMayBookTheNextHour() {
+        bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4));
+
+        bookingService.create(placeId("S-012"), memberId("ali.demir@library.test"),
+                at("12:00"), at("13:00"), List.of());
+        assertEquals(2, bookingRepository.count());
+    }
 }
