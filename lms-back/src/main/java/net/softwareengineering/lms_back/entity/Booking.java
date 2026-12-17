@@ -1,5 +1,6 @@
 package net.softwareengineering.lms_back.entity;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -47,4 +48,12 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BookingState state;
+
+    // REQ-S-11: hours of this booking that count toward the booker's daily limit.
+    public long countedHours() {
+        if (state == BookingState.CONFIRMED) {
+            return Duration.between(start, end).toHours();
+        }
+        return 0;
+    }
 }

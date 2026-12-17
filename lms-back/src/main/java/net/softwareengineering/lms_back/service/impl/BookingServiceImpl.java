@@ -25,6 +25,9 @@ import net.softwareengineering.lms_back.service.BookingService;
 @AllArgsConstructor
 public class BookingServiceImpl implements BookingService {
 
+    // REQ-S-11 (CR-01): at most 3 counted hours per member and day.
+    private static final long DAILY_LIMIT_HOURS = 3;
+
     private final BookingRepository bookingRepository;
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
@@ -65,11 +68,10 @@ public class BookingServiceImpl implements BookingService {
                 .findByBookerIdAndStartGreaterThanEqualAndStartLessThan(
                         bookerId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
-                .filter(b -> b.getState() == BookingState.CONFIRMED)
-                .mapToLong(b -> Duration.between(b.getStart(), b.getEnd()).toHours())
+                .mapToLong(Booking::countedHours)
                 .sum();
         long newHours = Duration.between(start, end).toHours();
-        if (countedHours + newHours > 3) {
+        if (countedHours + newHours > DAILY_LIMIT_HOURS) {
             throw new DailyLimitException("A member can book at most 3 hours on one day.");
         }
     }
