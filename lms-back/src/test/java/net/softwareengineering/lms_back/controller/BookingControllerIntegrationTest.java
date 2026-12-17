@@ -1,5 +1,7 @@
 package net.softwareengineering.lms_back.controller;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -179,5 +181,24 @@ class BookingControllerIntegrationTest {
         book(STAFF, UserSeedLoader.STAFF_PASSWORD, body(g03, "10:00", "12:00"))
                 .andExpect(status().isForbidden());
         assertEquals(0, bookingRepository.count());
+    }
+
+    // FS-01 outputs, S-04: the booking is stored with all people of the group.
+    @Test
+    void groupBookingIsAnsweredWithAllParticipants() throws Exception {
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "10:00", "12:00"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.participants[*].email", containsInAnyOrder(MEMBER,
+                        "zeynep.kaya@library.test", "emre.celik@library.test", "elif.sahin@library.test")));
+    }
+
+    // FS-01: the only participant of a seat booking is the booker.
+    @Test
+    void seatBookingIsAnsweredWithTheBookerAsOnlyParticipant() throws Exception {
+        Long seat = placeRepository.findByCode("S-001").orElseThrow().getId();
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(seat, "10:00", "12:00", "null"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.participants[*].name", contains("Ayşe Yılmaz")))
+                .andExpect(jsonPath("$.participants[*].email", contains(MEMBER)));
     }
 }
