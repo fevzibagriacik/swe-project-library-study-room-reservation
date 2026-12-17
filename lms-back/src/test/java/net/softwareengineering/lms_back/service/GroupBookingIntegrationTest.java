@@ -176,4 +176,20 @@ class GroupBookingIntegrationTest {
         group.set(2, unknown);
         assertRejected(BookingRejectionReason.DUPLICATE_GROUP_MEMBER, group);
     }
+
+    // IR-09, DT-01 note: the booker's entry is taken from the logged-in account, so a list of
+    // the 3 other people is complete for G-03.
+    @Test
+    void acceptsThreeOthersBecauseTheBookerComesFromTheAccount() {
+        Booking booking = bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4).subList(1, 4));
+
+        assertEquals(BookingState.CONFIRMED, booking.getState());
+        assertEquals(1, bookingRepository.count());
+    }
+
+    // IR-09: the booker is always one of the people; 4 others and the booker are 5 people.
+    @Test
+    void rejectsFourOthersBecauseTheBookerIsCounted() {
+        assertRejected(BookingRejectionReason.INVALID_GROUP_SIZE, PEOPLE.subList(1, 5));
+    }
 }
