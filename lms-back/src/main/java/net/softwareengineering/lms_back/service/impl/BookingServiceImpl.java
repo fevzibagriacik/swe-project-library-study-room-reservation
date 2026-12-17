@@ -60,7 +60,10 @@ public class BookingServiceImpl implements BookingService {
         List<User> participants = participantsOf(place, booker, groupMembers);
 
         // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
-        ensureWithinDailyLimit(bookerId, start, end);
+        // The daily limit looks at every participant.
+        for (User participant : participants) {
+            ensureWithinDailyLimit(participant.getId(), start, end);
+        }
         ensureNoOverlap(placeId, start, end);
         ensureMemberHasNoOverlap(bookerId, start, end);
 
@@ -115,11 +118,10 @@ public class BookingServiceImpl implements BookingService {
     }
 
     // REQ-S-11: the day of use counts (the day of start), not the day of the request (SQ-02).
-    private void ensureWithinDailyLimit(Long bookerId, LocalDateTime start, LocalDateTime end) {
+    private void ensureWithinDailyLimit(Long memberId, LocalDateTime start, LocalDateTime end) {
         LocalDate day = start.toLocalDate();
         long countedHours = bookingRepository
-                .findByBookerIdAndStartGreaterThanEqualAndStartLessThan(
-                        bookerId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
+                .findByMemberStartingBetween(memberId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
                 .mapToLong(Booking::countedHours)
                 .sum();
