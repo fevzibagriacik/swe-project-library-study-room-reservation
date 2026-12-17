@@ -60,12 +60,14 @@ public class BookingServiceImpl implements BookingService {
         List<User> participants = participantsOf(place, booker, groupMembers);
 
         // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
-        // The daily limit looks at every participant.
+        // The daily limit and the member overlap look at every participant.
         for (User participant : participants) {
             ensureWithinDailyLimit(participant.getId(), start, end);
         }
         ensureNoOverlap(placeId, start, end);
-        ensureMemberHasNoOverlap(bookerId, start, end);
+        for (User participant : participants) {
+            ensureMemberHasNoOverlap(participant.getId(), start, end);
+        }
 
         Booking booking = new Booking(null, place, booker, start, end, BookingState.CONFIRMED);
         booking.getParticipants().addAll(participants);
@@ -131,11 +133,11 @@ public class BookingServiceImpl implements BookingService {
         }
     }
 
-    // REQ-S-13: a member holds one place at a time, also across different places.
-    private void ensureMemberHasNoOverlap(Long bookerId, LocalDateTime start, LocalDateTime end) {
-        if (bookingRepository.existsByBookerIdAndStateAndStartBeforeAndEndAfter(
-                bookerId, BookingState.CONFIRMED, end, start)) {
-            throw new MemberOverlapException("You already have a booking in this interval.");
+    // REQ-S-13: a member holds one place at a time, also across different places. A listed group
+    // member holds the group booking.
+    private void ensureMemberHasNoOverlap(Long memberId, LocalDateTime start, LocalDateTime end) {
+        if (bookingRepository.existsByMemberOverlapping(memberId, BookingState.CONFIRMED, start, end)) {
+            throw new MemberOverlapException("A person of this booking already has a booking in this interval.");
         }
     }
 }
