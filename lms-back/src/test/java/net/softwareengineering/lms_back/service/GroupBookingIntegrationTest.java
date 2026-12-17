@@ -294,4 +294,40 @@ class GroupBookingIntegrationTest {
                 at("12:00"), at("13:00"), List.of());
         assertEquals(2, bookingRepository.count());
     }
+
+    // REQ-S-22, DT-01 (R6 before R7): the booking has ended and the list is too short.
+    @Test
+    void timeRulesComeBeforeGroupRules() {
+        BookingRejectedException ex = assertThrows(BookingRejectedException.class,
+                () -> bookingService.create(g03, booker, LocalDateTime.of(2026, 12, 14, 8, 0),
+                        LocalDateTime.of(2026, 12, 14, 9, 0), group(3)));
+
+        assertEquals(BookingRejectionReason.ENDED, ex.getReason());
+    }
+
+    // DT-01 (R10 before R11): the booker has no hours left and one email is unknown.
+    @Test
+    void notAMemberComesBeforeDailyLimit() {
+        bookingService.create(placeId("S-012"), booker, at("14:00"), at("17:00"), List.of());
+
+        assertRejected(BookingRejectionReason.NOT_A_MEMBER, g03, booker, "10:00", "12:00",
+                groupWith(new GroupMemberRequest("Somebody Else", "unknown.person@library.test")));
+    }
+
+    // DT-01 (R11 before R15): the same people ask for the same 2 hours of G-03 again.
+    @Test
+    void dailyLimitOfGroupComesBeforeOverlap() {
+        bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4));
+
+        assertRejected(BookingRejectionReason.DAILY_LIMIT, g03, booker, "10:00", "12:00", group(4));
+    }
+
+    // DT-01 (R15 before R16): 1 more hour is inside the daily limit, but G-03 is taken and the
+    // people are in it at that time.
+    @Test
+    void overlapComesBeforeMemberOverlap() {
+        bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4));
+
+        assertRejected(BookingRejectionReason.OVERLAP, g03, booker, "11:00", "12:00", group(4));
+    }
 }
