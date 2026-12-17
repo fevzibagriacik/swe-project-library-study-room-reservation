@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -81,6 +82,34 @@ class SessionLoginIntegrationTest {
     void basicHeaderWithCorrectPasswordIsNoLongerAccepted() throws Exception {
         mockMvc.perform(get("/api/places").with(httpBasic(MEMBER, UserSeedLoader.MEMBER_PASSWORD)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    // With a session cookie the browser sends the login on its own, so a state-changing request
+    // must also carry the CSRF token that only the React app can read (KAN-53 criterion).
+    @Test
+    void requestWithSessionButWithoutCsrfTokenIsRejectedWith403() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(MEMBER, UserSeedLoader.MEMBER_PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+
+        mockMvc.perform(post("/api/bookings").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"placeId\": 1, \"start\": \"2030-01-07T10:00:00\", \"end\": \"2030-01-07T11:00:00\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/auth/logout").session(session))
+                .andExpect(status().isForbidden());
+    }
+
+    // The React app asks for the CSRF token before its first POST (the login); the token comes
+    // in the XSRF-TOKEN cookie, which the app reads and sends back in the X-XSRF-TOKEN header.
+    @Test
+    void csrfTokenIsHandedOutWithoutLogin() throws Exception {
+        mockMvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().exists("XSRF-TOKEN"));
     }
 
     @Test
