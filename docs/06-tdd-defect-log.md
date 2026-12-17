@@ -122,6 +122,30 @@ The KAN-28 tests checked the rejecting rule through the exception message. They 
 |----|----------|---------|-----|--------|
 | D-10 | KAN-31 Cycle 1 Red | With a pool of 5 connections, simultaneous requests for a free place all read "no overlap" in parallel. SQLite let one insert through and stopped the others with `SQLITE_BUSY` (`CannotAcquireLockException`), so those members would get a server error (HTTP 500) instead of `OVERLAP`. The production data source also had no `busy_timeout`, so a request never waited for the lock. | Transactions start as `IMMEDIATE` and wait up to 10 s for the write lock (AD-07) | `cf11b4a` |
 
+## KAN-54 Controlled fault injection on the overlap rule (Fevzi)
+
+**This is a controlled exercise, not a defect.** The fault was introduced on purpose in a separate clone and was never committed or pushed (course guide Section 7, proposal Section 10).
+
+**Rule:** REQ-S-09 (REQ-C1, BR-10): a booking that overlaps a Confirmed booking of the same place is rejected with `OVERLAP`; back-to-back bookings are accepted.
+**Base commit:** `26b75e1` (`main`)
+**Changed lines:** the overlap query in `repository/BookingRepository.java` and its call in `ensureNoOverlap` (`service/impl/BookingServiceImpl.java`)
+
+| | Method name | Condition |
+|---|-------------|-----------|
+| Correct | `existsByPlaceIdAndStateAndStartBeforeAndEndAfter` | `start < :end and end > :start` |
+| Faulty | `existsByPlaceIdAndStateAndStartLessThanEqualAndEndGreaterThanEqual` | `start <= :end and end >= :start` |
+
+**Why this fault:** a wrong comparison at a boundary is a small and common mistake. The code still compiles and real overlaps are still rejected; only back-to-back bookings are wrongly rejected.
+
+| Step | Command | Result (local run, 2026-12-17) |
+|------|---------|--------------------------------|
+| With the fault | `./mvnw test` | 114 run, 2 failed (14:15) |
+| Correct code restored (`git restore .`) | `./mvnw test` | 114 run, 0 failed (14:21) |
+
+**Detected by:** `BookingServiceIntegrationTest.acceptsAdjacentBooking`, both rows (`09:00–10:00` and `12:00–13:00` next to the existing `10:00–12:00` booking): `Unexpected exception thrown: net.softwareengineering.lms_back.exception.BookingOverlapException: The place is already booked in this interval.`
+
+**Conclusion:** the tests detect this boundary fault. Only `acceptsAdjacentBooking` failed, so this test must be kept when the overlap rule changes.
+
 ## KAN-38 Free place search (Taşkın)
 
 **Rule:** REQ-S-03 (REQ-U-01): list the places that are free for the whole requested interval on a date, filtered by floor and type. A place is free when no Confirmed booking overlaps `[start, end)` (REQ-S-09); a Cancelled booking does not block it. The search interval follows REQ-S-04, REQ-S-06 and REQ-S-07, and an invalid interval is rejected with their reason codes (HTTP 400 `{"reason": "<CODE>"}`). Maintenance closures (REQ-S-19) and closed days (REQ-S-20) are not implemented yet, so they are not part of this item.
