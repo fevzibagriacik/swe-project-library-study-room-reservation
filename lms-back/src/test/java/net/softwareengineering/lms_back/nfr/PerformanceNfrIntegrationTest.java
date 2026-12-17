@@ -20,13 +20,13 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -63,6 +63,8 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 // threads send HTTP requests without pause until at least 1,000 are answered. The measured
 // values are written to target/nfr-results/nfr-results.md, to the GitHub Actions job summary
 // and to the build log (lines starting with [NFR]).
+// KAN-53: before the measurement every member of the load test logs in once with
+// POST /api/auth/login; the measured requests carry only the session cookie.
 // Team decision in the KAN-43 review (2026-12-15): a missed p95 of NFR-01 or NFR-02 does not
 // fail the build until the login is fixed (KAN-53, D-12); it is recorded as NOT MET and shown
 // as a GitHub Actions warning. Unanswered requests, HTTP 5xx, unexpected status codes and
@@ -131,9 +133,11 @@ class PerformanceNfrIntegrationTest {
     private List<Long> freePlaces;
     private List<String> memberEmails;
     private int membersBookedPerDay;
+    // Session cookie ("JSESSIONID=...") of each member of the load test, from the login.
+    private final Map<String, String> sessionCookies = new ConcurrentHashMap<>();
 
     @BeforeAll
-    void seedDataSet() throws IOException {
+    void seedDataSet() throws Exception {
         Files.createDirectories(RESULTS.getParent());
         Files.deleteIfExists(RESULTS);
         append("# KAN-43 NFR check results\n\n" + environmentLines() + "\n");
@@ -196,6 +200,47 @@ class PerformanceNfrIntegrationTest {
         append("## Data set\n\n- Places: " + places.size() + " (booked from 09:00 to 21:00: " + booked
                 + ")\n- Accounts: " + accounts + " (synthetic members: " + MEMBERS + ")\n- Confirmed bookings: "
                 + bookings + " over " + WINDOW_DAYS + " days from " + TODAY + "\n\n");
+
+        logInLoadMembers();
+    }
+
+    // KAN-53: the members used by NFR-01 and NFR-02 log in once, CLIENTS at a time. BCrypt runs
+    // here, once per member; this time is not part of the measured response times.
+    private void logInLoadMembers() throws Exception {
+        List<String> emails = memberEmails.subList(membersBookedPerDay, membersBookedPerDay + MIN_ANSWERS + 2 * CLIENTS);
+        ExecutorService pool = Executors.newFixedThreadPool(CLIENTS);
+        long begin = System.nanoTime();
+        try {
+            List<Future<?>> logins = new ArrayList<>();
+            for (String email : emails) {
+                logins.add(pool.submit(() -> {
+                    String body = "{\"email\": \"" + email + "\", \"password\": \"" + UserSeedLoader.MEMBER_PASSWORD
+                            + "\"}";
+                    HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri("/api/auth/login"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(body))
+                            .timeout(Duration.ofSeconds(60))
+                            .build(), HttpResponse.BodyHandlers.ofString());
+                    assertEquals(200, response.statusCode(), "login of " + email);
+                    String cookie = response.headers().allValues("Set-Cookie").stream()
+                            .filter(c -> c.startsWith("JSESSIONID="))
+                            .map(c -> c.split(";", 2)[0])
+                            .findFirst().orElseThrow(() -> new AssertionError("no session cookie for " + email));
+                    sessionCookies.put(email, cookie);
+                    return null;
+                }));
+            }
+            for (Future<?> login : logins) {
+                login.get(10, TimeUnit.MINUTES);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        double seconds = (System.nanoTime() - begin) / 1e9;
+        append("## Login (not measured)\n\n- Each load test member logs in once with `POST /api/auth/login`"
+                + " (one BCrypt check per member); the measured requests carry only the session cookie\n"
+                + "- Logins: " + emails.size() + " in " + String.format(Locale.ROOT, "%.1f", seconds) + " s with "
+                + CLIENTS + " clients\n\n");
     }
 
     // NFR-05 inspection on the full data set: no stored password that is not a BCrypt hash.
@@ -352,10 +397,9 @@ class PerformanceNfrIntegrationTest {
         return sorted[Math.max(0, rank - 1)];
     }
 
+    // KAN-53: the request carries the member's session cookie, not the password.
     private HttpRequest authorized(HttpRequest.Builder builder, String email) {
-        String credentials = email + ":" + UserSeedLoader.MEMBER_PASSWORD;
-        return builder.header("Authorization",
-                "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8)))
+        return builder.header("Cookie", sessionCookies.get(email))
                 .timeout(Duration.ofSeconds(60))
                 .build();
     }
@@ -389,9 +433,9 @@ class PerformanceNfrIntegrationTest {
         }
     }
 
-    // Root cause check (KAN-43, first CI run missed NFR-01 and NFR-02): every request is
-    // authenticated with HTTP Basic, so every request verifies a BCrypt hash. The time of one
-    // verification bounds the throughput: at most CPUs x 1000 / (ms per verification) requests/s.
+    // Root cause check (KAN-43, first CI run missed NFR-01 and NFR-02): with HTTP Basic every
+    // request verified a BCrypt hash, so the time of one verification bounded the throughput:
+    // at most CPUs x 1000 / (ms per verification) requests/s (D-12). Kept after KAN-53 to compare.
     private String authenticationCost(String hash) {
         int warmUp = 5;
         int runs = 20;
@@ -407,11 +451,12 @@ class PerformanceNfrIntegrationTest {
         long median = Math.max(1, ms[runs / 2]);
         int cpus = Runtime.getRuntime().availableProcessors();
         return "## Authentication cost (root cause check)\n\n"
-                + "- Every request is authenticated with HTTP Basic (stateless), so every request verifies one BCrypt hash\n"
+                + "- Before KAN-53 every request was authenticated with HTTP Basic, so every request verified one"
+                + " BCrypt hash (D-12); since KAN-53 only the login does\n"
                 + "- BCrypt cost factor: " + hash.substring(4, 6) + "\n"
                 + "- One verification on this machine: median " + median + " ms (" + runs + " runs after " + warmUp
                 + " warm-up runs)\n"
-                + "- Upper bound from BCrypt alone: about " + cpus * 1000 / median + " requests/s (" + cpus
+                + "- Upper bound from BCrypt alone with HTTP Basic: about " + cpus * 1000 / median + " requests/s (" + cpus
                 + " CPUs x 1000 / " + median + " ms)\n\n";
     }
 

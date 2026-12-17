@@ -16,7 +16,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
-// REQ-S-23, REQ-U-11, NFR-05. Login method: HTTP Basic, stateless (decision AD-06 in docs/03-uml.md).
+// REQ-S-23, REQ-U-11, NFR-05. Login method: POST /api/auth/login checks the password once and keeps
+// the login in the server session (KAN-53, D-12; decision AD-06 in docs/03-uml.md).
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -24,8 +25,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // Plain 401 without a "WWW-Authenticate: Basic" header, so the browser shows no
-        // login pop-up and the React login page (KAN-39) handles the error itself.
+        // Plain 401 without a "WWW-Authenticate" header, so the browser shows no login
+        // pop-up and the React login page (KAN-39) handles the error itself.
         AuthenticationEntryPoint unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
 
         http
@@ -42,7 +43,6 @@ public class SecurityConfig {
                         // Every other request needs a login. Staff functions are marked
                         // with @PreAuthorize("hasRole('STAFF')") on the controller (403 for members).
                         .anyRequest().authenticated())
-                .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))
                 // KAN-53: logout ends the server session, so its cookie no longer works anywhere.
                 // 204 without a redirect, because the React app calls it with fetch.
                 .logout(logout -> logout
