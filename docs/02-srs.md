@@ -1,6 +1,6 @@
 ﻿# Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-31, KAN-33, KAN-37, KAN-38, KAN-43, KAN-45, KAN-39 · Version: 1.16 · Date: 2026-12-16
+Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-31, KAN-33, KAN-37, KAN-38, KAN-43, KAN-45, KAN-39, KAN-36 · Version: 1.17 · Date: 2026-12-17
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -727,14 +727,14 @@ earlier condition is false. For a seat or an individual room, C7 … C10 count a
 | R5 | `OUTSIDE_BOOKING_WINDOW` | REQ-S-07 | `BookingTimeRulesTest#rejectsBookingsOutsideFourteenDayWindow` | KAN-29 |
 | R6 | `ENDED` | REQ-S-08 | `BookingTimeRulesTest#rejectsBookingThatHasAlreadyEnded` | KAN-29 |
 | R7 … R10 | `INVALID_GROUP_SIZE`, `INVALID_GROUP_MEMBER`, `DUPLICATE_GROUP_MEMBER`, `NOT_A_MEMBER` | REQ-S-14 | planned | KAN-40 |
-| R11 | `DAILY_LIMIT` | REQ-S-11, REQ-S-12 | planned | KAN-36; group members KAN-40 |
+| R11 | `DAILY_LIMIT` | REQ-S-11, REQ-S-12 | `MemberBookingRulesIntegrationTest#withTwoHoursBookedTwoMoreHoursAreRejectedWithDailyLimit`, `MemberBookingRulesIntegrationTest#withTwoHoursBookedOneMoreHourIsAccepted`, counted hours `#hoursOfBookingCancelledByMemberCountInFull`, `#staffCancellationCountsWhenStaffChoseSo`, `#staffCancellationDoesNotCountWhenStaffChoseSo`, `#hoursLostThroughMaintenanceNeverCount`, `#completedBookingCounts`, day of use `#bookingMadeOnMondayForWednesdayCountsOnWednesday`; simultaneous requests `MemberDailyLimitConcurrencyIntegrationTest#twoSimultaneousRequestsKeepTheDailyLimit`; group members planned | KAN-36; group members KAN-40 |
 | R12 | `MEMBER_BLOCKED` | REQ-S-21 | planned | KAN-49 |
 | R13 | `CLOSED_DAY` | REQ-S-20 | planned | KAN-47 |
 | R14 | `PLACE_CLOSED` | REQ-S-19 | planned | KAN-48 |
 | R15 | `OVERLAP` | REQ-S-09, REQ-S-10 | `BookingServiceIntegrationTest#rejectsOverlappingBookingForSamePlace`; simultaneous requests `BookingConcurrencyIntegrationTest#simultaneousRequestsCreateExactlyOneBooking` | KAN-30; simultaneous requests KAN-31 |
-| R16 | `MEMBER_OVERLAP` | REQ-S-13 | planned | KAN-36; group members KAN-40 |
+| R16 | `MEMBER_OVERLAP` | REQ-S-13 | `MemberBookingRulesIntegrationTest#sameHourAtAnotherPlaceIsRejectedWithMemberOverlap`, `#nextHourAtAnotherPlaceIsAccepted`, `#cancelledBookingDoesNotBlockTheMember`; group members planned | KAN-36; group members KAN-40 |
 | R17 | Accept | REQ-S-04 … REQ-S-08 | `BookingTimeRulesTest#acceptsOneToThreeHours`, `BookingTimeRulesTest#acceptsBookingsTouchingOpeningOrClosingTime`, `BookingTimeRulesTest#acceptsBookingsWithinFourteenDayWindow`, `BookingTimeRulesTest#acceptsBookingForHourThatHasAlreadyStarted` (time rules only) | KAN-28, KAN-29 |
-| Order | first false condition | REQ-S-22 | `BookingTimeRulesTest#missingTimeComesBeforeNotFullHour`, `BookingTimeRulesTest#notFullHourComesBeforeInvalidDuration` (the example above), `BookingTimeRulesTest#invalidDurationComesBeforeOutsideOpeningHours`, `BookingServiceIntegrationTest#timeRulesComeBeforeOverlapCheck` (time rules before R15); other pairs planned: one test per pair of neighbouring columns | KAN-35 (R1 … R4, time rules before R15), then each item that connects its rule |
+| Order | first false condition | REQ-S-22 | `BookingTimeRulesTest#missingTimeComesBeforeNotFullHour`, `BookingTimeRulesTest#notFullHourComesBeforeInvalidDuration` (the example above), `BookingTimeRulesTest#invalidDurationComesBeforeOutsideOpeningHours`, `BookingServiceIntegrationTest#timeRulesComeBeforeOverlapCheck` (time rules before R15), `MemberBookingRulesIntegrationTest#dailyLimitIsCheckedBeforeMemberOverlap` (R11 before R16); other pairs planned: one test per pair of neighbouring columns | KAN-35 (R1 … R4, time rules before R15), then each item that connects its rule |
 
 The KAN-28 tests checked each time rule alone through its error message. KAN-35 changed them
 to check the reason code (IR-01, IR-06). The codes and the order were already implemented in
@@ -1092,3 +1092,4 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | 1.14 | 2026-12-15 | NFR-01, NFR-02 and NFR-05 checked automatically in CI (`PerformanceNfrIntegrationTest`): NFR-05 met; NFR-01 (p95 1,405 ms) and NFR-02 (p95 1,315 ms) **not met** on the 2-CPU CI runner, recorded as measured with environment, date and commit; cause BCrypt verification on every request (D-12), login fix in KAN-53; until then a missed p95 is a CI warning, not a failure (team decision in review); NFR-01 and NFR-02 Partially implemented (Section 7, Section 12) | KAN-43 |
 | 1.15 | 2026-12-15 | Docker Compose setup (proposal Section 10): `/actuator/health` open without login, all other actuator endpoints still need a login (REQ-S-23 boundaries, Section 8.2); NFR-06 checked automatically in CI after `docker compose down` and `up`: met (Section 7, Section 12) | KAN-45 |
 | 1.16 | 2026-12-16 | Member browser screens implemented in `lms-front` (login, free place search list view, create booking) with readable UI messages for all `REQ-S-22` reason codes; Section 12 traceability updated for `REQ-U-01`, `REQ-U-02`, `REQ-U-11` and `REQ-S-22` | KAN-39 |
+| 1.17 | 2026-12-17 | Daily limit and one place at a time for a member: counted hours on the day of use (Confirmed, Completed, member-cancelled, staff-counted; maintenance never) above 3 h rejected with `DAILY_LIMIT` (REQ-S-11), an overlapping booking of the same member at another place rejected with `MEMBER_OVERLAP` (REQ-S-13), two simultaneous requests of one member keep the limit (REQ-S-12); REQ-S-22 steps 8 and 13 connected; Section 6.8 R11 and R16 name their tests; group members planned (KAN-40); Section 12 updated | KAN-36 |
