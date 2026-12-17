@@ -192,3 +192,32 @@ None found in this item.
 ### Defects and findings
 
 None found in this item.
+
+## KAN-36 Daily limit and one place at a time for a member (Serhat)
+
+**Rules:** REQ-S-11 (REQ-C6, CR-01): a booking is rejected with `DAILY_LIMIT` if the member's counted hours on the day of use, with the new booking, would exceed 3 hours. Counted: Confirmed and Completed bookings, and Cancelled bookings with `countsTowardLimit` (member cancellation; staff cancellation if staff chose so); maintenance never counts. REQ-S-13 (REQ-C16): a booking that overlaps another Confirmed booking of the same member, also at another place, is rejected with `MEMBER_OVERLAP`. REQ-S-12: two simultaneous requests of one member keep the daily limit. Group members are done in KAN-40.
+**Code:** `entity/Booking.java` (`cancelReason`, `countsTowardLimit`, `countedHours()`), `entity/CancelReason.java` (new), `repository/BookingRepository.java`, `service/impl/BookingServiceImpl.java`, `exception/DailyLimitException.java`, `exception/MemberOverlapException.java` (new), `exception/BookingRejectionReason.java` · **Tests:** `service/MemberBookingRulesIntegrationTest.java` (12 tests), `service/MemberDailyLimitConcurrencyIntegrationTest.java` (1 test, repeated 10 times); fixed `Clock` `2026-12-14 09:00`, `Europe/Istanbul`
+
+### Test-only change before the cycles (not a TDD cycle)
+
+`BookingServiceIntegrationTest` and `BookingControllerIntegrationTest` used one member for the existing booking and the overlapping request (`10:00–12:00` then `09:00–12:00` or `11:00–13:00`). With the daily limit (REQ-S-22 step 8, before the overlap check in step 12) these requests would be rejected with `DAILY_LIMIT` instead of `OVERLAP`. The existing booking (service test) and the second request (controller test) now belong to `ali.demir@library.test`. All tests passed before and after this change. Commit: `<hash>`.
+
+### Cycles
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | Daily limit boundary: with 2 h booked, 1 h accepted, 2 h rejected with `DAILY_LIMIT` | `withTwoHoursBookedTwoMoreHoursAreRejectedWithDailyLimit` (S-012 `10:00–12:00`, then I-05 `12:00–14:00`); `withTwoHoursBookedOneMoreHourIsAccepted` added in the same commit. `DAILY_LIMIT` and an empty `DailyLimitException` added so the test compiles. <run>: `Expected BookingRejectedException to be thrown, but nothing was thrown` | `ensureWithinDailyLimit`: sum of the hours of the member's Confirmed bookings starting on the day of `start`, plus the new hours, more than 3 → `DailyLimitException` | `DAILY_LIMIT_HOURS = 3`; hour counting moved to `Booking.countedHours()` | `<red>` / `<green>` / `<refactor>` |
+| 2 | Counted hours: member cancellation counts in full, staff cancellation only if chosen, maintenance never | `hoursOfBookingCancelledByMemberCountInFull`, `staffCancellationCountsWhenStaffChoseSo` (3 h Cancelled at S-012, then 1 h at I-05). `CancelReason` and the fields `cancelReason`, `countsTowardLimit` added so the tests compile. <run>: nothing was thrown. `staffCancellationDoesNotCountWhenStaffChoseSo`, `hoursLostThroughMaintenanceNeverCount` and `completedBookingCounts` passed already and are not counted as Red. | `countedHours()` counts a Cancelled booking when `countsTowardLimit` is true | <change or "No useful refactoring"> | `<red>` / `<green>` / `<refactor>` |
+| 3 | One place at a time: S-012 and I-05 both `10:00–11:00` → `MEMBER_OVERLAP`; I-05 `11:00–12:00` accepted | `sameHourAtAnotherPlaceIsRejectedWithMemberOverlap`; `nextHourAtAnotherPlaceIsAccepted`, `cancelledBookingDoesNotBlockTheMember`, `dailyLimitIsCheckedBeforeMemberOverlap` in the same commit. <run>: nothing was thrown | `existsByBookerIdAndStateAndStartBeforeAndEndAfter` with `CONFIRMED`; `ensureMemberHasNoOverlap` after the place overlap check (REQ-S-22 step 13) | <change or "No useful refactoring"> | `<red>` / `<green>` / `<refactor>` |
+
+### Tests that passed on the first run (not TDD cycles)
+
+- `bookingMadeOnMondayForWednesdayCountsOnWednesday` (SQ-02): the check of Cycle 1 already uses the day of `start`. Commit: `<hash>`.
+- `twoSimultaneousRequestsKeepTheDailyLimit` (REQ-S-12, 10 repetitions, pool of 5): the `IMMEDIATE` transactions of KAN-31 (AD-07) already run the two requests one after the other. Commit: `<hash>`.
+
+### Defects and findings
+
+| ID | Found in | Problem | Fix | Commit |
+|----|----------|---------|-----|--------|
+| D-12 | KAN-36 preparation | Existing overlap tests used the same member for both bookings, so the daily limit (step 8) would hide the `OVERLAP` check (step 12). | Second member in those tests (see the test-only change above) | `<hash>` |
+
