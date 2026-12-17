@@ -1,0 +1,106 @@
+package net.softwareengineering.lms_back.service;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.TestPropertySource;
+
+import net.softwareengineering.lms_back.exception.BookingRejectedException;
+import net.softwareengineering.lms_back.exception.BookingRejectionReason;
+import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.PlaceRepository;
+import net.softwareengineering.lms_back.repository.UserRepository;
+
+// KAN-36: rules of one member across places.
+// REQ-S-11 daily limit (DAILY_LIMIT), REQ-S-13 one place at a time (MEMBER_OVERLAP).
+@SpringBootTest
+@TestPropertySource(properties = "spring.datasource.url=jdbc:sqlite:./target/test-member-rules.db?busy_timeout=10000")
+class MemberBookingRulesIntegrationTest {
+
+    private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
+    // Fixed "now": Monday 2026-12-14 09:00. The test day is Tuesday 2026-12-15.
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 14);
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
+    private static final LocalDate WEDNESDAY = LocalDate.of(2026, 12, 16);
+    private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
+
+    @TestConfiguration
+    static class FixedClockConfig {
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(TODAY.atTime(9, 0).atZone(LIBRARY_ZONE).toInstant(), LIBRARY_ZONE);
+        }
+    }
+
+    @Autowired
+    private BookingService bookingService;
+
+    @Autowired
+    private BookingRepository bookingRepository;
+
+    @Autowired
+    private PlaceRepository placeRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private Long seat12;
+    private Long i05;
+    private Long i06;
+    private Long member;
+
+    @BeforeEach
+    void setUp() {
+        bookingRepository.deleteAll();
+        seat12 = placeRepository.findByCode("S-012").orElseThrow().getId();
+        i05 = placeRepository.findByCode("I-05").orElseThrow().getId();
+        i06 = placeRepository.findByCode("I-06").orElseThrow().getId();
+        member = userRepository.findByEmail(MEMBER_EMAIL).orElseThrow().getId();
+    }
+
+    private static LocalDateTime at(LocalDate day, String time) {
+        return LocalDateTime.of(day, LocalTime.parse(time));
+    }
+
+    private static LocalDateTime at(String time) {
+        return at(DAY, time);
+    }
+
+    private void assertRejectedWith(BookingRejectionReason reason, Long place, LocalDateTime start,
+            LocalDateTime end) {
+        BookingRejectedException ex = assertThrows(BookingRejectedException.class,
+                () -> bookingService.create(place, member, start, end));
+        assertEquals(reason, ex.getReason());
+    }
+
+    // ---- Cycle 1: daily limit boundaries (REQ-S-11) ----
+
+    @Test
+    void withTwoHoursBookedOneMoreHourIsAccepted() {
+        bookingService.create(seat12, member, at("10:00"), at("12:00"));
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("12:00"), at("13:00")));
+    }
+
+    @Test
+    void withTwoHoursBookedTwoMoreHoursAreRejectedWithDailyLimit() {
+        bookingService.create(seat12, member, at("10:00"), at("12:00"));
+
+        assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("12:00"), at("14:00"));
+        assertEquals(1, bookingRepository.count());
+    }
+}
