@@ -8,5 +8,6 @@ public enum BookingRejectionReason {
     ENDED,
     OUTSIDE_BOOKING_WINDOW,
     DAILY_LIMIT,
-    OVERLAP
+    OVERLAP,
+    MEMBER_OVERLAP
 }

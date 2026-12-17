@@ -169,4 +169,40 @@ class MemberBookingRulesIntegrationTest {
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05,
                 at(WEDNESDAY, "14:00"), at(WEDNESDAY, "15:00"));
     }
+
+    // ---- Cycle 3: one place at a time (REQ-S-13) ----
+
+    @Test
+    void sameHourAtAnotherPlaceIsRejectedWithMemberOverlap() {
+        bookingService.create(seat12, member, at("10:00"), at("11:00"));
+
+        assertRejectedWith(BookingRejectionReason.MEMBER_OVERLAP, i05, at("10:00"), at("11:00"));
+        assertEquals(1, bookingRepository.count());
+    }
+
+    @Test
+    void nextHourAtAnotherPlaceIsAccepted() {
+        bookingService.create(seat12, member, at("10:00"), at("11:00"));
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("11:00"), at("12:00")));
+    }
+
+    @Test
+    void cancelledBookingDoesNotBlockTheMember() {
+        Booking b = bookingService.create(seat12, member, at("10:00"), at("11:00"));
+        b.setState(BookingState.CANCELLED);
+        b.setCancelReason(CancelReason.STAFF);
+        b.setCountsTowardLimit(false);
+        bookingRepository.save(b);
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("10:00"), at("11:00")));
+    }
+
+    // REQ-S-22: the daily limit (step 8) comes before the member overlap (step 13).
+    @Test
+    void dailyLimitIsCheckedBeforeMemberOverlap() {
+        bookingService.create(seat12, member, at("10:00"), at("13:00"));
+
+        assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("10:00"), at("11:00"));
+    }
 }
