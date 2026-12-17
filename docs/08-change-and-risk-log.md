@@ -102,7 +102,10 @@ proposals; they are put to the client in the next session and written down in Se
 | CQ-01 | Does a Requested booking hold the room? | Yes. It blocks the room like a Confirmed booking (overlap check, free place search), otherwise two members can request the same hours and staff must choose | Proposal |
 | CQ-02 | Do Requested hours count toward the daily limit? | Yes, for the booker, so that a member cannot request more than 3 hours a day. A rejected request does not count (like hours lost through maintenance) | Proposal |
 | CQ-03 | What happens when a request is not decided before the start? | The request is rejected at the start of the booked hour and the member gets a message | Proposal |
-| CQ-04 | May the member cancel a Requested booking? | Yes, with the rules of REQ-S-15; the hours of a cancelled request do not count | Proposal |
+| CQ-04 | May the member cancel a Requested booking? | Yes, with the rules of REQ-S-15. Whether the hours of a cancelled request count (REQ-S-11 counts the hours of every booking the member cancelled) is decided with the client; the answer makes CQ-04 and REQ-S-11 consistent | Open |
+| CQ-05 | What happens to a Requested booking when staff cancel it (REQ-S-18)? | Staff may cancel it like a Confirmed booking, with the same "hours count" choice; the member gets a message (REQ-S-26) | Proposal |
+| CQ-06 | What happens to a Requested booking when a maintenance closure covers it (REQ-S-19)? | It is not relocated (it is not approved yet): it is rejected, the hours do not count, and the member gets a message and may request another room | Proposal |
+| CQ-07 | What happens to a Requested booking on a day that is entered as closed (REQ-S-20)? | It is cancelled with the Confirmed bookings of that day; the hours do not count; the member gets a message | Proposal |
 
 **Old and new acceptance criteria.**
 
@@ -116,10 +119,21 @@ proposals; they are put to the client in the next session and written down in Se
 **Affected requirements.** Revised in SRS v1.17: REQ-U-02, REQ-S-03, REQ-S-09, REQ-S-11
 (version raised by one, source CR-11). To be revised in KAN-46 together with the code: REQ-S-10
 (concurrent requests also look at Requested), REQ-S-13 (a Requested booking holds the member),
-REQ-S-15 (cancelling a Requested booking), REQ-S-24 (booking list shows the state), REQ-S-26
-(messages for approval, rejection and automatic rejection), REQ-U-06 (staff overview shows the
-requests), FS-01 and DT-01 (state of the created booking), Section 8.2 (staff endpoints for
-approve and reject), the state diagram (`docs/03-uml.md`, Section 4) and wireframe 03.
+REQ-S-15 (cancelling a Requested booking), REQ-S-18 (staff cancellation), REQ-S-19 (maintenance
+closure), REQ-S-20 (closed days), REQ-S-24 (booking list shows the state), REQ-S-26 (messages for
+approval, rejection and automatic rejection), REQ-U-06 (staff overview shows the requests),
+FS-01 and DT-01 (state of the created booking), Section 8.2 (staff endpoints for approve and
+reject), the state diagram (`docs/03-uml.md`, Section 4) and wireframe 03.
+
+**What happens to a Requested booking in the other rules.** The decisions below are team
+proposals (CQ-04 … CQ-07); they are written into the requirements after the client's answer:
+
+| Requirement | Rule today (for a Confirmed booking) | Requested booking (proposal) |
+|-------------|--------------------------------------|------------------------------|
+| REQ-S-15 Member cancellation | The member may cancel a Confirmed booking | The member may cancel a Requested booking; state Cancelled (CQ-04) |
+| REQ-S-18 Staff cancellation | Staff cancel any Confirmed booking and choose whether the hours count | Staff may cancel a Requested booking with the same choice; message to the member (CQ-05) |
+| REQ-S-19 Maintenance closure | A Confirmed booking is relocated, trimmed, ended or cancelled | A Requested booking is not relocated: it is rejected, the hours do not count, message to the member (CQ-06) |
+| REQ-S-20 Closed days | Every Confirmed booking of the day is cancelled, hours do not count | Every Requested booking of the day is cancelled in the same way (CQ-07) |
 
 **Affected tests** (all in `lms-back/src/test/java/net/softwareengineering/lms_back`):
 
@@ -130,10 +144,12 @@ approve and reject), the state diagram (`docs/03-uml.md`, Section 4) and wirefra
 | `service/BookingConcurrencyIntegrationTest#simultaneousRequestsCreateExactlyOneBooking` | Stays. New variant for an individual room: exactly one Requested booking exists |
 | `controller/FreePlaceSearchIntegrationTest` (`placeWithOverlappingConfirmedBookingIsNotListed`, `cancelledBookingDoesNotHideThePlace`) | Stay. New test: a Requested booking hides the room, a rejected one does not |
 | `rules/BookingTimeRulesTest` | Not affected (time rules) |
-| `performance/PerformanceNfrIntegrationTest` | Counts Confirmed bookings in its data set; checked in KAN-46 that NFR-01 and NFR-02 still run with the same data |
+| `nfr/PerformanceNfrIntegrationTest` | Its data set inserts Confirmed bookings by SQL for 95 % of all 324 places, which include the 20 individual rooms, and its probe requests may pick an individual room. The inserted rows stay Confirmed; in KAN-46 the probe must book a seat or a group room (or expect `REQUESTED`), so that NFR-01 and NFR-02 are measured with the same data and the p95 values stay comparable |
 
-No existing test is replaced: the old tests book seats and group rooms, for which nothing
-changes. The behaviour for individual rooms is new and is tested first (KAN-46, TDD).
+The unit and integration tests of KAN-30, KAN-31, KAN-35 and KAN-38 book group rooms (for example
+G-03) and stay valid. `nfr/PerformanceNfrIntegrationTest` also touches individual rooms (see its
+row), so it is checked and, where needed, adapted in KAN-46; this is the only existing test that
+may change. The behaviour for individual rooms is new and is tested first (KAN-46, TDD).
 
 **Affected code** (`lms-back/src/main/java/net/softwareengineering/lms_back` and `lms-front`):
 
@@ -149,7 +165,8 @@ changes. The behaviour for individual rooms is new and is tested first (KAN-46, 
 
 **Regression plan (KAN-46).** Before the change, all tests pass. The new tests for the
 individual room are written first and fail (Red), then the code is changed (Green). At the
-end, all old tests pass unchanged, which shows that seats and group rooms behave as before.
+end, all old tests pass (the performance test with the adaptation named above), which shows that
+seats and group rooms behave as before.
 The results are linked here when KAN-46 is done.
 
 ---
