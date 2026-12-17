@@ -1,5 +1,7 @@
 package net.softwareengineering.lms_back.service.impl;
 
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
@@ -11,6 +13,7 @@ import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
+import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
@@ -39,6 +42,8 @@ public class BookingServiceImpl implements BookingService {
         // REQ-S-22: the time rules (steps 1-6) run before the overlap check (step 12).
         bookingTimeRules.validate(start, end);
 
+        // REQ-S-22: daily limit (step 8) before the place overlap (step 12).
+        ensureWithinDailyLimit(bookerId, start, end);
         ensureNoOverlap(placeId, start, end);
 
         return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
@@ -50,6 +55,22 @@ public class BookingServiceImpl implements BookingService {
         if (bookingRepository.existsByPlaceIdAndStateAndStartBeforeAndEndAfter(
                 placeId, BookingState.CONFIRMED, end, start)) {
             throw new BookingOverlapException("The place is already booked in this interval.");
+        }
+    }
+
+    // REQ-S-11: the day of use counts (the day of start), not the day of the request (SQ-02).
+    private void ensureWithinDailyLimit(Long bookerId, LocalDateTime start, LocalDateTime end) {
+        LocalDate day = start.toLocalDate();
+        long countedHours = bookingRepository
+                .findByBookerIdAndStartGreaterThanEqualAndStartLessThan(
+                        bookerId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
+                .stream()
+                .filter(b -> b.getState() == BookingState.CONFIRMED)
+                .mapToLong(b -> Duration.between(b.getStart(), b.getEnd()).toHours())
+                .sum();
+        long newHours = Duration.between(start, end).toHours();
+        if (countedHours + newHours > 3) {
+            throw new DailyLimitException("A member can book at most 3 hours on one day.");
         }
     }
 }
