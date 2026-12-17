@@ -67,6 +67,8 @@ public class Booking {
     }
 
     // REQ-S-11: hours of this booking that count toward the booker's daily limit.
+    // Confirmed (also Completed, which is not stored) counts in full; a Cancelled booking
+    // counts in full only if countsTowardLimit is true; otherwise 0.
     public long countedHours() {
         if (state == BookingState.CONFIRMED || Boolean.TRUE.equals(countsTowardLimit)) {
             return Duration.between(start, end).toHours();
