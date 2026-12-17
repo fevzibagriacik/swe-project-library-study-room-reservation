@@ -68,7 +68,7 @@ public class Booking {
 
     // REQ-S-11: hours of this booking that count toward the booker's daily limit.
     public long countedHours() {
-        if (state == BookingState.CONFIRMED) {
+        if (state == BookingState.CONFIRMED || Boolean.TRUE.equals(countsTowardLimit)) {
             return Duration.between(start, end).toHours();
         }
         return 0;
