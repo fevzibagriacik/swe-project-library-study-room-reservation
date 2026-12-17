@@ -14,6 +14,7 @@ import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
+import net.softwareengineering.lms_back.exception.MemberOverlapException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
@@ -45,9 +46,10 @@ public class BookingServiceImpl implements BookingService {
         // REQ-S-22: the time rules (steps 1-6) run before the overlap check (step 12).
         bookingTimeRules.validate(start, end);
 
-        // REQ-S-22: daily limit (step 8) before the place overlap (step 12).
+        // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
         ensureWithinDailyLimit(bookerId, start, end);
         ensureNoOverlap(placeId, start, end);
+        ensureMemberHasNoOverlap(bookerId, start, end);
 
         return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
     }
@@ -73,6 +75,14 @@ public class BookingServiceImpl implements BookingService {
         long newHours = Duration.between(start, end).toHours();
         if (countedHours + newHours > DAILY_LIMIT_HOURS) {
             throw new DailyLimitException("A member can book at most 3 hours on one day.");
+        }
+    }
+
+    // REQ-S-13: a member holds one place at a time, also across different places.
+    private void ensureMemberHasNoOverlap(Long bookerId, LocalDateTime start, LocalDateTime end) {
+        if (bookingRepository.existsByBookerIdAndStateAndStartBeforeAndEndAfter(
+                bookerId, BookingState.CONFIRMED, end, start)) {
+            throw new MemberOverlapException("You already have a booking in this interval.");
         }
     }
 }

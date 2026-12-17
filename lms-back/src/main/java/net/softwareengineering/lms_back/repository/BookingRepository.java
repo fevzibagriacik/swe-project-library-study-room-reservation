@@ -20,6 +20,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByBookerIdAndStartGreaterThanEqualAndStartLessThan(
             Long bookerId, LocalDateTime from, LocalDateTime to);
 
+    // REQ-S-13: true if the member has a booking in the given state that overlaps [start, end),
+    // for any place.
+    boolean existsByBookerIdAndStateAndStartBeforeAndEndAfter(
+            Long bookerId, BookingState state, LocalDateTime end, LocalDateTime start);
+
     // REQ-S-03: ids of the places that have a booking in the given state overlapping [start, end),
     // in one query, so the free place search does not query each of the 324 places.
     @Query("select distinct b.place.id from Booking b where b.state = :state and b.start < :end and b.end > :start")
