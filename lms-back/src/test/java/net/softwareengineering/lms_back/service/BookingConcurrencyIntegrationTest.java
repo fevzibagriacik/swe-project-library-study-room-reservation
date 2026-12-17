@@ -76,13 +76,15 @@ class BookingConcurrencyIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
-    private Long g03;
+    // A seat: the test is about one place and simultaneous requests, so it needs no group
+    // member list (a group room would need one, REQ-S-14, KAN-40).
+    private Long place;
     private List<Long> members;
 
     @BeforeEach
     void setUp() {
         bookingRepository.deleteAll();
-        g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
+        place = placeRepository.findByCode("S-001").orElseThrow().getId();
         members = MEMBER_EMAILS.stream()
                 .map(email -> userRepository.findByEmail(email).orElseThrow().getId())
                 .toList();
@@ -103,7 +105,7 @@ class BookingConcurrencyIntegrationTest {
                 Callable<Object> request = () -> {
                     ready.countDown();
                     go.await();
-                    return bookingService.create(g03, member, start, end);
+                    return bookingService.create(place, member, start, end, List.of());
                 };
                 results.add(pool.submit(request));
             }
