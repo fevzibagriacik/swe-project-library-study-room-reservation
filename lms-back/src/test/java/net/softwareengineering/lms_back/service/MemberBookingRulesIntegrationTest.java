@@ -18,6 +18,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.TestPropertySource;
 
+import net.softwareengineering.lms_back.entity.Booking;
+import net.softwareengineering.lms_back.entity.BookingState;
+import net.softwareengineering.lms_back.entity.CancelReason;
 import net.softwareengineering.lms_back.exception.BookingRejectedException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.repository.BookingRepository;
@@ -87,6 +90,15 @@ class MemberBookingRulesIntegrationTest {
         assertEquals(reason, ex.getReason());
     }
 
+    // Stores a 3-hour booking of the member that was cancelled with the given reason.
+    private void storeCancelledBooking(CancelReason reason, Boolean countsTowardLimit) {
+        Booking b = bookingService.create(seat12, member, at("10:00"), at("13:00"));
+        b.setState(BookingState.CANCELLED);
+        b.setCancelReason(reason);
+        b.setCountsTowardLimit(countsTowardLimit);
+        bookingRepository.save(b);
+    }
+
     // ---- Cycle 1: daily limit boundaries (REQ-S-11) ----
 
     @Test
@@ -102,5 +114,47 @@ class MemberBookingRulesIntegrationTest {
 
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("12:00"), at("14:00"));
         assertEquals(1, bookingRepository.count());
+    }
+
+    // ---- Cycle 2: which hours count (REQ-S-11, Q-04, IR-10, REQ-S-18, REQ-S-19) ----
+
+    @Test
+    void hoursOfBookingCancelledByMemberCountInFull() {
+        storeCancelledBooking(CancelReason.MEMBER, true);
+
+        assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("14:00"), at("15:00"));
+    }
+
+    @Test
+    void staffCancellationCountsWhenStaffChoseSo() {
+        storeCancelledBooking(CancelReason.STAFF, true);
+
+        assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("14:00"), at("15:00"));
+    }
+
+    @Test
+    void staffCancellationDoesNotCountWhenStaffChoseSo() {
+        storeCancelledBooking(CancelReason.STAFF, false);
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("14:00"), at("17:00")));
+    }
+
+    @Test
+    void hoursLostThroughMaintenanceNeverCount() {
+        storeCancelledBooking(CancelReason.MAINTENANCE, false);
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("14:00"), at("17:00")));
+    }
+
+    @Test
+    void completedBookingCounts() {
+        // A Confirmed booking today whose end has passed (08:00-09:00 at 09:00) is Completed.
+        // It is stored directly, because the service would reject it with ENDED.
+        bookingRepository.save(new Booking(null, placeRepository.findById(seat12).orElseThrow(),
+                userRepository.findById(member).orElseThrow(),
+                at(TODAY, "08:00"), at(TODAY, "09:00"), BookingState.CONFIRMED));
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "12:00")));
+        assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i06, at(TODAY, "13:00"), at(TODAY, "14:00"));
     }
 }

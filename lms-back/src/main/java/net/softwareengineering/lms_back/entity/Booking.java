@@ -49,6 +49,23 @@ public class Booking {
     @Column(nullable = false)
     private BookingState state;
 
+    // Set only for a Cancelled booking (docs/03-uml.md, Section 4).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancel_reason")
+    private CancelReason cancelReason;
+
+    // REQ-S-11: true for a member cancellation, chosen by staff for a staff cancellation,
+    // false (or null) for maintenance and closed days. Nullable so that ddl-auto=update can
+    // add the column to an existing SQLite database.
+    @Column(name = "counts_toward_limit")
+    private Boolean countsTowardLimit;
+
+    // Constructor for a new booking; the cancel fields stay empty.
+    public Booking(Long id, Place place, User booker, LocalDateTime start, LocalDateTime end,
+            BookingState state) {
+        this(id, place, booker, start, end, state, null, null);
+    }
+
     // REQ-S-11: hours of this booking that count toward the booker's daily limit.
     public long countedHours() {
         if (state == BookingState.CONFIRMED) {
