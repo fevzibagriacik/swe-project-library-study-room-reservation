@@ -3,23 +3,31 @@ package net.softwareengineering.lms_back.service.impl;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.AllArgsConstructor;
+import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.Place;
+import net.softwareengineering.lms_back.entity.PlaceType;
+import net.softwareengineering.lms_back.entity.Role;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
+import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
+import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.rules.BookingTimeRules;
+import net.softwareengineering.lms_back.rules.GroupMemberRules;
 import net.softwareengineering.lms_back.service.BookingService;
 
 @Service
@@ -33,10 +41,12 @@ public class BookingServiceImpl implements BookingService {
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
     private final BookingTimeRules bookingTimeRules;
+    private final GroupMemberRules groupMemberRules = new GroupMemberRules();
 
     @Override
     @Transactional
-    public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end) {
+    public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end,
+            List<GroupMemberRequest> groupMembers) {
         // FS-01, SRS Section 8.2: an unknown place or member returns 404 before any rule check.
         Place place = placeRepository.findById(placeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Place not found: " + placeId));
@@ -46,12 +56,58 @@ public class BookingServiceImpl implements BookingService {
         // REQ-S-22: the time rules (steps 1-6) run before the overlap check (step 12).
         bookingTimeRules.validate(start, end);
 
-        // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
-        ensureWithinDailyLimit(bookerId, start, end);
-        ensureNoOverlap(placeId, start, end);
-        ensureMemberHasNoOverlap(bookerId, start, end);
+        // REQ-S-22 step 7: the group list of a group room (REQ-S-14).
+        List<User> participants = participantsOf(place, booker, groupMembers);
 
-        return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
+        // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
+        // The daily limit and the member overlap look at every participant.
+        for (User participant : participants) {
+            ensureWithinDailyLimit(participant.getId(), start, end);
+        }
+        ensureNoOverlap(placeId, start, end);
+        for (User participant : participants) {
+            ensureMemberHasNoOverlap(participant.getId(), start, end);
+        }
+
+        Booking booking = new Booking(null, place, booker, start, end, BookingState.CONFIRMED);
+        booking.getParticipants().addAll(participants);
+        return bookingRepository.save(booking);
+    }
+
+    // REQ-S-14: the people who use the place. Only a group room booking has a group list, which
+    // is checked here; a seat or an individual room is for the booker alone.
+    private List<User> participantsOf(Place place, User booker, List<GroupMemberRequest> groupMembers) {
+        if (place.getType() != PlaceType.GROUP_ROOM) {
+            return List.of(booker);
+        }
+        List<GroupMemberRequest> people = withBooker(booker, groupMembers);
+        groupMemberRules.validate(place.getCapacity(), people);
+        return registeredMembers(people);
+    }
+
+    // IR-09: the booker is always one of the people. If the request does not list them, their
+    // entry is taken from the logged-in account.
+    private List<GroupMemberRequest> withBooker(User booker, List<GroupMemberRequest> groupMembers) {
+        List<GroupMemberRequest> people = new ArrayList<>(groupMembers == null ? List.of() : groupMembers);
+        boolean listed = people.stream()
+                .anyMatch(person -> person != null && booker.getEmail().equals(person.getEmail()));
+        if (!listed) {
+            people.add(0, new GroupMemberRequest(
+                    booker.getFirstName() + " " + booker.getLastName(), booker.getEmail()));
+        }
+        return people;
+    }
+
+    // REQ-S-14 (SQ-16): every email belongs to a registered library member; a staff account is
+    // no member. The emails are all different here, so each one must be found once.
+    private List<User> registeredMembers(List<GroupMemberRequest> groupMembers) {
+        List<String> emails = groupMembers.stream().map(GroupMemberRequest::getEmail).toList();
+        List<User> members = userRepository.findByRoleAndEmailIn(Role.MEMBER, emails);
+        if (members.size() != emails.size()) {
+            throw new InvalidGroupException(BookingRejectionReason.NOT_A_MEMBER,
+                    "Every group member must be a registered library member.");
+        }
+        return members;
     }
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
@@ -64,11 +120,10 @@ public class BookingServiceImpl implements BookingService {
     }
 
     // REQ-S-11: the day of use counts (the day of start), not the day of the request (SQ-02).
-    private void ensureWithinDailyLimit(Long bookerId, LocalDateTime start, LocalDateTime end) {
+    private void ensureWithinDailyLimit(Long memberId, LocalDateTime start, LocalDateTime end) {
         LocalDate day = start.toLocalDate();
         long countedHours = bookingRepository
-                .findByBookerIdAndStartGreaterThanEqualAndStartLessThan(
-                        bookerId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
+                .findByMemberStartingBetween(memberId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
                 .mapToLong(Booking::countedHours)
                 .sum();
@@ -78,11 +133,11 @@ public class BookingServiceImpl implements BookingService {
         }
     }
 
-    // REQ-S-13: a member holds one place at a time, also across different places.
-    private void ensureMemberHasNoOverlap(Long bookerId, LocalDateTime start, LocalDateTime end) {
-        if (bookingRepository.existsByBookerIdAndStateAndStartBeforeAndEndAfter(
-                bookerId, BookingState.CONFIRMED, end, start)) {
-            throw new MemberOverlapException("You already have a booking in this interval.");
+    // REQ-S-13: a member holds one place at a time, also across different places. A listed group
+    // member holds the group booking.
+    private void ensureMemberHasNoOverlap(Long memberId, LocalDateTime start, LocalDateTime end) {
+        if (bookingRepository.existsByMemberOverlapping(memberId, BookingState.CONFIRMED, start, end)) {
+            throw new MemberOverlapException("A person of this booking already has a booking in this interval.");
         }
     }
 }

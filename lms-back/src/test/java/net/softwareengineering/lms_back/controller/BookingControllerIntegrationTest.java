@@ -1,5 +1,7 @@
 package net.softwareengineering.lms_back.controller;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -73,9 +75,25 @@ class BookingControllerIntegrationTest {
         g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
     }
 
+    // G-03 is a group room of capacity 4 (KAN-27): the request lists the logged-in booker and
+    // 3 other seeded members (REQ-S-14, KAN-40).
+    private static final String GROUP = "[{\"name\": \"Ayşe Yılmaz\", \"email\": \"" + MEMBER + "\"}, "
+            + "{\"name\": \"Zeynep Kaya\", \"email\": \"zeynep.kaya@library.test\"}, "
+            + "{\"name\": \"Emre Çelik\", \"email\": \"emre.celik@library.test\"}, "
+            + "{\"name\": \"Elif Şahin\", \"email\": \"elif.sahin@library.test\"}]";
+    // The group of OTHER_MEMBER; nobody is in both groups.
+    private static final String OTHER_GROUP = "[{\"name\": \"Ali Demir\", \"email\": \"" + OTHER_MEMBER + "\"}, "
+            + "{\"name\": \"Burak Yıldız\", \"email\": \"burak.yildiz@library.test\"}, "
+            + "{\"name\": \"Merve Aydın\", \"email\": \"merve.aydin@library.test\"}, "
+            + "{\"name\": \"Can Öztürk\", \"email\": \"can.ozturk@library.test\"}]";
+
     private static String body(Long placeId, String start, String end) {
+        return body(placeId, start, end, GROUP);
+    }
+
+    private static String body(Long placeId, String start, String end, String group) {
         return "{\"placeId\": " + placeId + ", \"start\": \"2026-12-15T" + start + ":00\", \"end\": \"2026-12-15T"
-                + end + ":00\"}";
+                + end + ":00\", \"groupMembers\": " + group + "}";
     }
 
     private ResultActions book(String email, String password, String json) throws Exception {
@@ -114,9 +132,30 @@ class BookingControllerIntegrationTest {
         book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "10:00", "12:00"))
                 .andExpect(status().isCreated());
 
-        book(OTHER_MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "11:00", "13:00"))
+        book(OTHER_MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "11:00", "13:00", OTHER_GROUP))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.reason").value("OVERLAP"));
+        assertEquals(1, bookingRepository.count());
+    }
+
+    // REQ-S-14, KAN-40: a group room request without a group member list has the wrong
+    // number of people for G-03 (capacity 4).
+    @Test
+    void groupRoomWithoutGroupMembersIsRejectedWith400AndInvalidGroupSize() throws Exception {
+        String json = "{\"placeId\": " + g03 + ", \"start\": \"2026-12-15T10:00:00\", \"end\": \"2026-12-15T12:00:00\"}";
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, json)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_GROUP_SIZE"));
+        assertEquals(0, bookingRepository.count());
+    }
+
+    // REQ-S-14, KAN-40: a seat needs no group member list.
+    @Test
+    void seatWithoutGroupMembersIsBookedWith201() throws Exception {
+        Long seat = placeRepository.findByCode("S-001").orElseThrow().getId();
+        String json = "{\"placeId\": " + seat + ", \"start\": \"2026-12-15T10:00:00\", \"end\": \"2026-12-15T12:00:00\"}";
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, json)
+                .andExpect(status().isCreated());
         assertEquals(1, bookingRepository.count());
     }
 
@@ -142,5 +181,24 @@ class BookingControllerIntegrationTest {
         book(STAFF, UserSeedLoader.STAFF_PASSWORD, body(g03, "10:00", "12:00"))
                 .andExpect(status().isForbidden());
         assertEquals(0, bookingRepository.count());
+    }
+
+    // FS-01 outputs, S-04: the booking is stored with all people of the group.
+    @Test
+    void groupBookingIsAnsweredWithAllParticipants() throws Exception {
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "10:00", "12:00"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.participants[*].email", containsInAnyOrder(MEMBER,
+                        "zeynep.kaya@library.test", "emre.celik@library.test", "elif.sahin@library.test")));
+    }
+
+    // FS-01: the only participant of a seat booking is the booker.
+    @Test
+    void seatBookingIsAnsweredWithTheBookerAsOnlyParticipant() throws Exception {
+        Long seat = placeRepository.findByCode("S-001").orElseThrow().getId();
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(seat, "10:00", "12:00", "null"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.participants[*].name", contains("Ayşe Yılmaz")))
+                .andExpect(jsonPath("$.participants[*].email", contains(MEMBER)));
     }
 }

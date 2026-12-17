@@ -2,6 +2,8 @@ package net.softwareengineering.lms_back.entity;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,6 +13,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -60,10 +64,19 @@ public class Booking {
     @Column(name = "counts_toward_limit")
     private Boolean countsTowardLimit;
 
-    // Constructor for a new booking; the cancel fields stay empty.
+    // Every booking lists its participants (docs/03-uml.md, Section 3): the booker alone for a
+    // seat or an individual room, all people of the group for a group room (REQ-S-14).
+    @ManyToMany
+    @JoinTable(name = "booking_participants",
+            joinColumns = @JoinColumn(name = "booking_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id"))
+    private Set<User> participants = new LinkedHashSet<>();
+
+    // Constructor for a new booking; the cancel fields stay empty, the booker takes part.
     public Booking(Long id, Place place, User booker, LocalDateTime start, LocalDateTime end,
             BookingState state) {
-        this(id, place, booker, start, end, state, null, null);
+        this(id, place, booker, start, end, state, null, null, new LinkedHashSet<>());
+        participants.add(booker);
     }
 
     // REQ-S-11: hours of this booking that count toward the booker's daily limit.

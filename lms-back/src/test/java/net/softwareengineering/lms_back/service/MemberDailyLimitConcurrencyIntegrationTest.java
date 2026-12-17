@@ -78,14 +78,14 @@ class MemberDailyLimitConcurrencyIntegrationTest {
         i05 = placeRepository.findByCode("I-05").orElseThrow().getId();
         i06 = placeRepository.findByCode("I-06").orElseThrow().getId();
         member = userRepository.findByEmail("ayse.yilmaz@library.test").orElseThrow().getId();
-        bookingService.create(seat12, member, DAY.atTime(10, 0), DAY.atTime(12, 0));
+        bookingService.create(seat12, member, DAY.atTime(10, 0), DAY.atTime(12, 0), List.of());
     }
 
     @RepeatedTest(10)
     void twoSimultaneousRequestsKeepTheDailyLimit() throws Exception {
         List<Callable<Booking>> requests = List.of(
-                () -> bookingService.create(i05, member, DAY.atTime(13, 0), DAY.atTime(14, 0)),
-                () -> bookingService.create(i06, member, DAY.atTime(15, 0), DAY.atTime(16, 0)));
+                () -> bookingService.create(i05, member, DAY.atTime(13, 0), DAY.atTime(14, 0), List.of()),
+                () -> bookingService.create(i06, member, DAY.atTime(15, 0), DAY.atTime(16, 0), List.of()));
 
         ExecutorService pool = Executors.newFixedThreadPool(requests.size());
         CountDownLatch ready = new CountDownLatch(requests.size());
