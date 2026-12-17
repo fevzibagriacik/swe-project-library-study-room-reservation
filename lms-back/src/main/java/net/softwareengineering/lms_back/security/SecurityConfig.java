@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 // REQ-S-23, REQ-U-11, NFR-05. Login method: HTTP Basic, stateless (decision AD-06 in docs/03-uml.md).
 @Configuration
@@ -42,6 +43,13 @@ public class SecurityConfig {
                         // with @PreAuthorize("hasRole('STAFF')") on the controller (403 for members).
                         .anyRequest().authenticated())
                 .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))
+                // KAN-53: logout ends the server session, so its cookie no longer works anywhere.
+                // 204 without a redirect, because the React app calls it with fetch.
+                .logout(logout -> logout
+                        .logoutUrl("/api/auth/logout")
+                        .invalidateHttpSession(true)
+                        .deleteCookies("JSESSIONID")
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorized));
         return http.build();
     }
