@@ -1,6 +1,6 @@
 # Integrated Progress Report
 
-Jira: KAN-44 · Version: 0.1 (draft) · Data as of: 2026-12-15
+Jira: KAN-44, KAN-42 · Version: 0.2 (draft) · Data as of: 2026-12-15 (change request CR-11: 2026-12-16)
 
 Course checkpoint: "Integrated progress review". The course guide places it at the end of
 week 3 of a six-week project. This project has five weeks (2026-11-28 to 2027-01-01), so the
@@ -19,7 +19,7 @@ project and the decisions behind it. Details stay in the linked documents.
 - **Not met:** the response time targets NFR-01 and NFR-02 on the CI runner (Section 6).
 - **Not started or not finished:** daily limit, group bookings, cancellation and all staff
   functions (Section 7).
-- **Still to come:** a change to a rule that is already implemented (Section 8).
+- **Approved change to an implemented rule:** CR-11 (approval step for individual room bookings), accepted on 2026-12-16; it will be implemented in KAN-46 (Section 8).
 
 ## 2. Updated Feasibility
 
@@ -43,7 +43,7 @@ so the order of deferral is fixed in Section 7.
 | SRS | Version 1.14; traceability for every requirement | `docs/02-srs.md`, Sections 12 and 13 |
 | Independent review | 14 findings, all resolved | `docs/04-client-reviews.md`, Section 4 |
 | Client feedback | Interview, scenario review and recorded feedback up to 2026-12-14 | `docs/04-client-reviews.md`, Sections 2, 3.8 and 5 |
-| Changes | CR-01 … CR-10 accepted | `docs/08-change-and-risk-log.md`, Section 1.3 |
+| Changes | CR-01 … CR-11 accepted (CR-11: SRS v1.17) | `docs/08-change-and-risk-log.md`, Section 1.3 |
 | UML and architecture | Version 1.3; decisions AD-01 … AD-07 | `docs/03-uml.md` |
 | UI design | Wireframes v1.0, accepted by the client on 2026-12-14 | `docs/10-ui-design.md` |
 
@@ -174,15 +174,27 @@ reviews, R-01 double bookings (the mitigation is implemented and tested).
 
 ## 8. Approved Requirement Change
 
-Ten changes (CR-01 … CR-10) were accepted (`docs/08-change-and-risk-log.md`, Section 1.3).
-The most recent change to a booking rule is **CR-09** (client, 2026-12-14): any member listed in
-a group booking may cancel it, and the booking appears in the list of every listed member.
-It is in SRS v1.10 and in the wireframes, and will be implemented with cancellation (KAN-41).
+Eleven changes (CR-01 … CR-11) were accepted (`docs/08-change-and-risk-log.md`, Section 1.3).
 
-All ten changes came before the affected rules were implemented. The course also asks for a
-change to a rule that is already implemented. This change is **not approved yet**: KAN-42
-records it with the simulated client, and KAN-46 implements it with changed tests.
+**CR-11 is the approved change to a rule that is already implemented** (client, 2026-12-16):
+the client chose change challenge (2) of the proposal (Section 14). Bookings of individual
+rooms need approval: a request creates a booking in state Requested, and it becomes Confirmed
+when staff approve it. Seats and group rooms stay as they are.
 
+- **Implemented rule that changes:** `POST /api/bookings` stores every accepted booking as
+  Confirmed (KAN-35). The overlap check (KAN-30, KAN-31) and the free place search (KAN-38)
+  look only at Confirmed bookings and must also look at Requested ones.
+- **Impact analysis:** `docs/08-change-and-risk-log.md`, Section 1.5 (old and new acceptance
+  criteria, affected requirements, tests and code, regression plan).
+- **Documents:** SRS v1.17 revises REQ-U-02, REQ-S-03, REQ-S-09 and REQ-S-11 and gives them a
+  new version; the client's choice is in `docs/04-client-reviews.md`, Section 5.
+- **Open points:** four details (CQ-01 … CQ-04, for example whether a Requested booking
+  counts toward the daily limit) are team proposals for the next client session.
+- **Next step:** KAN-46 implements the change test-first; the old tests stay and must still
+  pass (seats and group rooms are unchanged).
+
+CR-01 … CR-10 came before the affected rules were implemented; CR-11 is the change that
+affects implemented code, as the course asks.
 ## 9. Process
 
 - **Week 1 to week 2:** the share of items returned from Review fell from 6 of 9 to 2 of 8
@@ -207,3 +219,4 @@ Figures and definitions: `docs/05-process-metrics.md`.
 | Version | Date | Change | Jira |
 |---------|------|--------|------|
 | 0.1 | 2026-12-15 | First draft with the data of 2026-12-15 | KAN-44 |
+| 0.2 | 2026-12-17 | CR-11 described as the approved change to an implemented rule (Sections 1, 3 and 8) | KAN-42 |
