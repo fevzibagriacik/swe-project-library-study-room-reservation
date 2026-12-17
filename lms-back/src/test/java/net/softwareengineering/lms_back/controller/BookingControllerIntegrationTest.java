@@ -37,6 +37,8 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 class BookingControllerIntegrationTest {
 
     private static final String MEMBER = "ayse.yilmaz@library.test";
+    // KAN-36: a second member, so the daily limit of MEMBER does not hide the OVERLAP check.
+    private static final String OTHER_MEMBER = "ali.demir@library.test";
     private static final String STAFF = UserSeedLoader.MANAGER_EMAIL;
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
@@ -112,7 +114,7 @@ class BookingControllerIntegrationTest {
         book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "10:00", "12:00"))
                 .andExpect(status().isCreated());
 
-        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "11:00", "13:00"))
+        book(OTHER_MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "11:00", "13:00"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.reason").value("OVERLAP"));
         assertEquals(1, bookingRepository.count());
