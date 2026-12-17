@@ -25,6 +25,7 @@ import org.springframework.test.context.TestPropertySource;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
+import net.softwareengineering.lms_back.entity.CancelReason;
 import net.softwareengineering.lms_back.exception.BookingRejectedException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.repository.BookingRepository;
@@ -191,5 +192,68 @@ class GroupBookingIntegrationTest {
     @Test
     void rejectsFourOthersBecauseTheBookerIsCounted() {
         assertRejected(BookingRejectionReason.INVALID_GROUP_SIZE, PEOPLE.subList(1, 5));
+    }
+
+    private Long memberId(String email) {
+        return userRepository.findByEmail(email).orElseThrow().getId();
+    }
+
+    private Long placeId(String code) {
+        return placeRepository.findByCode(code).orElseThrow().getId();
+    }
+
+    private void assertRejected(BookingRejectionReason reason, Long place, Long member, String start,
+            String end, List<GroupMemberRequest> group) {
+        long before = bookingRepository.count();
+        BookingRejectedException ex = assertThrows(BookingRejectedException.class,
+                () -> bookingService.create(place, member, at(start), at(end), group));
+
+        assertEquals(reason, ex.getReason());
+        assertEquals(before, bookingRepository.count());
+    }
+
+    // REQ-S-11 (SQ-15): a 2-hour group booking adds 2 hours to each of the 4 people.
+    @ParameterizedTest(name = "{0}: 2 group hours and 2 more hours are rejected with DAILY_LIMIT")
+    @ValueSource(strings = {BOOKER_EMAIL, "ali.demir@library.test", "zeynep.kaya@library.test",
+        "emre.celik@library.test"})
+    void groupHoursCountForEveryGroupMember(String email) {
+        bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4));
+
+        assertRejected(BookingRejectionReason.DAILY_LIMIT, placeId("S-012"), memberId(email),
+                "14:00", "16:00", List.of());
+    }
+
+    // REQ-S-11: 2 group hours and 1 hour are exactly 3 hours.
+    @Test
+    void groupMemberMayBookOneMoreHourAfterTwoGroupHours() {
+        bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4));
+
+        bookingService.create(placeId("S-012"), memberId("ali.demir@library.test"),
+                at("14:00"), at("15:00"), List.of());
+        assertEquals(2, bookingRepository.count());
+    }
+
+    // KAN-40 acceptance criterion (client review 2026-12-06): the group booking is rejected if
+    // it brings any group member, not only the booker, over 3 hours.
+    @Test
+    void groupBookingIsRejectedIfOneMemberExceedsTheDailyLimit() {
+        bookingService.create(placeId("S-012"), memberId("ali.demir@library.test"),
+                at("14:00"), at("16:00"), List.of());
+
+        assertRejected(BookingRejectionReason.DAILY_LIMIT, g03, booker, "10:00", "12:00", group(4));
+    }
+
+    // SQ-15 (client answer 2026-12-08): after a member cancelled the group booking, its hours
+    // still count for every participant.
+    @Test
+    void hoursOfCancelledGroupBookingCountForEveryGroupMember() {
+        Booking cancelled = bookingService.create(g03, booker, at("10:00"), at("12:00"), group(4));
+        cancelled.setState(BookingState.CANCELLED);
+        cancelled.setCancelReason(CancelReason.MEMBER);
+        cancelled.setCountsTowardLimit(true);
+        bookingRepository.save(cancelled);
+
+        assertRejected(BookingRejectionReason.DAILY_LIMIT, placeId("S-012"),
+                memberId("ali.demir@library.test"), "14:00", "16:00", List.of());
     }
 }
