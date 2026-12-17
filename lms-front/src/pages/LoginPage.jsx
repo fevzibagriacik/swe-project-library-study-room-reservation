@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ApiError, loginWithBasicAuth } from '../api/client'
+import { ApiError, login } from '../api/client'
 
 export default function LoginPage({ initialError, onLoginSuccess }) {
   const [email, setEmail] = useState('')
@@ -16,8 +16,8 @@ export default function LoginPage({ initialError, onLoginSuccess }) {
     setError('')
     setSubmitting(true)
     try {
-      const session = await loginWithBasicAuth(email, password)
-      onLoginSuccess(session)
+      const user = await login(email, password)
+      onLoginSuccess(user)
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setError('Email or password is not correct.')

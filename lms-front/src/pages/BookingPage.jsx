@@ -14,7 +14,6 @@ import {
 } from '../utils/format'
 
 export default function BookingPage({
-  authHeader,
   place,
   initialDate,
   initialStart,
@@ -46,7 +45,7 @@ export default function BookingPage({
     setSubmitting(true)
 
     try {
-      await createBooking(authHeader, {
+      await createBooking({
         placeId: place.id,
         date,
         start,
