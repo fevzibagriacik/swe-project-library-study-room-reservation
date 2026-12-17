@@ -37,6 +37,8 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 class BookingControllerIntegrationTest {
 
     private static final String MEMBER = "ayse.yilmaz@library.test";
+    // KAN-36: a second member, so the daily limit of MEMBER does not hide the OVERLAP check.
+    private static final String OTHER_MEMBER = "ali.demir@library.test";
     private static final String STAFF = UserSeedLoader.MANAGER_EMAIL;
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
@@ -74,13 +76,22 @@ class BookingControllerIntegrationTest {
     // G-03 is a group room of capacity 4 (KAN-27): the request lists the logged-in booker and
     // 3 other seeded members (REQ-S-14, KAN-40).
     private static final String GROUP = "[{\"name\": \"Ayşe Yılmaz\", \"email\": \"" + MEMBER + "\"}, "
-            + "{\"name\": \"Ali Demir\", \"email\": \"ali.demir@library.test\"}, "
             + "{\"name\": \"Zeynep Kaya\", \"email\": \"zeynep.kaya@library.test\"}, "
-            + "{\"name\": \"Emre Çelik\", \"email\": \"emre.celik@library.test\"}]";
+            + "{\"name\": \"Emre Çelik\", \"email\": \"emre.celik@library.test\"}, "
+            + "{\"name\": \"Elif Şahin\", \"email\": \"elif.sahin@library.test\"}]";
+    // The group of OTHER_MEMBER; nobody is in both groups.
+    private static final String OTHER_GROUP = "[{\"name\": \"Ali Demir\", \"email\": \"" + OTHER_MEMBER + "\"}, "
+            + "{\"name\": \"Burak Yıldız\", \"email\": \"burak.yildiz@library.test\"}, "
+            + "{\"name\": \"Merve Aydın\", \"email\": \"merve.aydin@library.test\"}, "
+            + "{\"name\": \"Can Öztürk\", \"email\": \"can.ozturk@library.test\"}]";
 
     private static String body(Long placeId, String start, String end) {
+        return body(placeId, start, end, GROUP);
+    }
+
+    private static String body(Long placeId, String start, String end, String group) {
         return "{\"placeId\": " + placeId + ", \"start\": \"2026-12-15T" + start + ":00\", \"end\": \"2026-12-15T"
-                + end + ":00\", \"groupMembers\": " + GROUP + "}";
+                + end + ":00\", \"groupMembers\": " + group + "}";
     }
 
     private ResultActions book(String email, String password, String json) throws Exception {
@@ -119,7 +130,7 @@ class BookingControllerIntegrationTest {
         book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "10:00", "12:00"))
                 .andExpect(status().isCreated());
 
-        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "11:00", "13:00"))
+        book(OTHER_MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(g03, "11:00", "13:00", OTHER_GROUP))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.reason").value("OVERLAP"));
         assertEquals(1, bookingRepository.count());

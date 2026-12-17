@@ -1,5 +1,6 @@
 package net.softwareengineering.lms_back.entity;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -47,4 +48,31 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BookingState state;
+
+    // Set only for a Cancelled booking (docs/03-uml.md, Section 4).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancel_reason")
+    private CancelReason cancelReason;
+
+    // REQ-S-11: true for a member cancellation, chosen by staff for a staff cancellation,
+    // false (or null) for maintenance and closed days. Nullable so that ddl-auto=update can
+    // add the column to an existing SQLite database.
+    @Column(name = "counts_toward_limit")
+    private Boolean countsTowardLimit;
+
+    // Constructor for a new booking; the cancel fields stay empty.
+    public Booking(Long id, Place place, User booker, LocalDateTime start, LocalDateTime end,
+            BookingState state) {
+        this(id, place, booker, start, end, state, null, null);
+    }
+
+    // REQ-S-11: hours of this booking that count toward the booker's daily limit.
+    // Confirmed (also Completed, which is not stored) counts in full; a Cancelled booking
+    // counts in full only if countsTowardLimit is true; otherwise 0.
+    public long countedHours() {
+        if (state == BookingState.CONFIRMED || Boolean.TRUE.equals(countsTowardLimit)) {
+            return Duration.between(start, end).toHours();
+        }
+        return 0;
+    }
 }

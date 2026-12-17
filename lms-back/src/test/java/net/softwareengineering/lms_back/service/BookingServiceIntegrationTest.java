@@ -42,13 +42,21 @@ class BookingServiceIntegrationTest {
 
     // Seeded synthetic member (KAN-34, UserSeedLoader).
     private static final String MEMBER_EMAIL = "ayse.yilmaz@library.test";
+    // KAN-36: the existing booking belongs to another member, so the daily limit (REQ-S-11)
+    // and one place at a time (REQ-S-13) of the tested member do not hide the OVERLAP check.
+    private static final String OTHER_MEMBER_EMAIL = "ali.demir@library.test";
     // G-03 and G-04 are group rooms of capacity 4 (KAN-27): every booking lists the booker
-    // and 3 other seeded members (REQ-S-14, KAN-40).
+    // and 3 other seeded members (REQ-S-14, KAN-40). Nobody is in both groups.
     private static final List<GroupMemberRequest> GROUP = List.of(
             new GroupMemberRequest("Ayşe Yılmaz", MEMBER_EMAIL),
-            new GroupMemberRequest("Ali Demir", "ali.demir@library.test"),
             new GroupMemberRequest("Zeynep Kaya", "zeynep.kaya@library.test"),
-            new GroupMemberRequest("Emre Çelik", "emre.celik@library.test"));
+            new GroupMemberRequest("Emre Çelik", "emre.celik@library.test"),
+            new GroupMemberRequest("Elif Şahin", "elif.sahin@library.test"));
+    private static final List<GroupMemberRequest> OTHER_GROUP = List.of(
+            new GroupMemberRequest("Ali Demir", OTHER_MEMBER_EMAIL),
+            new GroupMemberRequest("Burak Yıldız", "burak.yildiz@library.test"),
+            new GroupMemberRequest("Merve Aydın", "merve.aydin@library.test"),
+            new GroupMemberRequest("Can Öztürk", "can.ozturk@library.test"));
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
     // The service checks the time rules (REQ-S-07, REQ-S-08) against "now", so the tests use a
@@ -78,6 +86,7 @@ class BookingServiceIntegrationTest {
     private Long g03;
     private Long g04;
     private Long member;
+    private Long otherMember;
 
     @BeforeEach
     void setUp() {
@@ -85,9 +94,10 @@ class BookingServiceIntegrationTest {
         g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
         g04 = placeRepository.findByCode("G-04").orElseThrow().getId();
         member = userRepository.findByEmail(MEMBER_EMAIL).orElseThrow().getId();
+        otherMember = userRepository.findByEmail(OTHER_MEMBER_EMAIL).orElseThrow().getId();
 
         // Existing Confirmed booking of S-02: G-03, 10:00-12:00.
-        bookingService.create(g03, member, at("10:00"), at("12:00"), GROUP);
+        bookingService.create(g03, otherMember, at("10:00"), at("12:00"), OTHER_GROUP);
     }
 
     private static LocalDateTime at(String time) {
