@@ -57,24 +57,27 @@ public class BookingServiceImpl implements BookingService {
         bookingTimeRules.validate(start, end);
 
         // REQ-S-22 step 7: the group list of a group room (REQ-S-14).
-        ensureValidGroup(place, booker, groupMembers);
+        List<User> participants = participantsOf(place, booker, groupMembers);
 
         // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
         ensureWithinDailyLimit(bookerId, start, end);
         ensureNoOverlap(placeId, start, end);
         ensureMemberHasNoOverlap(bookerId, start, end);
 
-        return bookingRepository.save(new Booking(null, place, booker, start, end, BookingState.CONFIRMED));
+        Booking booking = new Booking(null, place, booker, start, end, BookingState.CONFIRMED);
+        booking.getParticipants().addAll(participants);
+        return bookingRepository.save(booking);
     }
 
-    // REQ-S-14: only a group room booking has a group list. A seat or an individual room needs none.
-    private void ensureValidGroup(Place place, User booker, List<GroupMemberRequest> groupMembers) {
+    // REQ-S-14: the people who use the place. Only a group room booking has a group list, which
+    // is checked here; a seat or an individual room is for the booker alone.
+    private List<User> participantsOf(Place place, User booker, List<GroupMemberRequest> groupMembers) {
         if (place.getType() != PlaceType.GROUP_ROOM) {
-            return;
+            return List.of(booker);
         }
         List<GroupMemberRequest> people = withBooker(booker, groupMembers);
         groupMemberRules.validate(place.getCapacity(), people);
-        ensureRegisteredMembers(people);
+        return registeredMembers(people);
     }
 
     // IR-09: the booker is always one of the people. If the request does not list them, their
@@ -92,12 +95,14 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-14 (SQ-16): every email belongs to a registered library member; a staff account is
     // no member. The emails are all different here, so each one must be found once.
-    private void ensureRegisteredMembers(List<GroupMemberRequest> groupMembers) {
+    private List<User> registeredMembers(List<GroupMemberRequest> groupMembers) {
         List<String> emails = groupMembers.stream().map(GroupMemberRequest::getEmail).toList();
-        if (userRepository.countByRoleAndEmailIn(Role.MEMBER, emails) != emails.size()) {
+        List<User> members = userRepository.findByRoleAndEmailIn(Role.MEMBER, emails);
+        if (members.size() != emails.size()) {
             throw new InvalidGroupException(BookingRejectionReason.NOT_A_MEMBER,
                     "Every group member must be a registered library member.");
         }
+        return members;
     }
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.

@@ -1,6 +1,7 @@
 package net.softwareengineering.lms_back.repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,5 +17,5 @@ public interface UserRepository extends JpaRepository<User, Long>{
 
     long countByRole(Role role);
 
-    long countByRoleAndEmailIn(Role role, Collection<String> emails);
+    List<User> findByRoleAndEmailIn(Role role, Collection<String> emails);
 }
