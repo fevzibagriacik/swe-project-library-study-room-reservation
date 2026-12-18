@@ -40,6 +40,13 @@ public class ClosedDayServiceImpl implements ClosedDayService {
         User staff = userRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + staffId));
         LocalDateTime now = LocalDateTime.now(clock);
+        ensureCanBeClosed(day, now);
+        ClosedDay closedDay = closedDayRepository.save(new ClosedDay(null, day, staff, now));
+        int cancelled = cancelBookingsOn(day);
+        return new EnteredClosedDayDto(closedDay.getDay(), staff.fullName(), closedDay.getEnteredAt(), cancelled);
+    }
+
+    private void ensureCanBeClosed(LocalDate day, LocalDateTime now) {
         // IR-07: a past day cannot be entered; today can.
         if (day.isBefore(now.toLocalDate())) {
             throw new ClosedDayRejectedException(BookingRejectionReason.PAST_DAY,
@@ -50,23 +57,19 @@ public class ClosedDayServiceImpl implements ClosedDayService {
             throw new ClosedDayRejectedException(BookingRejectionReason.ALREADY_CLOSED,
                     "This day is already closed.");
         }
-        ClosedDay closedDay = closedDayRepository.save(new ClosedDay(null, day, staff, now));
+    }
 
-        // REQ-S-20: the Confirmed bookings of the day are cancelled; none of their hours count,
-        // also for the group members (the choice is stored once on the booking, UQ-06).
+    // REQ-S-20: the Confirmed bookings of the day are cancelled; none of their hours count,
+    // also for the group members (the choice is stored once on the booking, UQ-06).
+    private int cancelBookingsOn(LocalDate day) {
         List<Booking> confirmed = bookingRepository
                 .findByStartGreaterThanEqualAndStartBefore(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
                 .filter(booking -> booking.getState() == BookingState.CONFIRMED)
                 .toList();
-        for (Booking booking : confirmed) {
-            booking.setState(BookingState.CANCELLED);
-            booking.setCancelReason(CancelReason.CLOSED_DAY);
-            booking.setCountsTowardLimit(false);
-        }
+        confirmed.forEach(booking -> booking.cancel(CancelReason.CLOSED_DAY, false));
         bookingRepository.saveAll(confirmed);
-        return new EnteredClosedDayDto(closedDay.getDay(), staff.fullName(), closedDay.getEnteredAt(),
-                confirmed.size());
+        return confirmed.size();
     }
 
     @Override

@@ -104,9 +104,8 @@ public class BookingServiceImpl implements BookingService {
         ensureMayCancel(booking, actor, countsTowardLimit);
 
         boolean byStaff = actor.getRole() == Role.STAFF;
-        booking.setState(BookingState.CANCELLED);
-        booking.setCancelReason(byStaff ? CancelReason.STAFF : CancelReason.MEMBER);
-        booking.setCountsTowardLimit(byStaff ? countsTowardLimit : Boolean.TRUE);
+        booking.cancel(byStaff ? CancelReason.STAFF : CancelReason.MEMBER,
+                byStaff ? countsTowardLimit : Boolean.TRUE);
         return bookingRepository.save(booking);
     }
 
