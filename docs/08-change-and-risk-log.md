@@ -150,6 +150,7 @@ existing test gives a member a third booking on one day, so all of them stay val
 | `repository/BookingRepository.java` | `findByMemberStartingBetween` already returns the bookings of a member on a day; no new query is needed |
 | `exception/BookingRejectionReason.java` | New code `DAILY_BOOKING_COUNT` |
 | `lms-front/src/api/rejectionMessages.js` | Text for `DAILY_BOOKING_COUNT`: "You can make at most 2 bookings for this day" |
+| `lms-front/src/pages/SearchPage.jsx`, `lms-front/src/utils/format.js` | Since KAN-41 the search page shows "Your booked hours on <day>: n of 3" (UQ-01, `countedHoursOnDay`, `DAILY_LIMIT_HOURS`). It also shows the counted bookings of the day, for example "1 of 2 bookings", so that a member who still has hours left sees why a third booking is rejected; the count follows the same rules as REQ-S-11 |
 
 **Regression plan (KAN-46).** Before the change, all tests pass. The new tests for the
 booking limit are written first and fail (Red), then the code is changed (Green). At the end,
