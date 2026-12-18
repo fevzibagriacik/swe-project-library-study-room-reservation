@@ -198,7 +198,11 @@ class MaintenanceClosureIntegrationTest {
         assertEquals(BookingState.CONFIRMED, movedX.getState());
         assertEquals(at(TOMORROW, "10:00"), movedX.getStart());
         assertEquals(at(TOMORROW, "12:00"), movedX.getEnd());
-        assertEquals(4, movedX.getParticipants().size());
+        // The 4 people stay in X (CR-07): each of them takes part in the booking at G-06.
+        for (User person : List.of(ayse, zeynep, member("ali.demir@library.test"), member("emre.celik@library.test"))) {
+            assertEquals(List.of("G-06"), bookingRepository.findByMember(person.getId()).stream()
+                    .map(b -> b.getPlace().getCode()).toList());
+        }
         assertEquals(2, movedX.countedHours());
         assertCancelledThroughMaintenance(y);
     }
