@@ -125,3 +125,20 @@ export async function cancelBooking(bookingId) {
   const response = await post(`/api/bookings/${bookingId}/cancel`)
   return response.json()
 }
+
+// REQ-U-06 (KAN-47): all bookings of one day for staff, filtered by place code, member (name or
+// email) and the shown state; empty filters are not sent.
+export async function fetchAllBookings({ date, place, member, state }) {
+  const params = new URLSearchParams()
+  if (date) params.set('date', date)
+  if (place && place.trim()) params.set('place', place.trim())
+  if (member && member.trim()) params.set('member', member.trim())
+  if (state) params.set('state', state)
+  return getJson(`/api/bookings?${params.toString()}`)
+}
+
+// REQ-S-18 (KAN-47): staff cancel with their choice whether the hours count (no default, CR-08).
+export async function staffCancelBooking(bookingId, countsTowardLimit) {
+  const response = await post(`/api/bookings/${bookingId}/cancel`, { countsTowardLimit })
+  return response.json()
+}
