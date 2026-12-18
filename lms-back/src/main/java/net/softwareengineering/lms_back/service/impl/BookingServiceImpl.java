@@ -15,7 +15,6 @@ import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.dto.MyBookingDto;
 import net.softwareengineering.lms_back.dto.MyBookingsDto;
-import net.softwareengineering.lms_back.dto.ParticipantDto;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.CancelReason;
@@ -30,6 +29,7 @@ import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
+import net.softwareengineering.lms_back.mapper.BookingMapper;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
@@ -127,23 +127,12 @@ public class BookingServiceImpl implements BookingService {
         return new MyBookingsDto(upcoming, past);
     }
 
-    // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5); the cancel
-    // reason is not part of the answer (SQ-07).
+    // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5; not stored,
+    // docs/03-uml.md Section 4).
     private MyBookingDto toMyBookingDto(Booking booking, Long memberId, LocalDateTime now) {
         boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
-        return new MyBookingDto(
-                booking.getId(),
-                booking.getPlace().getCode(),
-                booking.getPlace().getType(),
-                booking.getStart(),
-                booking.getEnd(),
-                completed ? "COMPLETED" : booking.getState().name(),
-                booking.getBooker().getFirstName() + " " + booking.getBooker().getLastName(),
-                booking.getBooker().getId().equals(memberId),
-                booking.getParticipants().stream()
-                        .map(user -> new ParticipantDto(user.getFirstName() + " " + user.getLastName(), user.getEmail()))
-                        .toList(),
-                booking.countedHours());
+        return BookingMapper.mapToMyBookingDto(booking, memberId,
+                completed ? "COMPLETED" : booking.getState().name());
     }
 
     // REQ-S-17: only a Confirmed booking that has not ended can be cancelled.
