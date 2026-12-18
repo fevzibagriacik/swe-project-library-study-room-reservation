@@ -145,3 +145,15 @@ export async function staffCancelBooking(bookingId, countsTowardLimit) {
   const response = await post(`/api/bookings/${bookingId}/cancel`, { countsTowardLimit })
   return response.json()
 }
+
+// REQ-U-08, REQ-S-20 (KAN-57): the closed days, sorted by date; every logged-in user may read
+// them (the search page says that the library is closed).
+export async function fetchClosedDays() {
+  return getJson('/api/closed-days')
+}
+
+// REQ-U-08 (KAN-57): staff enter a closed day; the answer has the number of cancelled bookings.
+export async function enterClosedDay(date) {
+  const response = await post('/api/closed-days', { date })
+  return response.json()
+}

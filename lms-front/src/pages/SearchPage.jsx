@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ApiError, fetchFreePlaces, fetchMyBookings } from '../api/client'
+import { ApiError, fetchClosedDays, fetchFreePlaces, fetchMyBookings } from '../api/client'
 import { formatRejectionReason } from '../api/rejectionMessages'
 import {
   countedHoursOnDay,
@@ -47,6 +47,22 @@ export default function SearchPage({
   // UQ-01 (KAN-41): the member's bookings, for "Your booked hours on <day>: 1 of 3".
   const [myBookings, setMyBookings] = useState(null)
   const isMember = user?.role === 'MEMBER'
+  // REQ-S-03, REQ-S-20 (KAN-57): the closed days, so an empty list on a closed day says why.
+  const [closedDays, setClosedDays] = useState([])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchClosedDays()
+      .then((result) => {
+        if (!cancelled) setClosedDays(result.map((day) => day.date))
+      })
+      .catch(() => {
+        // Only the text of an empty list depends on it.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!isMember) return undefined
@@ -299,7 +315,12 @@ export default function SearchPage({
             {formatReadableDate(searchedQuery.date)}, {searchedQuery.start}–{searchedQuery.end}
           </h2>
 
-          {places.length === 0 ? (
+          {places.length === 0 && closedDays.includes(searchedQuery.date) ? (
+            <div className="empty">
+              The library is closed on {formatReadableDate(searchedQuery.date)}. Choose another
+              day.
+            </div>
+          ) : places.length === 0 ? (
             <div className="empty">
               No place is free for this time. Change the date, the hours or the filters.
             </div>

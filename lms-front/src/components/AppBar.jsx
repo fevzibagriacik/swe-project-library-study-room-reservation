@@ -5,6 +5,7 @@ export default function AppBar({
   onToggleTheme,
   onNavigateSearch,
   onNavigateMyBookings,
+  onNavigateClosures,
   onLogout,
 }) {
   const isMember = user?.role === 'MEMBER'
@@ -21,13 +22,23 @@ export default function AppBar({
       </div>
 
       {isStaff && (
-        // KAN-47, screen 06: the staff menu is shown only to staff. Closures, members and the
-        // usage report follow in KAN-48, KAN-49 and KAN-50.
+        // KAN-47, screen 06: the staff menu is shown only to staff. Closures (closed days,
+        // KAN-57) is here; members and the usage report follow in KAN-49 and KAN-50.
         <nav className="appbar-nav" aria-label="Staff navigation">
-          <span className="nav-link active">All bookings</span>
-          <span className="nav-link disabled" title="Planned in a later work item">
+          <button
+            type="button"
+            className={`nav-link${page !== 'closures' ? ' active' : ''}`}
+            onClick={onNavigateSearch}
+          >
+            All bookings
+          </button>
+          <button
+            type="button"
+            className={`nav-link${page === 'closures' ? ' active' : ''}`}
+            onClick={onNavigateClosures}
+          >
             Closures
-          </span>
+          </button>
           <span className="nav-link disabled" title="Planned in a later work item">
             Members
           </span>

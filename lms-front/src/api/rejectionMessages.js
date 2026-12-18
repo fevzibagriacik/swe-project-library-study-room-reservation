@@ -49,6 +49,10 @@ export function formatRejectionReason(reason, context = {}) {
       return 'This booking can no longer be cancelled. It has ended or was already cancelled.'
     case 'MISSING_LIMIT_CHOICE':
       return 'Choose whether the hours count toward the daily limit.'
+    case 'PAST_DAY':
+      return 'A past day cannot be entered as closed.'
+    case 'ALREADY_CLOSED':
+      return 'This day is already entered as closed.'
     case 'INVALID_CLOSURE':
       return 'A closure must start and end on full hours, end after it starts and not start in the past.'
     default:
