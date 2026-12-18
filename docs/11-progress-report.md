@@ -1,6 +1,6 @@
 # Integrated Progress Report
 
-Jira: KAN-44 · Version: 0.1 (draft) · Data as of: 2026-12-15
+Jira: KAN-44, KAN-42 · Version: 0.3 (draft) · Data as of: 2026-12-15 (change request CR-11: 2026-12-18)
 
 Course checkpoint: "Integrated progress review". The course guide places it at the end of
 week 3 of a six-week project. This project has five weeks (2026-11-28 to 2027-01-01), so the
@@ -19,7 +19,7 @@ project and the decisions behind it. Details stay in the linked documents.
 - **Not met:** the response time targets NFR-01 and NFR-02 on the CI runner (Section 6).
 - **Not started or not finished:** daily limit, group bookings, cancellation and all staff
   functions (Section 7).
-- **Still to come:** a change to a rule that is already implemented (Section 8).
+- **Approved change to an implemented rule:** CR-11 (at most 2 bookings per member per day), chosen by the client in a meeting on 2026-12-18; it will be implemented in KAN-46 (Section 8).
 
 ## 2. Updated Feasibility
 
@@ -43,7 +43,7 @@ so the order of deferral is fixed in Section 7.
 | SRS | Version 1.14; traceability for every requirement | `docs/02-srs.md`, Sections 12 and 13 |
 | Independent review | 14 findings, all resolved | `docs/04-client-reviews.md`, Section 4 |
 | Client feedback | Interview, scenario review and recorded feedback up to 2026-12-14 | `docs/04-client-reviews.md`, Sections 2, 3.8 and 5 |
-| Changes | CR-01 … CR-10 accepted | `docs/08-change-and-risk-log.md`, Section 1.3 |
+| Changes | CR-01 … CR-11 accepted (CR-11: SRS v1.24) | `docs/08-change-and-risk-log.md`, Section 1.3 |
 | UML and architecture | Version 1.3; decisions AD-01 … AD-07 | `docs/03-uml.md` |
 | UI design | Wireframes v1.0, accepted by the client on 2026-12-14 | `docs/10-ui-design.md` |
 
@@ -174,15 +174,32 @@ reviews, R-01 double bookings (the mitigation is implemented and tested).
 
 ## 8. Approved Requirement Change
 
-Ten changes (CR-01 … CR-10) were accepted (`docs/08-change-and-risk-log.md`, Section 1.3).
-The most recent change to a booking rule is **CR-09** (client, 2026-12-14): any member listed in
-a group booking may cancel it, and the booking appears in the list of every listed member.
-It is in SRS v1.10 and in the wireframes, and will be implemented with cancellation (KAN-41).
+Eleven changes (CR-01 … CR-11) were accepted (`docs/08-change-and-risk-log.md`, Section 1.3).
 
-All ten changes came before the affected rules were implemented. The course also asks for a
-change to a rule that is already implemented. This change is **not approved yet**: KAN-42
-records it with the simulated client, and KAN-46 implements it with changed tests.
+**CR-11 is the approved change to a rule that is already implemented** (client, meeting with
+the team on 2026-12-18): the client said that bookings need no staff approval, so change
+challenge (2) of the proposal (Section 14) is not introduced, and chose challenge (1). A member
+may make at most 2 bookings per day of use, across all place types, in addition to the 3-hour
+limit; a third booking is rejected with `DAILY_BOOKING_COUNT`.
 
+- **Implemented rule that changes:** the daily limit of KAN-36 (for group members since
+  KAN-40) counts only hours; it must also count bookings.
+- **Details:** the team proposed how bookings are counted (CD-01 … CD-08: cancelled bookings
+  count, maintenance never counts, a group booking counts for every group member, and
+  others); the client accepted all of them in the same meeting.
+- **Impact analysis:** `docs/08-change-and-risk-log.md`, Section 1.5 (old and new acceptance
+  criteria, affected requirements, tests and code, regression plan).
+- **Documents:** SRS v1.24 revises REQ-S-11, REQ-S-12 and REQ-S-22 and gives them a new
+  version; DT-01 gets the condition C11a and the column R11a; the client's answers are in
+  `docs/04-client-reviews.md`, Section 5.
+- **Next step:** KAN-46 implements the change test-first. No existing test gives a member a
+  third booking on one day, so all old tests stay and must still pass.
+
+An earlier draft (0.2) said that the client had chosen challenge (2) on 2026-12-16; no client
+session took place that day, and the review of pull request #34 found the error.
+
+CR-01 … CR-10 came before the affected rules were implemented; CR-11 is the change that
+affects implemented code, as the course asks.
 ## 9. Process
 
 - **Week 1 to week 2:** the share of items returned from Review fell from 6 of 9 to 2 of 8
@@ -207,3 +224,5 @@ Figures and definitions: `docs/05-process-metrics.md`.
 | Version | Date | Change | Jira |
 |---------|------|--------|------|
 | 0.1 | 2026-12-15 | First draft with the data of 2026-12-15 | KAN-44 |
+| 0.2 | 2026-12-17 | CR-11 described as the approved change to an implemented rule (Sections 1, 3 and 8) | KAN-42 |
+| 0.3 | 2026-12-18 | Correction: no client session took place on 2026-12-16; CR-11 is the client's choice of challenge (1), at most 2 bookings per day, from the meeting of 2026-12-18 (Sections 1, 3 and 8) | KAN-42 |
