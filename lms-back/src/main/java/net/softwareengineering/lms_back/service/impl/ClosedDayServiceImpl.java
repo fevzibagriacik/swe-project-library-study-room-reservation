@@ -12,7 +12,6 @@ import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.ClosedDayDto;
 import net.softwareengineering.lms_back.dto.EnteredClosedDayDto;
 import net.softwareengineering.lms_back.entity.Booking;
-import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.CancelReason;
 import net.softwareengineering.lms_back.entity.ClosedDay;
 import net.softwareengineering.lms_back.entity.User;
@@ -66,8 +65,7 @@ public class ClosedDayServiceImpl implements ClosedDayService {
         List<Booking> confirmed = bookingRepository
                 .findByStartGreaterThanEqualAndStartBefore(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
-                .filter(booking -> booking.getState() == BookingState.CONFIRMED)
-                .filter(booking -> booking.getEnd().isAfter(now))
+                .filter(booking -> booking.isCancellableAt(now))
                 .toList();
         confirmed.forEach(booking -> booking.cancel(CancelReason.CLOSED_DAY, false));
         bookingRepository.saveAll(confirmed);

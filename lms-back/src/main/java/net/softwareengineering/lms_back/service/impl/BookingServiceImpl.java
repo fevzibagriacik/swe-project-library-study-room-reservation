@@ -175,7 +175,7 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-17: only a Confirmed booking that has not ended can be cancelled.
     private void ensureCancellable(Booking booking) {
-        if (booking.getState() != BookingState.CONFIRMED || !booking.getEnd().isAfter(LocalDateTime.now(clock))) {
+        if (!booking.isCancellableAt(LocalDateTime.now(clock))) {
             throw new CancellationRejectedException(BookingRejectionReason.NOT_CANCELLABLE,
                     "Only a Confirmed booking that has not ended can be cancelled.");
         }
