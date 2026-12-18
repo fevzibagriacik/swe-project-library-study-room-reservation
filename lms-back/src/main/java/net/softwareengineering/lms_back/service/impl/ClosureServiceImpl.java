@@ -61,6 +61,16 @@ public class ClosureServiceImpl implements ClosureService {
                 closure.getEnd(), staff.fullName(), closure.getClosedAt());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<ClosureDto> currentAndPlannedClosures() {
+        return closureRepository.findByEndAfterOrderByStartAsc(LocalDateTime.now(clock)).stream()
+                .map(closure -> new ClosureDto(closure.getId(), closure.getPlace().getId(),
+                        closure.getPlace().getCode(), closure.getStart(), closure.getEnd(),
+                        closure.getClosedBy().fullName(), closure.getClosedAt()))
+                .toList();
+    }
+
     // FS-02 step 2: a. a booking in use ends at once; b. move as a whole; c. keep the hours
     // outside the closure; d. cancel.
     private void handle(Booking booking, Closure closure, LocalDateTime now) {

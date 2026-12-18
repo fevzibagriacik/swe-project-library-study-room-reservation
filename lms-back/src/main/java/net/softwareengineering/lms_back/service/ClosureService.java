@@ -1,6 +1,7 @@
 package net.softwareengineering.lms_back.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import net.softwareengineering.lms_back.dto.ClosureDto;
 
@@ -8,4 +9,7 @@ import net.softwareengineering.lms_back.dto.ClosureDto;
 public interface ClosureService {
 
     ClosureDto close(Long placeId, LocalDateTime start, LocalDateTime end, Long staffId);
+
+    // Screen 07, UQ-08: the current and planned closures.
+    List<ClosureDto> currentAndPlannedClosures();
 }

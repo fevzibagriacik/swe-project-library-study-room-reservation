@@ -1,9 +1,12 @@
 package net.softwareengineering.lms_back.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,5 +32,12 @@ public class ClosureController {
             @AuthenticationPrincipal LibraryUserPrincipal principal) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(closureService.close(id, request.getStart(), request.getEnd(), principal.getId()));
+    }
+
+    // Screen 07, UQ-08: the current and planned closures, for staff only (KAN-48 decision).
+    @GetMapping("/api/closures")
+    @PreAuthorize("hasRole('STAFF')")
+    public ResponseEntity<List<ClosureDto>> closures() {
+        return ResponseEntity.ok(closureService.currentAndPlannedClosures());
     }
 }
