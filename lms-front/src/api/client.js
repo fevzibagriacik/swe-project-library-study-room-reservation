@@ -1,3 +1,7 @@
+// KAN-53 (D-12): the password is sent once, to POST /api/auth/login. The server keeps the login
+// in its session; the browser stores only the HttpOnly session cookie, never the password.
+// POST requests also carry the CSRF token from the XSRF-TOKEN cookie in the X-XSRF-TOKEN header.
+
 export class ApiError extends Error {
   constructor(status, reason, message) {
     super(message || reason || `HTTP ${status}`)
@@ -5,15 +9,6 @@ export class ApiError extends Error {
     this.status = status
     this.reason = reason
   }
-}
-
-export function encodeBasicAuth(email, password) {
-  const bytes = new TextEncoder().encode(`${email}:${password}`)
-  let binary = ''
-  bytes.forEach((b) => {
-    binary += String.fromCharCode(b)
-  })
-  return `Basic ${btoa(binary)}`
 }
 
 async function parseError(response) {
@@ -29,25 +24,74 @@ async function parseError(response) {
   return new ApiError(response.status, reason)
 }
 
-export async function loginWithBasicAuth(email, password) {
-  const authHeader = encodeBasicAuth(email.trim(), password)
-  const response = await fetch('/api/auth/me', {
-    method: 'GET',
-    headers: {
-      Authorization: authHeader,
-      Accept: 'application/json',
-    },
-  })
+function readCookie(name) {
+  const prefix = `${name}=`
+  const found = document.cookie.split('; ').find((part) => part.startsWith(prefix))
+  return found ? decodeURIComponent(found.slice(prefix.length)) : null
+}
 
+// The server writes the CSRF token to the XSRF-TOKEN cookie when GET /api/auth/csrf is called.
+async function csrfToken() {
+  let token = readCookie('XSRF-TOKEN')
+  if (!token) {
+    const response = await fetch('/api/auth/csrf', { method: 'GET' })
+    if (!response.ok) {
+      throw await parseError(response)
+    }
+    token = readCookie('XSRF-TOKEN')
+  }
+  return token
+}
+
+async function getJson(path) {
+  const response = await fetch(path, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  })
   if (!response.ok) {
     throw await parseError(response)
   }
-
-  const user = await response.json()
-  return { user, authHeader }
+  return response.json()
 }
 
-export async function fetchFreePlaces(authHeader, { date, start, end, type, floor }) {
+async function post(path, body) {
+  const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': await csrfToken() }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  const response = await fetch(path, {
+    method: 'POST',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw await parseError(response)
+  }
+  return response
+}
+
+export async function login(email, password) {
+  const response = await post('/api/auth/login', { email: email.trim(), password })
+  return response.json()
+}
+
+export async function logout() {
+  await post('/api/auth/logout')
+}
+
+// Account of the current session, or null without a valid login (used after a page reload).
+export async function fetchCurrentUser() {
+  try {
+    return await getJson('/api/auth/me')
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      return null
+    }
+    throw err
+  }
+}
+
+export async function fetchFreePlaces({ date, start, end, type, floor }) {
   const params = new URLSearchParams()
   if (date) params.set('date', date)
   if (start) params.set('start', start)
@@ -55,42 +99,17 @@ export async function fetchFreePlaces(authHeader, { date, start, end, type, floo
   if (type) params.set('type', type)
   if (floor) params.set('floor', floor)
 
-  const response = await fetch(`/api/places/free?${params.toString()}`, {
-    method: 'GET',
-    headers: {
-      Authorization: authHeader,
-      Accept: 'application/json',
-    },
-  })
-
-  if (!response.ok) {
-    throw await parseError(response)
-  }
-
-  return response.json()
+  return getJson(`/api/places/free?${params.toString()}`)
 }
 
-export async function createBooking(authHeader, { placeId, date, start, end }) {
+export async function createBooking({ placeId, date, start, end }) {
   const startIso = date && start ? `${date}T${start}:00` : null
   const endIso = date && end ? `${date}T${end}:00` : null
 
-  const response = await fetch('/api/bookings', {
-    method: 'POST',
-    headers: {
-      Authorization: authHeader,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      placeId,
-      start: startIso,
-      end: endIso,
-    }),
+  const response = await post('/api/bookings', {
+    placeId,
+    start: startIso,
+    end: endIso,
   })
-
-  if (!response.ok) {
-    throw await parseError(response)
-  }
-
   return response.json()
 }

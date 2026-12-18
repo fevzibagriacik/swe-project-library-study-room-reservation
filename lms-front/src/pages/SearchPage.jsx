@@ -29,7 +29,6 @@ function formatSearchError(err, query) {
 }
 
 export default function SearchPage({
-  authHeader,
   user,
   filters,
   onFiltersChange,
@@ -50,7 +49,7 @@ export default function SearchPage({
 
     async function loadInitial() {
       try {
-        const result = await fetchFreePlaces(authHeader, initialQuery)
+        const result = await fetchFreePlaces(initialQuery)
         if (cancelled) {
           return
         }
@@ -117,7 +116,7 @@ export default function SearchPage({
     setLoading(true)
     setError('')
     try {
-      const result = await fetchFreePlaces(authHeader, query)
+      const result = await fetchFreePlaces(query)
       setPlaces(result)
       setSearchedQuery(query)
       setPage(1)
