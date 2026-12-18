@@ -118,6 +118,33 @@ class ClosedDaysApiIntegrationTest {
                 .andExpect(jsonPath("$[0].enteredBy").value("Library Manager"));
     }
 
+    // IR-07, UQ-08: a past day cannot be entered as closed; ended bookings stay as records.
+    @Test
+    void aPastDayIsRejectedWithPastDay() throws Exception {
+        enter(staff(), "2026-12-14")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("PAST_DAY"));
+    }
+
+    // IR-07: today can be entered as closed.
+    @Test
+    void todayCanBeEntered() throws Exception {
+        enter(staff(), "2026-12-15").andExpect(status().isCreated());
+    }
+
+    // UQ-08: a day that is already closed cannot be entered again; the first entry stays.
+    @Test
+    void aDayThatIsAlreadyClosedIsRejectedWithAlreadyClosed() throws Exception {
+        MockHttpSession staff = staff();
+        enter(staff, "2026-12-31").andExpect(status().isCreated());
+
+        enter(staff, "2026-12-31")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("ALREADY_CLOSED"));
+        mockMvc.perform(get("/api/closed-days").session(staff))
+                .andExpect(jsonPath("$[*].date", contains("2026-12-31")));
+    }
+
     @Test
     void memberCannotEnterAClosedDay() throws Exception {
         enter(member(), "2026-12-31").andExpect(status().isForbidden());
