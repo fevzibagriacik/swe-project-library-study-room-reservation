@@ -249,7 +249,7 @@ All runs are local runs of `./mvnw -B verify` (all backend tests); cycles 1–4 
 
 - Check order (REQ-S-22, DT-01): `timeRulesComeBeforeGroupRules` (R6 before R7), `notAMemberComesBeforeDailyLimit` (R10 before R11), `dailyLimitOfGroupComesBeforeOverlap` (R11 before R15) and `overlapComesBeforeMemberOverlap` (R15 before R16). The service already runs the checks in this order. 157 run, 0 failed. Commit: `5b0fbd6`.
 
-**Not done in KAN-40:** the group form in the web UI (`lms-front` does not offer group rooms for booking yet); the block check of group members (`MEMBER_BLOCKED`, KAN-49).
+**Not done in KAN-40:** the group form in the web UI (done later in KAN-56, pull request #44); the block check of group members (`MEMBER_BLOCKED`, KAN-49).
 
 ### Defects and findings
 
