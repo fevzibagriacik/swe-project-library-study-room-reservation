@@ -12,4 +12,8 @@ public interface BookingService {
     // (REQ-S-14). For a seat or an individual room it is empty.
     Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end,
             List<GroupMemberRequest> groupMembers);
+
+    // REQ-S-15 ... REQ-S-18: actorId is the logged-in account. countsTowardLimit is the staff
+    // member's choice (REQ-S-18); it is ignored for a member.
+    Booking cancel(Long bookingId, Long actorId, Boolean countsTowardLimit);
 }

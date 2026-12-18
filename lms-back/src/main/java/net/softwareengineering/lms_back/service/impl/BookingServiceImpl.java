@@ -74,6 +74,13 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.save(booking);
     }
 
+    // KAN-41 Red: not implemented yet; returns the booking unchanged so the tests compile.
+    @Override
+    @Transactional
+    public Booking cancel(Long bookingId, Long actorId, Boolean countsTowardLimit) {
+        return bookingRepository.findById(bookingId).orElseThrow();
+    }
+
     // REQ-S-14: the people who use the place. Only a group room booking has a group list, which
     // is checked here; a seat or an individual room is for the booker alone.
     private List<User> participantsOf(Place place, User booker, List<GroupMemberRequest> groupMembers) {
