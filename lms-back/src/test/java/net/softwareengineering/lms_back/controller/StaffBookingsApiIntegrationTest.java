@@ -220,4 +220,23 @@ class StaffBookingsApiIntegrationTest {
                         .param("member", "elif").session(staff()))
                 .andExpect(jsonPath("$.length()").value(0));
     }
+
+    // KAN-47 acceptance criterion: filter by the state as shown (REQ-S-24): CONFIRMED (not
+    // ended, also in use), CANCELLED, COMPLETED (an ended Confirmed booking).
+    @Test
+    void stateFilterUsesTheShownState() throws Exception {
+        mockMvc.perform(get("/api/bookings").param("date", "2026-12-15").param("state", "CONFIRMED").session(staff()))
+                .andExpect(jsonPath("$[*].id", contains(id(groupOfAli), id(seatOfZeynep))));
+        mockMvc.perform(get("/api/bookings").param("date", "2026-12-15").param("state", "CANCELLED").session(staff()))
+                .andExpect(jsonPath("$[*].id", contains(id(cancelledOfAyse))));
+        mockMvc.perform(get("/api/bookings").param("date", "2026-12-15").param("state", "COMPLETED").session(staff()))
+                .andExpect(jsonPath("$[*].id", contains(id(endedOfAyse))));
+    }
+
+    // An unknown state is a bad request, not an empty list (KAN-47 decision).
+    @Test
+    void unknownStateGets400() throws Exception {
+        mockMvc.perform(get("/api/bookings").param("state", "DONE").session(staff()))
+                .andExpect(status().isBadRequest());
+    }
 }
