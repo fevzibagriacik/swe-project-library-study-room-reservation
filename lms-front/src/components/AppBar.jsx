@@ -1,4 +1,13 @@
-export default function AppBar({ user, darkMode, onToggleTheme, onNavigateSearch, onLogout }) {
+export default function AppBar({
+  user,
+  page,
+  darkMode,
+  onToggleTheme,
+  onNavigateSearch,
+  onNavigateMyBookings,
+  onLogout,
+}) {
+  const isMember = user?.role === 'MEMBER'
   const roleLabel = user?.role ? user.role.toLowerCase() : ''
 
   return (
@@ -14,14 +23,24 @@ export default function AppBar({ user, darkMode, onToggleTheme, onNavigateSearch
         <nav className="appbar-nav" aria-label="Primary navigation">
           <button
             type="button"
-            className="nav-link active"
+            className={`nav-link${page !== 'myBookings' ? ' active' : ''}`}
             onClick={onNavigateSearch}
           >
             Find a place
           </button>
-          <span className="nav-link disabled" title="Planned in a later work item">
-            My bookings
-          </span>
+          {isMember ? (
+            <button
+              type="button"
+              className={`nav-link${page === 'myBookings' ? ' active' : ''}`}
+              onClick={onNavigateMyBookings}
+            >
+              My bookings
+            </button>
+          ) : (
+            <span className="nav-link disabled" title="Staff see all bookings in a later work item">
+              My bookings
+            </span>
+          )}
           <span className="nav-link disabled" title="Planned in a later work item">
             Messages
           </span>
