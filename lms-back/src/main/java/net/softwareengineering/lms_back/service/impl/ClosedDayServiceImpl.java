@@ -13,6 +13,8 @@ import net.softwareengineering.lms_back.dto.ClosedDayDto;
 import net.softwareengineering.lms_back.dto.EnteredClosedDayDto;
 import net.softwareengineering.lms_back.entity.ClosedDay;
 import net.softwareengineering.lms_back.entity.User;
+import net.softwareengineering.lms_back.exception.BookingRejectionReason;
+import net.softwareengineering.lms_back.exception.ClosedDayRejectedException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.repository.ClosedDayRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
@@ -32,8 +34,18 @@ public class ClosedDayServiceImpl implements ClosedDayService {
     public EnteredClosedDayDto enter(LocalDate day, Long staffId) {
         User staff = userRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + staffId));
-        ClosedDay closedDay = closedDayRepository.save(
-                new ClosedDay(null, day, staff, LocalDateTime.now(clock)));
+        LocalDateTime now = LocalDateTime.now(clock);
+        // IR-07: a past day cannot be entered; today can.
+        if (day.isBefore(now.toLocalDate())) {
+            throw new ClosedDayRejectedException(BookingRejectionReason.PAST_DAY,
+                    "A past day cannot be entered as closed.");
+        }
+        // UQ-08: a day is entered once; it cannot be removed in this version (UQ-07).
+        if (closedDayRepository.existsByDay(day)) {
+            throw new ClosedDayRejectedException(BookingRejectionReason.ALREADY_CLOSED,
+                    "This day is already closed.");
+        }
+        ClosedDay closedDay = closedDayRepository.save(new ClosedDay(null, day, staff, now));
         return new EnteredClosedDayDto(closedDay.getDay(), staff.fullName(), closedDay.getEnteredAt(), 0);
     }
 

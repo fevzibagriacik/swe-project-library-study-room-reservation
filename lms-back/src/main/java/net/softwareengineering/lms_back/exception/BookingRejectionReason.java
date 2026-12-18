@@ -16,5 +16,8 @@ public enum BookingRejectionReason {
     MEMBER_OVERLAP,
     NOT_AUTHORIZED,
     NOT_CANCELLABLE,
-    MISSING_LIMIT_CHOICE
+    MISSING_LIMIT_CHOICE,
+    // REQ-S-20, UQ-08 (KAN-57): entering a closed day.
+    PAST_DAY,
+    ALREADY_CLOSED
 }
