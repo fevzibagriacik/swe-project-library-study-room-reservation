@@ -20,6 +20,7 @@ import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.ClosureRejectedException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
+import net.softwareengineering.lms_back.mapper.ClosureMapper;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.ClosureRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
@@ -57,17 +58,14 @@ public class ClosureServiceImpl implements ClosureService {
         affected.forEach(booking -> handle(booking, closure, now));
         bookingRepository.saveAll(affected);
 
-        return new ClosureDto(closure.getId(), place.getId(), place.getCode(), closure.getStart(),
-                closure.getEnd(), staff.fullName(), closure.getClosedAt());
+        return ClosureMapper.mapToClosureDto(closure);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ClosureDto> currentAndPlannedClosures() {
         return closureRepository.findByEndAfterOrderByStartAsc(LocalDateTime.now(clock)).stream()
-                .map(closure -> new ClosureDto(closure.getId(), closure.getPlace().getId(),
-                        closure.getPlace().getCode(), closure.getStart(), closure.getEnd(),
-                        closure.getClosedBy().fullName(), closure.getClosedAt()))
+                .map(ClosureMapper::mapToClosureDto)
                 .toList();
     }
 
