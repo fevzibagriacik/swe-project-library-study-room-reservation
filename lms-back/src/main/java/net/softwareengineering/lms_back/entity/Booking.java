@@ -86,6 +86,20 @@ public class Booking {
                 || participants.stream().anyMatch(participant -> participant.getId().equals(memberId));
     }
 
+    // REQ-S-17, REQ-S-20 (IR-07): only a Confirmed booking that has not ended can be cancelled;
+    // a booking in use can.
+    public boolean isCancellableAt(LocalDateTime now) {
+        return state == BookingState.CONFIRMED && end.isAfter(now);
+    }
+
+    // REQ-S-16, REQ-S-18, REQ-S-20: the booking becomes Cancelled and keeps its interval; the
+    // overlap check looks only at Confirmed bookings, so its hours are free at once.
+    public void cancel(CancelReason reason, Boolean countsTowardLimit) {
+        this.state = BookingState.CANCELLED;
+        this.cancelReason = reason;
+        this.countsTowardLimit = countsTowardLimit;
+    }
+
     // REQ-S-11: hours of this booking that count toward the booker's daily limit.
     // Confirmed (also Completed, which is not stored) counts in full; a Cancelled booking
     // counts in full only if countsTowardLimit is true; otherwise 0.
