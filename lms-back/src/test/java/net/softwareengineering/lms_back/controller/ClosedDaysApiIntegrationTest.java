@@ -222,6 +222,26 @@ class ClosedDaysApiIntegrationTest {
         assertThat(reload(dayBefore).getState()).isEqualTo(BookingState.CONFIRMED);
     }
 
+    // IR-07: at 10:30 staff enter today as closed: a booking 08:00-10:00 has ended and stays,
+    // a booking 10:00-12:00 is in use, ends at once and does not count (KAN-57 decision: it is
+    // cancelled like the later bookings), and a booking 14:00-15:00 is cancelled.
+    @Test
+    void enteringTodayKeepsEndedBookingsAndCancelsTheOthers() throws Exception {
+        User ayse = user(MEMBER);
+        Booking ended = store("S-001", ayse, TODAY, "08:00", "10:00");
+        Booking inUse = store("I-05", user("zeynep.kaya@library.test"), TODAY, "10:00", "12:00");
+        Booking later = store("S-001", ayse, TODAY, "14:00", "15:00");
+
+        enter(staff(), "2026-12-15")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cancelledBookings").value(2));
+
+        assertThat(reload(ended).getState()).isEqualTo(BookingState.CONFIRMED);
+        assertThat(reload(ended).countedHours()).isEqualTo(2);
+        assertCancelledForTheClosedDay(inUse);
+        assertCancelledForTheClosedDay(later);
+    }
+
     @Test
     void memberCannotEnterAClosedDay() throws Exception {
         enter(member(), "2026-12-31").andExpect(status().isForbidden());
