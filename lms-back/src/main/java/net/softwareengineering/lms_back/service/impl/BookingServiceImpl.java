@@ -147,9 +147,11 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5; not stored,
     // docs/03-uml.md Section 4). Used by the member list and the staff list.
-    private String displayState(Booking booking, LocalDateTime now) {
-        boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
-        return completed ? "COMPLETED" : booking.getState().name();
+    private DisplayState displayState(Booking booking, LocalDateTime now) {
+        if (booking.getState() == BookingState.CANCELLED) {
+            return DisplayState.CANCELLED;
+        }
+        return booking.getEnd().isAfter(now) ? DisplayState.CONFIRMED : DisplayState.COMPLETED;
     }
 
     // REQ-U-06, screen 06: the bookings that start on the day, in every state, sorted by start
@@ -166,7 +168,7 @@ public class BookingServiceImpl implements BookingService {
                 .filter(booking -> place == null || place.isBlank()
                         || booking.getPlace().getCode().equalsIgnoreCase(place.trim()))
                 .filter(booking -> member == null || member.isBlank() || matchesMember(booking, member))
-                .filter(booking -> state == null || displayState(booking, now).equals(state.name()))
+                .filter(booking -> state == null || displayState(booking, now) == state)
                 .sorted(Comparator.comparing(Booking::getStart).thenComparing(booking -> booking.getPlace().getCode()))
                 .map(booking -> BookingMapper.mapToStaffBookingDto(booking, displayState(booking, now)))
                 .toList();

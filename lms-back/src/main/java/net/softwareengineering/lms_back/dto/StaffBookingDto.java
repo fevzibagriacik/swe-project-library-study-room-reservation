@@ -22,7 +22,7 @@ public class StaffBookingDto {
     private PlaceType placeType;
     private LocalDateTime start;
     private LocalDateTime end;
-    private String state;
+    private DisplayState state;
     private String bookerName;
     private String bookerEmail;
     private List<ParticipantDto> participants;

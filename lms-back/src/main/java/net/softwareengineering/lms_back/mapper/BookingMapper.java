@@ -3,6 +3,7 @@ package net.softwareengineering.lms_back.mapper;
 import java.util.List;
 
 import net.softwareengineering.lms_back.dto.BookingDto;
+import net.softwareengineering.lms_back.dto.DisplayState;
 import net.softwareengineering.lms_back.dto.MyBookingDto;
 import net.softwareengineering.lms_back.dto.ParticipantDto;
 import net.softwareengineering.lms_back.dto.StaffBookingDto;
@@ -23,7 +24,7 @@ public class BookingMapper {
 
     // REQ-S-24, screen 04: one booking in the member's own list. The state is decided by the
     // service (COMPLETED for an ended Confirmed booking); the cancel reason is left out (SQ-07).
-    public static MyBookingDto mapToMyBookingDto(Booking booking, Long memberId, String state) {
+    public static MyBookingDto mapToMyBookingDto(Booking booking, Long memberId, DisplayState state) {
         return new MyBookingDto(
                 booking.getId(),
                 booking.getPlace().getCode(),
@@ -38,7 +39,7 @@ public class BookingMapper {
     }
 
     // REQ-U-06, screen 06: one booking in the staff list; the state is decided by the service.
-    public static StaffBookingDto mapToStaffBookingDto(Booking booking, String state) {
+    public static StaffBookingDto mapToStaffBookingDto(Booking booking, DisplayState state) {
         return new StaffBookingDto(
                 booking.getId(),
                 booking.getPlace().getCode(),
