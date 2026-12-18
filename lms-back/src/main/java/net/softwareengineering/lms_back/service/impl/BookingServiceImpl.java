@@ -91,32 +91,38 @@ public class BookingServiceImpl implements BookingService {
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + actorId));
 
-        // REQ-S-17: only a Confirmed booking that has not ended. Checked before the authority
-        // (KAN-41 decision, 2026-12-18): an ended booking cannot be cancelled by anybody.
+        // REQ-S-17 before REQ-S-15 (KAN-41 decision, 2026-12-18): an ended booking cannot be
+        // cancelled by anybody, so the authority is checked second.
+        ensureCancellable(booking);
+        ensureMayCancel(booking, actor, countsTowardLimit);
+
+        boolean byStaff = actor.getRole() == Role.STAFF;
+        booking.setState(BookingState.CANCELLED);
+        booking.setCancelReason(byStaff ? CancelReason.STAFF : CancelReason.MEMBER);
+        booking.setCountsTowardLimit(byStaff ? countsTowardLimit : Boolean.TRUE);
+        return bookingRepository.save(booking);
+    }
+
+    // REQ-S-17: only a Confirmed booking that has not ended can be cancelled.
+    private void ensureCancellable(Booking booking) {
         if (booking.getState() != BookingState.CONFIRMED || !booking.getEnd().isAfter(LocalDateTime.now(clock))) {
             throw new CancellationRejectedException(BookingRejectionReason.NOT_CANCELLABLE,
                     "Only a Confirmed booking that has not ended can be cancelled.");
         }
+    }
 
+    // REQ-S-15, CR-09: a member must be the booker or listed in the booking. REQ-S-18: staff may
+    // cancel any booking, but must choose whether its hours count toward the daily limit.
+    private void ensureMayCancel(Booking booking, User actor, Boolean countsTowardLimit) {
         if (actor.getRole() == Role.STAFF) {
-            // REQ-S-18: staff may cancel any booking, but must choose whether the hours count.
             if (countsTowardLimit == null) {
                 throw new CancellationRejectedException(BookingRejectionReason.MISSING_LIMIT_CHOICE,
                         "Staff must choose whether the hours count toward the daily limit.");
             }
-            booking.setCancelReason(CancelReason.STAFF);
-            booking.setCountsTowardLimit(countsTowardLimit);
-        } else {
-            // REQ-S-15, CR-09: the booker or a member listed in the booking.
-            if (!booking.involves(actorId)) {
-                throw new CancellationRejectedException(BookingRejectionReason.NOT_AUTHORIZED,
-                        "Only the booker, a listed group member or staff can cancel this booking.");
-            }
-            booking.setCancelReason(CancelReason.MEMBER);
-            booking.setCountsTowardLimit(true);
+        } else if (!booking.involves(actor.getId())) {
+            throw new CancellationRejectedException(BookingRejectionReason.NOT_AUTHORIZED,
+                    "Only the booker, a listed group member or staff can cancel this booking.");
         }
-        booking.setState(BookingState.CANCELLED);
-        return bookingRepository.save(booking);
     }
 
     // REQ-S-14: the people who use the place. Only a group room booking has a group list, which
