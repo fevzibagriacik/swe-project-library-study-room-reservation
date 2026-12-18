@@ -52,24 +52,23 @@ public class ClosureServiceImpl implements ClosureService {
         // FS-02 step 2: every Confirmed booking of the place that overlaps the closure.
         List<Booking> affected = bookingRepository.findByPlaceIdAndStateAndStartBeforeAndEndAfterOrderByStartAsc(
                 placeId, BookingState.CONFIRMED, end, start);
-        for (Booking booking : affected) {
-            Optional<Place> target = freePlaceFor(booking);
-            if (target.isPresent()) {
-                booking.setPlace(target.get());
-            } else if (booking.getStart().isBefore(start)) {
-                // SQ-11, IR-02: the hours before the closure stay; the booking is never split.
-                booking.setEnd(start);
-            } else if (booking.getEnd().isAfter(end)) {
-                // Client review 2026-12-06: the hours after the closure stay.
-                booking.setStart(end);
-            } else {
-                booking.cancel(CancelReason.MAINTENANCE, false);
-            }
-        }
+        // They belong to one place and do not overlap each other, so the order does not change
+        // the result; a moved booking blocks its new place for the next ones.
+        affected.forEach(booking -> handle(booking, closure));
         bookingRepository.saveAll(affected);
 
         return new ClosureDto(closure.getId(), place.getId(), place.getCode(), closure.getStart(),
                 closure.getEnd(), staff.fullName(), closure.getClosedAt());
+    }
+
+    // FS-02 step 2: b. move as a whole; c. keep the hours outside the closure; d. cancel.
+    private void handle(Booking booking, Closure closure) {
+        Optional<Place> target = freePlaceFor(booking);
+        if (target.isPresent()) {
+            booking.setPlace(target.get());
+        } else if (!booking.keepHoursOutside(closure.getStart(), closure.getEnd())) {
+            booking.cancel(CancelReason.MAINTENANCE, false);
+        }
     }
 
     // REQ-S-19 (SQ-12, CR-07, A-02, A-03): the lowest-numbered place of the same type and capacity
