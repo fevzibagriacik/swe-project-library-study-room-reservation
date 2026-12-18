@@ -47,12 +47,14 @@ public class BookingController {
     }
 
     // REQ-U-06, SRS Section 8.2, screen 06: all bookings of one day for staff (date as
-    // yyyy-MM-dd; without it, today).
+    // yyyy-MM-dd; without it, today), filtered by place code and member (name or email).
     @GetMapping
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<StaffBookingDto>> allBookings(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ResponseEntity.ok(bookingService.allBookings(date));
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String place,
+            @RequestParam(required = false) String member) {
+        return ResponseEntity.ok(bookingService.allBookings(date, place, member));
     }
 
     // REQ-S-24, SRS Section 8.2: the logged-in member's bookings, upcoming and past. Staff see all

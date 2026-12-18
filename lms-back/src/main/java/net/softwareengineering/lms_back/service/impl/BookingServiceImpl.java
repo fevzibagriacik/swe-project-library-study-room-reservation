@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -128,6 +129,17 @@ public class BookingServiceImpl implements BookingService {
         return new MyBookingsDto(upcoming, past);
     }
 
+    // KAN-47 decision (CR-09): the booker or a listed group member whose name or email contains
+    // the text, case ignored.
+    private boolean matchesMember(Booking booking, String member) {
+        String text = member.trim().toLowerCase(Locale.ROOT);
+        List<User> people = new ArrayList<>(booking.getParticipants());
+        people.add(booking.getBooker());
+        return people.stream().anyMatch(person ->
+                (person.getFirstName() + " " + person.getLastName()).toLowerCase(Locale.ROOT).contains(text)
+                        || person.getEmail().toLowerCase(Locale.ROOT).contains(text));
+    }
+
     private MyBookingDto toMyBookingDto(Booking booking, Long memberId, LocalDateTime now) {
         return BookingMapper.mapToMyBookingDto(booking, memberId, displayState(booking, now));
     }
@@ -140,15 +152,19 @@ public class BookingServiceImpl implements BookingService {
     }
 
     // REQ-U-06, screen 06: the bookings that start on the day, in every state, sorted by start
-    // and place code. Without a date the library's today is used (KAN-47 decision).
+    // and place code. Without a date the library's today is used (KAN-47 decision). The filters
+    // are applied to the bookings of the day, which are at most a few hundred.
     @Override
     @Transactional(readOnly = true)
-    public List<StaffBookingDto> allBookings(LocalDate date) {
+    public List<StaffBookingDto> allBookings(LocalDate date, String place, String member) {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDate day = date != null ? date : now.toLocalDate();
         return bookingRepository
                 .findByStartGreaterThanEqualAndStartBefore(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
+                .filter(booking -> place == null || place.isBlank()
+                        || booking.getPlace().getCode().equalsIgnoreCase(place.trim()))
+                .filter(booking -> member == null || member.isBlank() || matchesMember(booking, member))
                 .sorted(Comparator.comparing(Booking::getStart).thenComparing(booking -> booking.getPlace().getCode()))
                 .map(booking -> BookingMapper.mapToStaffBookingDto(booking, displayState(booking, now)))
                 .toList();

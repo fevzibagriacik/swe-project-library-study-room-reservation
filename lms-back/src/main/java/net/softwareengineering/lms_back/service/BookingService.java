@@ -23,6 +23,7 @@ public interface BookingService {
     // REQ-S-24, CR-09: the member's own bookings and the group bookings in which they are listed.
     MyBookingsDto myBookings(Long memberId);
 
-    // REQ-U-06: all bookings of one day for staff; without a date, today (screen 06).
-    List<StaffBookingDto> allBookings(LocalDate date);
+    // REQ-U-06: all bookings of one day for staff; without a date, today (screen 06). place: the
+    // place code; member: a part of the name or email of the booker or a listed group member.
+    List<StaffBookingDto> allBookings(LocalDate date, String place, String member);
 }
