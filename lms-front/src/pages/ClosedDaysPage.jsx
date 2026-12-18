@@ -6,7 +6,8 @@ import { formatReadableDate, getTodayIsoDate, isoDatePart, timePart } from '../u
 // Screen 08 (docs/10-ui-design.md, Section 4.11), KAN-57: staff enter days on which the library
 // is closed (REQ-U-08, REQ-S-20). After a confirmation every booking on the day is cancelled and
 // its hours do not count; if today is entered, ended bookings stay and a booking in use ends at
-// once (IR-07). A closed day cannot be removed in this version (UQ-07).
+// once (IR-07). A closed day cannot be removed in this version (UQ-07). Shown in the tab "Closed
+// days" of ClosuresPage (KAN-58), which has the page heading.
 
 export default function ClosedDaysPage({ onUnauthorized }) {
   const [date, setDate] = useState(getTodayIsoDate)
@@ -80,11 +81,7 @@ export default function ClosedDaysPage({ onUnauthorized }) {
   const isToday = date === getTodayIsoDate()
 
   return (
-    <main className="page-content">
-      <div className="page-header">
-        <h1>Closed days</h1>
-      </div>
-
+    <>
       {message && (
         <div className="ok" role="status" style={{ marginBottom: 12 }}>
           <span>{message}</span>
@@ -178,6 +175,6 @@ export default function ClosedDaysPage({ onUnauthorized }) {
           )}
         </section>
       )}
-    </main>
+    </>
   )
 }

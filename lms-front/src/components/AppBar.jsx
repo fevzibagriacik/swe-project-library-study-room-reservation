@@ -25,8 +25,9 @@ export default function AppBar({
       </div>
 
       {isStaff && (
-        // KAN-47, screen 06: the staff menu is shown only to staff. Closures (closed days,
-        // KAN-57) and the usage report (KAN-50) are here; members follow in KAN-49.
+        // KAN-47, screen 06: the staff menu is shown only to staff. Closures (close a place,
+        // KAN-58, and closed days, KAN-57) and the usage report (KAN-50) are here; members
+        // follow in KAN-49.
         <nav className="appbar-nav" aria-label="Staff navigation">
           <button
             type="button"

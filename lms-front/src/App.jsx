@@ -6,7 +6,7 @@ import LoginPage from './pages/LoginPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import SearchPage from './pages/SearchPage'
 import StaffBookingsPage from './pages/StaffBookingsPage'
-import ClosedDaysPage from './pages/ClosedDaysPage'
+import ClosuresPage from './pages/ClosuresPage'
 import MessagesPage from './pages/MessagesPage'
 import UsageReportPage from './pages/UsageReportPage'
 import { getTomorrowIsoDate } from './utils/format'
@@ -41,6 +41,8 @@ export default function App() {
   const [confirmationMessage, setConfirmationMessage] = useState('')
   // KAN-52, CR-10: the number of new messages in the member menu.
   const [unreadCount, setUnreadCount] = useState(0)
+  // KAN-58: the day shown in All bookings after a closure; empty means today.
+  const [staffBookingsDate, setStaffBookingsDate] = useState('')
 
   // After a page reload the session cookie may still be valid: ask the server who is logged in.
   useEffect(() => {
@@ -93,6 +95,7 @@ export default function App() {
   }
 
   function showSearch() {
+    setStaffBookingsDate('')
     setSelectedBooking(null)
     setPage('search')
   }
@@ -105,6 +108,12 @@ export default function App() {
     setPage('report')
   }
 
+  // KAN-58, FS-02: after a closure staff see the affected bookings in All bookings for that day.
+  function showStaffBookingsOf(date) {
+    setStaffBookingsDate(date)
+    setPage('search')
+  }
+
   function showMyBookings() {
     setSelectedBooking(null)
     setConfirmationMessage('')
@@ -113,6 +122,7 @@ export default function App() {
 
   function handleLoginSuccess(loggedInUser) {
     setUser(loggedInUser)
+    setStaffBookingsDate('')
     setPage('search')
     setLoginError('')
     setSelectedBooking(null)
@@ -183,14 +193,18 @@ export default function App() {
           onLoginSuccess={handleLoginSuccess}
         />
       ) : user.role === 'STAFF' && page === 'closures' ? (
-        // KAN-57, screen 08.
-        <ClosedDaysPage onUnauthorized={handleUnauthorized} />
+        // KAN-58 and KAN-57, screens 07 and 08.
+        <ClosuresPage onShowBookings={showStaffBookingsOf} onUnauthorized={handleUnauthorized} />
       ) : user.role === 'STAFF' && page === 'report' ? (
         // KAN-50, screen 10.
         <UsageReportPage onUnauthorized={handleUnauthorized} />
       ) : user.role === 'STAFF' ? (
         // KAN-47, screen 06: All bookings is the staff start page.
-        <StaffBookingsPage onUnauthorized={handleUnauthorized} />
+        <StaffBookingsPage
+          key={staffBookingsDate}
+          initialDate={staffBookingsDate}
+          onUnauthorized={handleUnauthorized}
+        />
       ) : page === 'messages' ? (
         // KAN-52, screen 05: opening the message box marks all messages as read (CR-10).
         <MessagesPage
