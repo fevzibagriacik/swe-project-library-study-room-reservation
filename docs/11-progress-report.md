@@ -1,6 +1,6 @@
 # Integrated Progress Report
 
-Jira: KAN-44, KAN-42 · Version: 0.2 (draft) · Data as of: 2026-12-15 (change request CR-11: 2026-12-16)
+Jira: KAN-44, KAN-42 · Version: 0.3 (draft) · Data as of: 2026-12-15 (change request CR-11: 2026-12-18)
 
 Course checkpoint: "Integrated progress review". The course guide places it at the end of
 week 3 of a six-week project. This project has five weeks (2026-11-28 to 2027-01-01), so the
@@ -19,7 +19,7 @@ project and the decisions behind it. Details stay in the linked documents.
 - **Not met:** the response time targets NFR-01 and NFR-02 on the CI runner (Section 6).
 - **Not started or not finished:** daily limit, group bookings, cancellation and all staff
   functions (Section 7).
-- **Approved change to an implemented rule:** CR-11 (approval step for individual room bookings), accepted on 2026-12-16; it will be implemented in KAN-46 (Section 8).
+- **Approved change to an implemented rule:** CR-11 (at most 2 bookings per member per day), chosen by the client in a meeting on 2026-12-18; it will be implemented in KAN-46 (Section 8).
 
 ## 2. Updated Feasibility
 
@@ -176,22 +176,27 @@ reviews, R-01 double bookings (the mitigation is implemented and tested).
 
 Eleven changes (CR-01 … CR-11) were accepted (`docs/08-change-and-risk-log.md`, Section 1.3).
 
-**CR-11 is the approved change to a rule that is already implemented** (client, 2026-12-16):
-the client chose change challenge (2) of the proposal (Section 14). Bookings of individual
-rooms need approval: a request creates a booking in state Requested, and it becomes Confirmed
-when staff approve it. Seats and group rooms stay as they are.
+**CR-11 is the approved change to a rule that is already implemented** (client, meeting with
+the team on 2026-12-18): the client said that bookings need no staff approval, so change
+challenge (2) of the proposal (Section 14) is not introduced, and chose challenge (1). A member
+may make at most 2 bookings per day of use, across all place types, in addition to the 3-hour
+limit; a third booking is rejected with `DAILY_BOOKING_COUNT`.
 
-- **Implemented rule that changes:** `POST /api/bookings` stores every accepted booking as
-  Confirmed (KAN-35). The overlap check (KAN-30, KAN-31) and the free place search (KAN-38)
-  look only at Confirmed bookings and must also look at Requested ones.
+- **Implemented rule that changes:** the daily limit of KAN-36 (for group members since
+  KAN-40) counts only hours; it must also count bookings.
+- **Details:** the team proposed how bookings are counted (CD-01 … CD-08: cancelled bookings
+  count, maintenance never counts, a group booking counts for every group member, and
+  others); the client accepted all of them in the same meeting.
 - **Impact analysis:** `docs/08-change-and-risk-log.md`, Section 1.5 (old and new acceptance
   criteria, affected requirements, tests and code, regression plan).
-- **Documents:** SRS v1.20 revises REQ-U-02, REQ-S-03, REQ-S-09 and REQ-S-11 and gives them a
-  new version; the client's choice is in `docs/04-client-reviews.md`, Section 5.
-- **Open points:** four details (CQ-01 … CQ-04, for example whether a Requested booking
-  counts toward the daily limit) are team proposals for the next client session.
-- **Next step:** KAN-46 implements the change test-first; the old tests stay and must still
-  pass (seats and group rooms are unchanged).
+- **Documents:** SRS v1.20 revises REQ-S-11, REQ-S-12 and REQ-S-22 and gives them a new
+  version; DT-01 gets the condition C11a and the column R11a; the client's answers are in
+  `docs/04-client-reviews.md`, Section 5.
+- **Next step:** KAN-46 implements the change test-first. No existing test gives a member a
+  third booking on one day, so all old tests stay and must still pass.
+
+An earlier draft (0.2) said that the client had chosen challenge (2) on 2026-12-16; no client
+session took place that day, and the review of pull request #34 found the error.
 
 CR-01 … CR-10 came before the affected rules were implemented; CR-11 is the change that
 affects implemented code, as the course asks.
@@ -220,3 +225,4 @@ Figures and definitions: `docs/05-process-metrics.md`.
 |---------|------|--------|------|
 | 0.1 | 2026-12-15 | First draft with the data of 2026-12-15 | KAN-44 |
 | 0.2 | 2026-12-17 | CR-11 described as the approved change to an implemented rule (Sections 1, 3 and 8) | KAN-42 |
+| 0.3 | 2026-12-18 | Correction: no client session took place on 2026-12-16; CR-11 is the client's choice of challenge (1), at most 2 bookings per day, from the meeting of 2026-12-18 (Sections 1, 3 and 8) | KAN-42 |
