@@ -187,4 +187,37 @@ class StaffBookingsApiIntegrationTest {
         mockMvc.perform(get("/api/bookings"))
                 .andExpect(status().isUnauthorized());
     }
+
+    // KAN-47 acceptance criterion: filter by place; the full place code, case ignored.
+    @Test
+    void placeFilterMatchesTheCodeIgnoringCase() throws Exception {
+        mockMvc.perform(get("/api/bookings").param("date", "2026-12-15").param("place", "i-05").session(staff()))
+                .andExpect(jsonPath("$[*].id", contains(id(cancelledOfAyse))));
+    }
+
+    // KAN-47 acceptance criterion: filter by member, a part of the name or email, case ignored;
+    // the booker or a listed group member (KAN-47 decision, CR-09). Zeynep booked S-001 and is
+    // listed in Ali's group booking.
+    @Test
+    void memberFilterMatchesTheBookerOrAListedGroupMember() throws Exception {
+        mockMvc.perform(get("/api/bookings").param("date", "2026-12-15").param("member", "ZEYNEP").session(staff()))
+                .andExpect(jsonPath("$[*].id", contains(id(groupOfAli), id(seatOfZeynep))));
+    }
+
+    @Test
+    void memberFilterMatchesAPartOfTheEmail() throws Exception {
+        mockMvc.perform(get("/api/bookings").param("date", "2026-12-15").param("member", "ayse.yilmaz@").session(staff()))
+                .andExpect(jsonPath("$[*].id", contains(id(endedOfAyse), id(cancelledOfAyse))));
+    }
+
+    // The filters are combined: G-03 and Elif (listed in the group).
+    @Test
+    void filtersAreCombined() throws Exception {
+        mockMvc.perform(get("/api/bookings").param("date", "2026-12-15").param("place", "G-03")
+                        .param("member", "elif").session(staff()))
+                .andExpect(jsonPath("$[*].id", contains(id(groupOfAli))));
+        mockMvc.perform(get("/api/bookings").param("date", "2026-12-15").param("place", "S-001")
+                        .param("member", "elif").session(staff()))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }
