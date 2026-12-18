@@ -56,6 +56,12 @@ public class ClosureServiceImpl implements ClosureService {
             Optional<Place> target = freePlaceFor(booking);
             if (target.isPresent()) {
                 booking.setPlace(target.get());
+            } else if (booking.getStart().isBefore(start)) {
+                // SQ-11, IR-02: the hours before the closure stay; the booking is never split.
+                booking.setEnd(start);
+            } else if (booking.getEnd().isAfter(end)) {
+                // Client review 2026-12-06: the hours after the closure stay.
+                booking.setStart(end);
             } else {
                 booking.cancel(CancelReason.MAINTENANCE, false);
             }
