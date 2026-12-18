@@ -104,14 +104,19 @@ Rules:
 2. Create and push the tag: `git switch main`, `git pull`, `git tag -a v0.1.0 -m "Release v0.1.0"`,
    `git push origin v0.1.0`.
 3. Wait until all jobs of the "Release" run are green (GitHub → Actions → Release).
-4. First release only: the owner of the packages sets both to public (GitHub profile → Packages →
-   package → Package settings → Change visibility). Until then a download needs `docker login ghcr.io`.
+4. Check who can download the images. The packages are private, like the repository: a download
+   needs `docker login ghcr.io` with an account that has read access (Section 4.3). Making them public
+   shows the images to everyone and cannot be undone, so the team decides it together before `v0.1.0`.
 5. Record the release in Section 4.4.
 
 ### 4.3 Start a published version
 
 Needs Docker and `docker-compose.release.yml`; nothing is built. Stop the development setup first
 (`docker compose down`), because both use ports 8080 and 3000.
+
+While the packages are private, run `docker login ghcr.io` once: the user name is the GitHub
+account, the password is a personal access token (classic) with only the scope `read:packages`.
+The token stays on that machine and is never committed.
 
 ```
 # Windows PowerShell
@@ -131,7 +136,7 @@ volume). To change the version, set `APP_VERSION` and run `up -d` again.
 
 | Version | Date | Commit | CI run | Result |
 |---------|------|--------|--------|--------|
-| `v0.1.0` | TODO | TODO | TODO | TODO |
+| `v0.1.0` | Recorded after the merge | – | – | – |
 
 ### 4.5 A failed check stops the packaging
 
