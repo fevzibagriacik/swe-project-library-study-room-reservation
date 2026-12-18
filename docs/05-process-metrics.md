@@ -150,6 +150,19 @@ In Progress.
 **Observation:** KAN-24 and KAN-33, the two large document items started in week 2, took 4.21
 and 8.14 days. Without them the average cycle time is 1.05 days instead of 2.08.
 
+**Action:** large items are split into smaller items before they start. Each part is a
+behaviour that can be tested and merged alone, and the new item names the item it was split
+from. On 2026-12-16 two items that had not started were split: KAN-47 held two behaviours
+and KAN-48 was the largest open item. Closed days moved from KAN-47 to KAN-57, and the staff
+page for closing a place moved from KAN-48 to KAN-58 (Jira, KAN-57 and KAN-58 created at
+23:31 and 23:32). The working agreement already allows this (§2: "Large items may be
+split"); no rule is changed. The team confirms the action as process improvement 2 in the
+pull request of KAN-51 (working agreement §1).
+
+**How it is checked:** compare the average cycle time and the number of items that take more
+than 2 days for the items started after 2026-12-16 23:32 with the week 3 items done until
+2026-12-15 20:26 (§5.1: 2.08 days; 2 of 10 items, KAN-24 and KAN-33).
+
 **Returns from Review:** 4 of 10 items, more than in week 2 (2 of 8) and fewer than in week 1
 (6 of 9). Two of the four are KAN-24 and KAN-33.
 
@@ -158,3 +171,4 @@ and 8.14 days. Without them the average cycle time is 1.05 days instead of 2.08.
 | # | Problem (evidence) | Action | Start | Before | After | Result |
 |---|--------------------|--------|-------|--------|-------|--------|
 | 1 | Rework after review (§3.3) | PR template with self-review checklist | Merge of KAN-17 | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8 items returned from Review; average cycle time 0.90 days. Week 3 so far: 4 of 10 items; 2.08 days | Better than week 1 in both weeks for the share of returns; the cycle time improved only in week 2 |
+| 2 | Long cycle times of large items (§5.3) | Large items split into smaller items before they start: KAN-47 → KAN-47 and KAN-57, KAN-48 → KAN-48 and KAN-58 | 2026-12-16 23:32 | Week 3 items done until 12-15 20:26: average cycle time 2.08 days (median 1.50); 2 of 10 items took more than 2 days (KAN-24 4.21, KAN-33 8.14) | Measured when the items started after 2026-12-16 23:32 are done, among them KAN-47, 48, 57 and 58 | Open |
