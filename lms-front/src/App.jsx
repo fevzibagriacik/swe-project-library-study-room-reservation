@@ -3,6 +3,7 @@ import { fetchCurrentUser, logout } from './api/client'
 import AppBar from './components/AppBar'
 import BookingPage from './pages/BookingPage'
 import LoginPage from './pages/LoginPage'
+import MyBookingsPage from './pages/MyBookingsPage'
 import SearchPage from './pages/SearchPage'
 import { getTomorrowIsoDate } from './utils/format'
 
@@ -31,6 +32,8 @@ export default function App() {
     floor: '',
   }))
   const [selectedBooking, setSelectedBooking] = useState(null)
+  // KAN-41: 'search' (screen 02d) or 'myBookings' (screen 04).
+  const [page, setPage] = useState('search')
   const [confirmationMessage, setConfirmationMessage] = useState('')
 
   // After a page reload the session cookie may still be valid: ask the server who is logged in.
@@ -60,8 +63,20 @@ export default function App() {
     }
   }, [darkMode])
 
+  function showSearch() {
+    setSelectedBooking(null)
+    setPage('search')
+  }
+
+  function showMyBookings() {
+    setSelectedBooking(null)
+    setConfirmationMessage('')
+    setPage('myBookings')
+  }
+
   function handleLoginSuccess(loggedInUser) {
     setUser(loggedInUser)
+    setPage('search')
     setLoginError('')
     setSelectedBooking(null)
     setConfirmationMessage('')
@@ -113,7 +128,9 @@ export default function App() {
         user={user}
         darkMode={darkMode}
         onToggleTheme={() => setDarkMode((prev) => !prev)}
-        onNavigateSearch={() => setSelectedBooking(null)}
+        page={page}
+        onNavigateSearch={showSearch}
+        onNavigateMyBookings={showMyBookings}
         onLogout={handleLogout}
       />
 
@@ -123,6 +140,8 @@ export default function App() {
           initialError={loginError}
           onLoginSuccess={handleLoginSuccess}
         />
+      ) : page === 'myBookings' && user.role === 'MEMBER' ? (
+        <MyBookingsPage onNavigateSearch={showSearch} onUnauthorized={handleUnauthorized} />
       ) : selectedBooking ? (
         <BookingPage
           place={selectedBooking.place}

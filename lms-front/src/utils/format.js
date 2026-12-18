@@ -118,3 +118,23 @@ export function calculateDurationLabel(start, end) {
   const minutes = diffMinutes % 60
   return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`
 }
+
+// "2026-12-15T10:00:00" → "2026-12-15" and "10:00" (local library time, A-01).
+export function isoDatePart(dateTime) {
+  return dateTime ? dateTime.slice(0, 10) : ''
+}
+
+export function timePart(dateTime) {
+  return dateTime ? dateTime.slice(11, 16) : ''
+}
+
+// REQ-S-11, UQ-01: hours that count toward the daily limit on one day, from GET /api/bookings/mine.
+// countedHours already includes cancelled bookings whose hours still count (Q-04).
+export const DAILY_LIMIT_HOURS = 3
+
+export function countedHoursOnDay(myBookings, isoDate) {
+  if (!myBookings) return 0
+  return [...myBookings.upcoming, ...myBookings.past]
+    .filter((booking) => isoDatePart(booking.start) === isoDate)
+    .reduce((sum, booking) => sum + booking.countedHours, 0)
+}

@@ -13,5 +13,8 @@ public enum BookingRejectionReason {
     NOT_A_MEMBER,
     DAILY_LIMIT,
     OVERLAP,
-    MEMBER_OVERLAP
+    MEMBER_OVERLAP,
+    NOT_AUTHORIZED,
+    NOT_CANCELLABLE,
+    MISSING_LIMIT_CHOICE
 }

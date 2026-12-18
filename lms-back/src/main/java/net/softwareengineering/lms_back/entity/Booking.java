@@ -79,6 +79,13 @@ public class Booking {
         participants.add(booker);
     }
 
+    // REQ-S-15, REQ-S-24, CR-09: true if the member is the booker or a listed participant.
+    // The booker is checked too, because bookings stored before KAN-40 have no participants.
+    public boolean involves(Long memberId) {
+        return booker.getId().equals(memberId)
+                || participants.stream().anyMatch(participant -> participant.getId().equals(memberId));
+    }
+
     // REQ-S-11: hours of this booking that count toward the booker's daily limit.
     // Confirmed (also Completed, which is not stored) counts in full; a Cancelled booking
     // counts in full only if countsTowardLimit is true; otherwise 0.
