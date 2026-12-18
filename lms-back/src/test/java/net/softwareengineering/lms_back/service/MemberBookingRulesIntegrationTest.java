@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -86,13 +87,13 @@ class MemberBookingRulesIntegrationTest {
     private void assertRejectedWith(BookingRejectionReason reason, Long place, LocalDateTime start,
             LocalDateTime end) {
         BookingRejectedException ex = assertThrows(BookingRejectedException.class,
-                () -> bookingService.create(place, member, start, end));
+                () -> bookingService.create(place, member, start, end, List.of()));
         assertEquals(reason, ex.getReason());
     }
 
     // Stores a 3-hour booking of the member that was cancelled with the given reason.
     private void storeCancelledBooking(CancelReason reason, Boolean countsTowardLimit) {
-        Booking b = bookingService.create(seat12, member, at("10:00"), at("13:00"));
+        Booking b = bookingService.create(seat12, member, at("10:00"), at("13:00"), List.of());
         b.setState(BookingState.CANCELLED);
         b.setCancelReason(reason);
         b.setCountsTowardLimit(countsTowardLimit);
@@ -103,14 +104,14 @@ class MemberBookingRulesIntegrationTest {
 
     @Test
     void withTwoHoursBookedOneMoreHourIsAccepted() {
-        bookingService.create(seat12, member, at("10:00"), at("12:00"));
+        bookingService.create(seat12, member, at("10:00"), at("12:00"), List.of());
 
-        assertDoesNotThrow(() -> bookingService.create(i05, member, at("12:00"), at("13:00")));
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("12:00"), at("13:00"), List.of()));
     }
 
     @Test
     void withTwoHoursBookedTwoMoreHoursAreRejectedWithDailyLimit() {
-        bookingService.create(seat12, member, at("10:00"), at("12:00"));
+        bookingService.create(seat12, member, at("10:00"), at("12:00"), List.of());
 
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("12:00"), at("14:00"));
         assertEquals(1, bookingRepository.count());
@@ -136,14 +137,14 @@ class MemberBookingRulesIntegrationTest {
     void staffCancellationDoesNotCountWhenStaffChoseSo() {
         storeCancelledBooking(CancelReason.STAFF, false);
 
-        assertDoesNotThrow(() -> bookingService.create(i05, member, at("14:00"), at("17:00")));
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("14:00"), at("17:00"), List.of()));
     }
 
     @Test
     void hoursLostThroughMaintenanceNeverCount() {
         storeCancelledBooking(CancelReason.MAINTENANCE, false);
 
-        assertDoesNotThrow(() -> bookingService.create(i05, member, at("14:00"), at("17:00")));
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("14:00"), at("17:00"), List.of()));
     }
 
     @Test
@@ -154,7 +155,7 @@ class MemberBookingRulesIntegrationTest {
                 userRepository.findById(member).orElseThrow(),
                 at(TODAY, "08:00"), at(TODAY, "09:00"), BookingState.CONFIRMED));
 
-        assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "12:00")));
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "12:00"), List.of()));
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i06, at(TODAY, "13:00"), at(TODAY, "14:00"));
     }
 
@@ -163,9 +164,9 @@ class MemberBookingRulesIntegrationTest {
     @Test
     void bookingMadeOnMondayForWednesdayCountsOnWednesday() {
         // Today is Monday 2026-12-14.
-        bookingService.create(seat12, member, at(WEDNESDAY, "10:00"), at(WEDNESDAY, "13:00"));
+        bookingService.create(seat12, member, at(WEDNESDAY, "10:00"), at(WEDNESDAY, "13:00"), List.of());
 
-        assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "13:00")));
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "13:00"), List.of()));
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05,
                 at(WEDNESDAY, "14:00"), at(WEDNESDAY, "15:00"));
     }
@@ -174,7 +175,7 @@ class MemberBookingRulesIntegrationTest {
 
     @Test
     void sameHourAtAnotherPlaceIsRejectedWithMemberOverlap() {
-        bookingService.create(seat12, member, at("10:00"), at("11:00"));
+        bookingService.create(seat12, member, at("10:00"), at("11:00"), List.of());
 
         assertRejectedWith(BookingRejectionReason.MEMBER_OVERLAP, i05, at("10:00"), at("11:00"));
         assertEquals(1, bookingRepository.count());
@@ -182,26 +183,26 @@ class MemberBookingRulesIntegrationTest {
 
     @Test
     void nextHourAtAnotherPlaceIsAccepted() {
-        bookingService.create(seat12, member, at("10:00"), at("11:00"));
+        bookingService.create(seat12, member, at("10:00"), at("11:00"), List.of());
 
-        assertDoesNotThrow(() -> bookingService.create(i05, member, at("11:00"), at("12:00")));
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("11:00"), at("12:00"), List.of()));
     }
 
     @Test
     void cancelledBookingDoesNotBlockTheMember() {
-        Booking b = bookingService.create(seat12, member, at("10:00"), at("11:00"));
+        Booking b = bookingService.create(seat12, member, at("10:00"), at("11:00"), List.of());
         b.setState(BookingState.CANCELLED);
         b.setCancelReason(CancelReason.STAFF);
         b.setCountsTowardLimit(false);
         bookingRepository.save(b);
 
-        assertDoesNotThrow(() -> bookingService.create(i05, member, at("10:00"), at("11:00")));
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("10:00"), at("11:00"), List.of()));
     }
 
     // REQ-S-22: the daily limit (step 8) comes before the member overlap (step 13).
     @Test
     void dailyLimitIsCheckedBeforeMemberOverlap() {
-        bookingService.create(seat12, member, at("10:00"), at("13:00"));
+        bookingService.create(seat12, member, at("10:00"), at("13:00"), List.of());
 
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("10:00"), at("11:00"));
     }

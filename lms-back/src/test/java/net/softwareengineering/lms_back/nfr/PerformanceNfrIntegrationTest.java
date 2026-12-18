@@ -156,6 +156,7 @@ class PerformanceNfrIntegrationTest {
         }
 
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            jdbc.update("delete from booking_participants");
             jdbc.update("delete from bookings");
             jdbc.update("delete from users where email_id like ?", MEMBER_EMAIL_PREFIX + "%");
             jdbc.batchUpdate("insert into users (first_name, last_name, email_id, password_hash, role)"
