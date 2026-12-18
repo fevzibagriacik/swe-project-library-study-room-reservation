@@ -38,16 +38,22 @@ public class ClosureServiceImpl implements ClosureService {
         User staff = userRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + staffId));
         LocalDateTime now = LocalDateTime.now(clock);
-        // IR-03: full hours, end after start, start at the earliest at the current hour.
-        if (start == null || end == null
-                || !start.equals(start.truncatedTo(ChronoUnit.HOURS))
-                || !end.equals(end.truncatedTo(ChronoUnit.HOURS))
-                || !end.isAfter(start)
-                || start.isBefore(now.truncatedTo(ChronoUnit.HOURS))) {
-            throw new ClosureRejectedException("The closure is not valid.");
-        }
+        ensureValid(start, end, now);
         Closure closure = closureRepository.save(new Closure(null, place, start, end, staff, now));
         return new ClosureDto(closure.getId(), place.getId(), place.getCode(), closure.getStart(),
                 closure.getEnd(), staff.fullName(), closure.getClosedAt());
+    }
+
+    // IR-03: a closure starts and ends on full hours, ends after it starts and starts at the
+    // earliest at the current hour (10:00 at 10:30); it may cover several days.
+    private void ensureValid(LocalDateTime start, LocalDateTime end, LocalDateTime now) {
+        if (start == null || end == null || !isFullHour(start) || !isFullHour(end)
+                || !end.isAfter(start) || start.isBefore(now.truncatedTo(ChronoUnit.HOURS))) {
+            throw new ClosureRejectedException("The closure is not valid.");
+        }
+    }
+
+    private static boolean isFullHour(LocalDateTime time) {
+        return time.equals(time.truncatedTo(ChronoUnit.HOURS));
     }
 }
