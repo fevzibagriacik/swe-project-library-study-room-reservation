@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -12,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
+import net.softwareengineering.lms_back.dto.MyBookingDto;
+import net.softwareengineering.lms_back.dto.MyBookingsDto;
+import net.softwareengineering.lms_back.dto.ParticipantDto;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.CancelReason;
@@ -101,6 +105,45 @@ public class BookingServiceImpl implements BookingService {
         booking.setCancelReason(byStaff ? CancelReason.STAFF : CancelReason.MEMBER);
         booking.setCountsTowardLimit(byStaff ? countsTowardLimit : Boolean.TRUE);
         return bookingRepository.save(booking);
+    }
+
+    // REQ-S-24: a booking is upcoming until its end time has passed (a booking in use is
+    // upcoming); upcoming from the earliest start, past from the latest start.
+    @Override
+    @Transactional(readOnly = true)
+    public MyBookingsDto myBookings(Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Booking> bookings = bookingRepository.findByMember(memberId);
+        List<MyBookingDto> upcoming = bookings.stream()
+                .filter(booking -> booking.getEnd().isAfter(now))
+                .sorted(Comparator.comparing(Booking::getStart))
+                .map(booking -> toMyBookingDto(booking, memberId, now))
+                .toList();
+        List<MyBookingDto> past = bookings.stream()
+                .filter(booking -> !booking.getEnd().isAfter(now))
+                .sorted(Comparator.comparing(Booking::getStart).reversed())
+                .map(booking -> toMyBookingDto(booking, memberId, now))
+                .toList();
+        return new MyBookingsDto(upcoming, past);
+    }
+
+    // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5); the cancel
+    // reason is not part of the answer (SQ-07).
+    private MyBookingDto toMyBookingDto(Booking booking, Long memberId, LocalDateTime now) {
+        boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
+        return new MyBookingDto(
+                booking.getId(),
+                booking.getPlace().getCode(),
+                booking.getPlace().getType(),
+                booking.getStart(),
+                booking.getEnd(),
+                completed ? "COMPLETED" : booking.getState().name(),
+                booking.getBooker().getFirstName() + " " + booking.getBooker().getLastName(),
+                booking.getBooker().getId().equals(memberId),
+                booking.getParticipants().stream()
+                        .map(user -> new ParticipantDto(user.getFirstName() + " " + user.getLastName(), user.getEmail()))
+                        .toList(),
+                booking.countedHours());
     }
 
     // REQ-S-17: only a Confirmed booking that has not ended can be cancelled.
