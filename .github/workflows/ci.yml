@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Called by release.yml, so a release runs the same checks.
+  workflow_call:
 
 jobs:
   backend:
@@ -21,6 +23,13 @@ jobs:
           cache-dependency-path: lms-back/pom.xml
       - run: chmod +x mvnw
       - run: ./mvnw -B verify
+      # JUnit reports, uploaded also when tests fail.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: junit-reports
+          path: lms-back/target/surefire-reports
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v7
         with:
           name: jacoco-report
