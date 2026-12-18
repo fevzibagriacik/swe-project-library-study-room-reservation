@@ -113,3 +113,15 @@ export async function createBooking({ placeId, date, start, end }) {
   })
   return response.json()
 }
+
+// REQ-S-24 (KAN-41): the member's own bookings and the group bookings in which they are listed,
+// as { upcoming: [...], past: [...] }.
+export async function fetchMyBookings() {
+  return getJson('/api/bookings/mine')
+}
+
+// REQ-S-15 ... REQ-S-17 (KAN-41): a member cancels without a body; the answer is the booking.
+export async function cancelBooking(bookingId) {
+  const response = await post(`/api/bookings/${bookingId}/cancel`)
+  return response.json()
+}

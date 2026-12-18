@@ -30,6 +30,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             + " and b.state = :state and b.start < :end and b.end > :start")
     boolean existsByMemberOverlapping(Long memberId, BookingState state, LocalDateTime start, LocalDateTime end);
 
+    // REQ-S-24, CR-09: every booking in which the member takes part, as the booker or as a listed
+    // group member, in any state.
+    @Query("select distinct b from Booking b left join b.participants p"
+            + " where b.booker.id = :memberId or p.id = :memberId")
+    List<Booking> findByMember(Long memberId);
+
     // REQ-S-03: ids of the places that have a booking in the given state overlapping [start, end),
     // in one query, so the free place search does not query each of the 324 places.
     @Query("select distinct b.place.id from Booking b where b.state = :state and b.start < :end and b.end > :start")

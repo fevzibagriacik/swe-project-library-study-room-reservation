@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ApiError, fetchFreePlaces } from '../api/client'
+import { ApiError, fetchFreePlaces, fetchMyBookings } from '../api/client'
 import { formatRejectionReason } from '../api/rejectionMessages'
 import {
+  countedHoursOnDay,
+  DAILY_LIMIT_HOURS,
   formatFloor,
   formatHour,
   formatPlaceType,
@@ -42,6 +44,24 @@ export default function SearchPage({
   const [error, setError] = useState('')
   const [searchedQuery, setSearchedQuery] = useState(null)
   const [page, setPage] = useState(1)
+  // UQ-01 (KAN-41): the member's bookings, for "Your booked hours on <day>: 1 of 3".
+  const [myBookings, setMyBookings] = useState(null)
+  const isMember = user?.role === 'MEMBER'
+
+  useEffect(() => {
+    if (!isMember) return undefined
+    let cancelled = false
+    fetchMyBookings()
+      .then((result) => {
+        if (!cancelled) setMyBookings(result)
+      })
+      .catch(() => {
+        // The line is only a hint; the search works without it.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isMember])
 
   useEffect(() => {
     let cancelled = false
@@ -270,6 +290,14 @@ export default function SearchPage({
         <p className="muted small" style={{ margin: '8px 0 0' }}>
           Bookings: 1 to 3 full hours, 08:00–22:00, today and the next 13 days.
         </p>
+        {isMember && myBookings && filters.date && (
+          <p className="small" style={{ margin: '4px 0 0' }}>
+            Your booked hours on {formatReadableDate(filters.date)}:{' '}
+            <b>
+              {countedHoursOnDay(myBookings, filters.date)} of {DAILY_LIMIT_HOURS}
+            </b>
+          </p>
+        )}
       </form>
 
       {searchedQuery && (
