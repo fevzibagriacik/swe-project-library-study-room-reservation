@@ -28,12 +28,14 @@ import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.CancellationRejectedException;
+import net.softwareengineering.lms_back.exception.ClosedDayException;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.mapper.BookingMapper;
 import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.ClosedDayRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.rules.BookingTimeRules;
@@ -50,6 +52,7 @@ public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
+    private final ClosedDayRepository closedDayRepository;
     private final BookingTimeRules bookingTimeRules;
     // "Now" in the library's local time (A-01); TimeConfig provides it, tests fix it.
     private final Clock clock;
@@ -71,11 +74,12 @@ public class BookingServiceImpl implements BookingService {
         // REQ-S-22 step 7: the group list of a group room (REQ-S-14).
         List<User> participants = participantsOf(place, booker, groupMembers);
 
-        // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
-        // The daily limit and the member overlap look at every participant.
+        // REQ-S-22: daily limit (step 8), closed day (step 10), place overlap (step 12), member
+        // overlap (step 13). The daily limit and the member overlap look at every participant.
         for (User participant : participants) {
             ensureWithinDailyLimit(participant.getId(), start, end);
         }
+        ensureNotClosedDay(start);
         ensureNoOverlap(placeId, start, end);
         for (User participant : participants) {
             ensureMemberHasNoOverlap(participant.getId(), start, end);
@@ -233,6 +237,13 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
     // A Cancelled booking does not block the place (S-02 E6).
+    // REQ-S-20: no booking on a closed day (a booking lies on one day, REQ-S-06).
+    private void ensureNotClosedDay(LocalDateTime start) {
+        if (closedDayRepository.existsByDay(start.toLocalDate())) {
+            throw new ClosedDayException("The library is closed on this day.");
+        }
+    }
+
     private void ensureNoOverlap(Long placeId, LocalDateTime start, LocalDateTime end) {
         if (bookingRepository.existsByPlaceIdAndStateAndStartBeforeAndEndAfter(
                 placeId, BookingState.CONFIRMED, end, start)) {
