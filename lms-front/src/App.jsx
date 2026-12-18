@@ -5,6 +5,7 @@ import BookingPage from './pages/BookingPage'
 import LoginPage from './pages/LoginPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import SearchPage from './pages/SearchPage'
+import StaffBookingsPage from './pages/StaffBookingsPage'
 import { getTomorrowIsoDate } from './utils/format'
 
 const THEME_KEY = 'lms_theme'
@@ -140,6 +141,9 @@ export default function App() {
           initialError={loginError}
           onLoginSuccess={handleLoginSuccess}
         />
+      ) : user.role === 'STAFF' ? (
+        // KAN-47, screen 06: All bookings is the staff start page and, for now, the only one.
+        <StaffBookingsPage onUnauthorized={handleUnauthorized} />
       ) : page === 'myBookings' && user.role === 'MEMBER' ? (
         <MyBookingsPage onNavigateSearch={showSearch} onUnauthorized={handleUnauthorized} />
       ) : selectedBooking ? (

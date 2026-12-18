@@ -47,6 +47,8 @@ export function formatRejectionReason(reason, context = {}) {
       return 'You can cancel only your own bookings and the group bookings you are listed in.'
     case 'NOT_CANCELLABLE':
       return 'This booking can no longer be cancelled. It has ended or was already cancelled.'
+    case 'MISSING_LIMIT_CHOICE':
+      return 'Choose whether the hours count toward the daily limit.'
     case 'INVALID_CLOSURE':
       return 'A closure must start and end on full hours, end after it starts and not start in the past.'
     default:

@@ -8,6 +8,7 @@ export default function AppBar({
   onLogout,
 }) {
   const isMember = user?.role === 'MEMBER'
+  const isStaff = user?.role === 'STAFF'
   const roleLabel = user?.role ? user.role.toLowerCase() : ''
 
   return (
@@ -15,11 +16,28 @@ export default function AppBar({
       <div className="appbar-brand">
         <span className="logo" aria-hidden="true" />
         <span className="name">
-          {user ? 'Study Places' : 'Kuzeypark Library · Study Places'}
+          {!user ? 'Kuzeypark Library · Study Places' : isStaff ? 'Study Places · Staff' : 'Study Places'}
         </span>
       </div>
 
-      {user && (
+      {isStaff && (
+        // KAN-47, screen 06: the staff menu is shown only to staff. Closures, members and the
+        // usage report follow in KAN-48, KAN-49 and KAN-50.
+        <nav className="appbar-nav" aria-label="Staff navigation">
+          <span className="nav-link active">All bookings</span>
+          <span className="nav-link disabled" title="Planned in a later work item">
+            Closures
+          </span>
+          <span className="nav-link disabled" title="Planned in a later work item">
+            Members
+          </span>
+          <span className="nav-link disabled" title="Planned in a later work item">
+            Usage report
+          </span>
+        </nav>
+      )}
+
+      {isMember && (
         <nav className="appbar-nav" aria-label="Primary navigation">
           <button
             type="button"
@@ -28,19 +46,13 @@ export default function AppBar({
           >
             Find a place
           </button>
-          {isMember ? (
-            <button
-              type="button"
-              className={`nav-link${page === 'myBookings' ? ' active' : ''}`}
-              onClick={onNavigateMyBookings}
-            >
-              My bookings
-            </button>
-          ) : (
-            <span className="nav-link disabled" title="Staff see all bookings in a later work item">
-              My bookings
-            </span>
-          )}
+          <button
+            type="button"
+            className={`nav-link${page === 'myBookings' ? ' active' : ''}`}
+            onClick={onNavigateMyBookings}
+          >
+            My bookings
+          </button>
           <span className="nav-link disabled" title="Planned in a later work item">
             Messages
           </span>

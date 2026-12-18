@@ -582,3 +582,22 @@ tr.muted td {
   display: flex;
   gap: 10px;
 }
+
+/* KAN-47, screen 06: count choice in the staff cancel dialog and the group member list. */
+.choice {
+  border: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.choice legend {
+  margin-bottom: 6px;
+}
+
+.group-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

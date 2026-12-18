@@ -159,7 +159,6 @@ export default function SearchPage({
   const visiblePlaces = places.slice(startIndex, startIndex + PAGE_SIZE)
   const showingFrom = places.length === 0 ? 0 : startIndex + 1
   const showingTo = Math.min(startIndex + PAGE_SIZE, places.length)
-  const isStaff = user?.role === 'STAFF'
   const todayIso = getTodayIsoDate()
   const maxDateIso = getMaxBookingIsoDate()
   const startHours = getStartHoursForDate(filters.date)
@@ -176,13 +175,6 @@ export default function SearchPage({
           </span>
         </div>
       </div>
-
-      {isStaff && (
-        <div className="info small" style={{ marginBottom: 12 }}>
-          You are logged in as library staff. Staff management screens are planned in a later
-          work item; creating a booking requires a member account.
-        </div>
-      )}
 
       {confirmationMessage && (
         <div className="ok" role="status" style={{ marginBottom: 12 }}>

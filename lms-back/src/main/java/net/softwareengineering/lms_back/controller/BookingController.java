@@ -1,5 +1,9 @@
 package net.softwareengineering.lms_back.controller;
 
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -9,13 +13,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.BookingDto;
 import net.softwareengineering.lms_back.dto.BookingRequest;
 import net.softwareengineering.lms_back.dto.CancelRequest;
+import net.softwareengineering.lms_back.dto.DisplayState;
 import net.softwareengineering.lms_back.dto.MyBookingsDto;
+import net.softwareengineering.lms_back.dto.StaffBookingDto;
 import net.softwareengineering.lms_back.mapper.BookingMapper;
 import net.softwareengineering.lms_back.security.LibraryUserPrincipal;
 import net.softwareengineering.lms_back.service.BookingService;
@@ -38,6 +45,19 @@ public class BookingController {
                 request.getPlaceId(), principal.getId(), request.getStart(), request.getEnd(),
                 request.getGroupMembers()));
         return ResponseEntity.status(HttpStatus.CREATED).body(booking);
+    }
+
+    // REQ-U-06, SRS Section 8.2, screen 06: all bookings of one day for staff (date as
+    // yyyy-MM-dd; without it, today), filtered by place code, member (name or email) and the
+    // shown state; an unknown state is rejected with 400 by Spring.
+    @GetMapping
+    @PreAuthorize("hasRole('STAFF')")
+    public ResponseEntity<List<StaffBookingDto>> allBookings(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String place,
+            @RequestParam(required = false) String member,
+            @RequestParam(required = false) DisplayState state) {
+        return ResponseEntity.ok(bookingService.allBookings(date, place, member, state));
     }
 
     // REQ-S-24, SRS Section 8.2: the logged-in member's bookings, upcoming and past. Staff see all
