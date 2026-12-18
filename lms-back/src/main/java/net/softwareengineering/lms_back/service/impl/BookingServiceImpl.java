@@ -1,5 +1,6 @@
 package net.softwareengineering.lms_back.service.impl;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -43,6 +44,8 @@ public class BookingServiceImpl implements BookingService {
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
     private final BookingTimeRules bookingTimeRules;
+    // "Now" in the library's local time (A-01); TimeConfig provides it, tests fix it.
+    private final Clock clock;
     private final GroupMemberRules groupMemberRules = new GroupMemberRules();
 
     @Override
@@ -87,6 +90,13 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + actorId));
+
+        // REQ-S-17: only a Confirmed booking that has not ended. Checked before the authority
+        // (KAN-41 decision, 2026-12-18): an ended booking cannot be cancelled by anybody.
+        if (booking.getState() != BookingState.CONFIRMED || !booking.getEnd().isAfter(LocalDateTime.now(clock))) {
+            throw new CancellationRejectedException(BookingRejectionReason.NOT_CANCELLABLE,
+                    "Only a Confirmed booking that has not ended can be cancelled.");
+        }
 
         if (actor.getRole() == Role.STAFF) {
             // REQ-S-18: staff may cancel any booking, but must choose whether the hours count.
