@@ -29,9 +29,12 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
+import net.softwareengineering.lms_back.entity.ClosedDay;
 import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.ClosedDayRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
+import net.softwareengineering.lms_back.seed.UserSeedLoader;
 
 // REQ-S-03, REQ-U-01 (KAN-38): GET /api/places/free lists the places that have no Confirmed
 // booking overlapping the whole requested interval, filtered by type and floor.
@@ -68,9 +71,13 @@ class FreePlaceSearchIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private ClosedDayRepository closedDayRepository;
+
     @BeforeEach
     void setUp() {
         bookingRepository.deleteAll();
+        closedDayRepository.deleteAll();
     }
 
     // Stored directly, so the test data does not depend on the booking rules.
@@ -195,5 +202,21 @@ class FreePlaceSearchIntegrationTest {
         search("10:00", "12:00", "floor", "FIRST", "type", "GROUP_ROOM")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    // REQ-S-03, REQ-S-20 (KAN-57): on a closed day no place is listed; the day before is not
+    // affected.
+    @Test
+    void noPlaceIsListedOnAClosedDay() throws Exception {
+        closedDayRepository.save(new ClosedDay(null, DAY,
+                userRepository.findByEmail(UserSeedLoader.MANAGER_EMAIL).orElseThrow(), LocalDateTime.of(2026, 12, 14, 8, 0)));
+
+        search("10:00", "12:00")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/places/free").param("date", DAY.minusDays(1).toString())
+                        .param("start", "10:00").param("end", "12:00"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(324));
     }
 }
