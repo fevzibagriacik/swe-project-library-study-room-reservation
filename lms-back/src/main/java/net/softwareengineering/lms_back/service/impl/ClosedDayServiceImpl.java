@@ -42,7 +42,7 @@ public class ClosedDayServiceImpl implements ClosedDayService {
         LocalDateTime now = LocalDateTime.now(clock);
         ensureCanBeClosed(day, now);
         ClosedDay closedDay = closedDayRepository.save(new ClosedDay(null, day, staff, now));
-        int cancelled = cancelBookingsOn(day);
+        int cancelled = cancelBookingsOn(day, now);
         return new EnteredClosedDayDto(closedDay.getDay(), staff.fullName(), closedDay.getEnteredAt(), cancelled);
     }
 
@@ -61,11 +61,13 @@ public class ClosedDayServiceImpl implements ClosedDayService {
 
     // REQ-S-20: the Confirmed bookings of the day are cancelled; none of their hours count,
     // also for the group members (the choice is stored once on the booking, UQ-06).
-    private int cancelBookingsOn(LocalDate day) {
+    // IR-07: if the day is today, ended bookings stay; a booking in use is cancelled too.
+    private int cancelBookingsOn(LocalDate day, LocalDateTime now) {
         List<Booking> confirmed = bookingRepository
                 .findByStartGreaterThanEqualAndStartBefore(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
                 .filter(booking -> booking.getState() == BookingState.CONFIRMED)
+                .filter(booking -> booking.getEnd().isAfter(now))
                 .toList();
         confirmed.forEach(booking -> booking.cancel(CancelReason.CLOSED_DAY, false));
         bookingRepository.saveAll(confirmed);
