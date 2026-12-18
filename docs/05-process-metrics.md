@@ -162,8 +162,7 @@ pull request of KAN-51 (working agreement §1).
 **How it is checked:** compare the average cycle time and the number of items that take more
 than 2 days for the items started after 2026-12-16 23:32 with the week 3 items done until
 2026-12-15 20:26 (§5.1: 2.08 days; 2 of 10 items, KAN-24 and KAN-33).
-KAN-51 itself stays in progress until this measurement is done, so it is reported separately
-and not counted.
+The measurement is done in KAN-70 (split from KAN-51).
 
 **Returns from Review:** 4 of 10 items, more than in week 2 (2 of 8) and fewer than in week 1
 (6 of 9). Two of the four are KAN-24 and KAN-33.
@@ -173,4 +172,4 @@ and not counted.
 | # | Problem (evidence) | Action | Start | Before | After | Result |
 |---|--------------------|--------|-------|--------|-------|--------|
 | 1 | Rework after review (§3.3) | PR template with self-review checklist | Merge of KAN-17 | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8 items returned from Review; average cycle time 0.90 days. Week 3 so far: 4 of 10 items; 2.08 days | Better than week 1 in both weeks for the share of returns; the cycle time improved only in week 2 |
-| 2 | Long cycle times of large items (§5.3) | Large items split into smaller items before they start: KAN-47 → KAN-47 and KAN-57, KAN-48 → KAN-48 and KAN-58 | 2026-12-16 23:32 | Week 3 items done until 12-15 20:26: average cycle time 2.08 days (median 1.50); 2 of 10 items took more than 2 days (KAN-24 4.21, KAN-33 8.14) | Measured when the items started after 2026-12-16 23:32 are done, among them KAN-47, 48, 57 and 58 | Open |
+| 2 | Long cycle times of large items (§5.3) | Large items split into smaller items before they start: KAN-47 → KAN-47 and KAN-57, KAN-48 → KAN-48 and KAN-58 | 2026-12-16 23:32 | Week 3 items done until 12-15 20:26: average cycle time 2.08 days (median 1.50); 2 of 10 items took more than 2 days (KAN-24 4.21, KAN-33 8.14) | Measured in KAN-70 when the items started after 2026-12-16 23:32 are done, among them KAN-47, 48, 57 and 58 | Open |
