@@ -92,6 +92,11 @@ public class Booking {
         return state == BookingState.CONFIRMED && end.isAfter(now);
     }
 
+    // SQ-13, FS-02 step 2a: the booking has started and has not ended.
+    public boolean isInUseAt(LocalDateTime now) {
+        return !start.isAfter(now) && end.isAfter(now);
+    }
+
     // REQ-S-16, REQ-S-18, REQ-S-20: the booking becomes Cancelled and keeps its interval; the
     // overlap check looks only at Confirmed bookings, so its hours are free at once.
     public void cancel(CancelReason reason, Boolean countsTowardLimit) {

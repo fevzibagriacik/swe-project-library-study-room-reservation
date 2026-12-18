@@ -64,9 +64,7 @@ public class ClosureServiceImpl implements ClosureService {
     // FS-02 step 2: a. a booking in use ends at once; b. move as a whole; c. keep the hours
     // outside the closure; d. cancel.
     private void handle(Booking booking, Closure closure, LocalDateTime now) {
-        boolean inUse = !booking.getStart().isAfter(now) && booking.getEnd().isAfter(now);
-        boolean closureCoversNow = !closure.getStart().isAfter(now) && closure.getEnd().isAfter(now);
-        if (inUse && closureCoversNow) {
+        if (booking.isInUseAt(now) && closure.covers(now)) {
             // SQ-13: not moved, none of its hours count.
             booking.cancel(CancelReason.MAINTENANCE, false);
             return;

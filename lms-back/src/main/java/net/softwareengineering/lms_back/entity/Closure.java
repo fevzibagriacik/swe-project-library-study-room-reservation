@@ -47,4 +47,9 @@ public class Closure {
 
     @Column(name = "closed_at", nullable = false)
     private LocalDateTime closedAt;
+
+    // FS-02 step 2a: the closure has started and has not ended ("close now", SQ-13).
+    public boolean covers(LocalDateTime time) {
+        return !start.isAfter(time) && end.isAfter(time);
+    }
 }
