@@ -43,7 +43,7 @@ so the order of deferral is fixed in Section 7.
 | SRS | Version 1.14; traceability for every requirement | `docs/02-srs.md`, Sections 12 and 13 |
 | Independent review | 14 findings, all resolved | `docs/04-client-reviews.md`, Section 4 |
 | Client feedback | Interview, scenario review and recorded feedback up to 2026-12-14 | `docs/04-client-reviews.md`, Sections 2, 3.8 and 5 |
-| Changes | CR-01 … CR-11 accepted (CR-11: SRS v1.21) | `docs/08-change-and-risk-log.md`, Section 1.3 |
+| Changes | CR-01 … CR-11 accepted (CR-11: SRS v1.24) | `docs/08-change-and-risk-log.md`, Section 1.3 |
 | UML and architecture | Version 1.3; decisions AD-01 … AD-07 | `docs/03-uml.md` |
 | UI design | Wireframes v1.0, accepted by the client on 2026-12-14 | `docs/10-ui-design.md` |
 
@@ -189,7 +189,7 @@ limit; a third booking is rejected with `DAILY_BOOKING_COUNT`.
   others); the client accepted all of them in the same meeting.
 - **Impact analysis:** `docs/08-change-and-risk-log.md`, Section 1.5 (old and new acceptance
   criteria, affected requirements, tests and code, regression plan).
-- **Documents:** SRS v1.21 revises REQ-S-11, REQ-S-12 and REQ-S-22 and gives them a new
+- **Documents:** SRS v1.24 revises REQ-S-11, REQ-S-12 and REQ-S-22 and gives them a new
   version; DT-01 gets the condition C11a and the column R11a; the client's answers are in
   `docs/04-client-reviews.md`, Section 5.
 - **Next step:** KAN-46 implements the change test-first. No existing test gives a member a

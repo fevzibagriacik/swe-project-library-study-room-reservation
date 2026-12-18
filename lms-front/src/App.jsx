@@ -5,6 +5,8 @@ import BookingPage from './pages/BookingPage'
 import LoginPage from './pages/LoginPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import SearchPage from './pages/SearchPage'
+import StaffBookingsPage from './pages/StaffBookingsPage'
+import ClosedDaysPage from './pages/ClosedDaysPage'
 import { getTomorrowIsoDate } from './utils/format'
 
 const THEME_KEY = 'lms_theme'
@@ -66,6 +68,10 @@ export default function App() {
   function showSearch() {
     setSelectedBooking(null)
     setPage('search')
+  }
+
+  function showClosures() {
+    setPage('closures')
   }
 
   function showMyBookings() {
@@ -131,6 +137,7 @@ export default function App() {
         page={page}
         onNavigateSearch={showSearch}
         onNavigateMyBookings={showMyBookings}
+        onNavigateClosures={showClosures}
         onLogout={handleLogout}
       />
 
@@ -140,10 +147,17 @@ export default function App() {
           initialError={loginError}
           onLoginSuccess={handleLoginSuccess}
         />
+      ) : user.role === 'STAFF' && page === 'closures' ? (
+        // KAN-57, screen 08.
+        <ClosedDaysPage onUnauthorized={handleUnauthorized} />
+      ) : user.role === 'STAFF' ? (
+        // KAN-47, screen 06: All bookings is the staff start page.
+        <StaffBookingsPage onUnauthorized={handleUnauthorized} />
       ) : page === 'myBookings' && user.role === 'MEMBER' ? (
         <MyBookingsPage onNavigateSearch={showSearch} onUnauthorized={handleUnauthorized} />
       ) : selectedBooking ? (
         <BookingPage
+          user={user}
           place={selectedBooking.place}
           initialDate={selectedBooking.date}
           initialStart={selectedBooking.start}

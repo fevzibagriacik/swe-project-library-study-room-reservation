@@ -7,14 +7,17 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.AllArgsConstructor;
+import net.softwareengineering.lms_back.dto.DisplayState;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.dto.MyBookingDto;
 import net.softwareengineering.lms_back.dto.MyBookingsDto;
+import net.softwareengineering.lms_back.dto.StaffBookingDto;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.CancelReason;
@@ -25,12 +28,14 @@ import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.CancellationRejectedException;
+import net.softwareengineering.lms_back.exception.ClosedDayException;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.mapper.BookingMapper;
 import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.ClosedDayRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.rules.BookingTimeRules;
@@ -47,6 +52,7 @@ public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
+    private final ClosedDayRepository closedDayRepository;
     private final BookingTimeRules bookingTimeRules;
     // "Now" in the library's local time (A-01); TimeConfig provides it, tests fix it.
     private final Clock clock;
@@ -68,11 +74,12 @@ public class BookingServiceImpl implements BookingService {
         // REQ-S-22 step 7: the group list of a group room (REQ-S-14).
         List<User> participants = participantsOf(place, booker, groupMembers);
 
-        // REQ-S-22: daily limit (step 8), place overlap (step 12), member overlap (step 13).
-        // The daily limit and the member overlap look at every participant.
+        // REQ-S-22: daily limit (step 8), closed day (step 10), place overlap (step 12), member
+        // overlap (step 13). The daily limit and the member overlap look at every participant.
         for (User participant : participants) {
             ensureWithinDailyLimit(participant.getId(), start, end);
         }
+        ensureNotClosedDay(start);
         ensureNoOverlap(placeId, start, end);
         for (User participant : participants) {
             ensureMemberHasNoOverlap(participant.getId(), start, end);
@@ -101,9 +108,8 @@ public class BookingServiceImpl implements BookingService {
         ensureMayCancel(booking, actor, countsTowardLimit);
 
         boolean byStaff = actor.getRole() == Role.STAFF;
-        booking.setState(BookingState.CANCELLED);
-        booking.setCancelReason(byStaff ? CancelReason.STAFF : CancelReason.MEMBER);
-        booking.setCountsTowardLimit(byStaff ? countsTowardLimit : Boolean.TRUE);
+        booking.cancel(byStaff ? CancelReason.STAFF : CancelReason.MEMBER,
+                byStaff ? countsTowardLimit : Boolean.TRUE);
         return bookingRepository.save(booking);
     }
 
@@ -127,17 +133,53 @@ public class BookingServiceImpl implements BookingService {
         return new MyBookingsDto(upcoming, past);
     }
 
-    // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5; not stored,
-    // docs/03-uml.md Section 4).
+    // KAN-47 decision (CR-09): the booker or a listed group member whose name or email contains
+    // the text, case ignored.
+    private boolean matchesMember(Booking booking, String member) {
+        String text = member.trim().toLowerCase(Locale.ROOT);
+        List<User> people = new ArrayList<>(booking.getParticipants());
+        people.add(booking.getBooker());
+        return people.stream().anyMatch(person ->
+                person.fullName().toLowerCase(Locale.ROOT).contains(text)
+                        || person.getEmail().toLowerCase(Locale.ROOT).contains(text));
+    }
+
     private MyBookingDto toMyBookingDto(Booking booking, Long memberId, LocalDateTime now) {
-        boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
-        return BookingMapper.mapToMyBookingDto(booking, memberId,
-                completed ? "COMPLETED" : booking.getState().name());
+        return BookingMapper.mapToMyBookingDto(booking, memberId, displayState(booking, now));
+    }
+
+    // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5; not stored,
+    // docs/03-uml.md Section 4). Used by the member list and the staff list.
+    private DisplayState displayState(Booking booking, LocalDateTime now) {
+        if (booking.getState() == BookingState.CANCELLED) {
+            return DisplayState.CANCELLED;
+        }
+        return booking.getEnd().isAfter(now) ? DisplayState.CONFIRMED : DisplayState.COMPLETED;
+    }
+
+    // REQ-U-06, screen 06: the bookings that start on the day, in every state, sorted by start
+    // and place code. Without a date the library's today is used (KAN-47 decision). The filters
+    // are applied to the bookings of the day, which are at most a few hundred.
+    @Override
+    @Transactional(readOnly = true)
+    public List<StaffBookingDto> allBookings(LocalDate date, String place, String member, DisplayState state) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDate day = date != null ? date : now.toLocalDate();
+        return bookingRepository
+                .findByStartGreaterThanEqualAndStartBefore(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
+                .stream()
+                .filter(booking -> place == null || place.isBlank()
+                        || booking.getPlace().getCode().equalsIgnoreCase(place.trim()))
+                .filter(booking -> member == null || member.isBlank() || matchesMember(booking, member))
+                .filter(booking -> state == null || displayState(booking, now) == state)
+                .sorted(Comparator.comparing(Booking::getStart).thenComparing(booking -> booking.getPlace().getCode()))
+                .map(booking -> BookingMapper.mapToStaffBookingDto(booking, displayState(booking, now)))
+                .toList();
     }
 
     // REQ-S-17: only a Confirmed booking that has not ended can be cancelled.
     private void ensureCancellable(Booking booking) {
-        if (booking.getState() != BookingState.CONFIRMED || !booking.getEnd().isAfter(LocalDateTime.now(clock))) {
+        if (!booking.isCancellableAt(LocalDateTime.now(clock))) {
             throw new CancellationRejectedException(BookingRejectionReason.NOT_CANCELLABLE,
                     "Only a Confirmed booking that has not ended can be cancelled.");
         }
@@ -176,7 +218,7 @@ public class BookingServiceImpl implements BookingService {
                 .anyMatch(person -> person != null && booker.getEmail().equals(person.getEmail()));
         if (!listed) {
             people.add(0, new GroupMemberRequest(
-                    booker.getFirstName() + " " + booker.getLastName(), booker.getEmail()));
+                    booker.fullName(), booker.getEmail()));
         }
         return people;
     }
@@ -195,6 +237,13 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
     // A Cancelled booking does not block the place (S-02 E6).
+    // REQ-S-20: no booking on a closed day (a booking lies on one day, REQ-S-06).
+    private void ensureNotClosedDay(LocalDateTime start) {
+        if (closedDayRepository.existsByDay(start.toLocalDate())) {
+            throw new ClosedDayException("The library is closed on this day.");
+        }
+    }
+
     private void ensureNoOverlap(Long placeId, LocalDateTime start, LocalDateTime end) {
         if (bookingRepository.existsByPlaceIdAndStateAndStartBeforeAndEndAfter(
                 placeId, BookingState.CONFIRMED, end, start)) {

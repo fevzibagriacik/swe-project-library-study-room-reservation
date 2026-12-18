@@ -102,7 +102,9 @@ export async function fetchFreePlaces({ date, start, end, type, floor }) {
   return getJson(`/api/places/free?${params.toString()}`)
 }
 
-export async function createBooking({ placeId, date, start, end }) {
+// REQ-S-14 (KAN-56): groupMembers lists every person of a group room booking, the booker included;
+// for other places it is undefined and not sent.
+export async function createBooking({ placeId, date, start, end, groupMembers }) {
   const startIso = date && start ? `${date}T${start}:00` : null
   const endIso = date && end ? `${date}T${end}:00` : null
 
@@ -110,6 +112,7 @@ export async function createBooking({ placeId, date, start, end }) {
     placeId,
     start: startIso,
     end: endIso,
+    groupMembers,
   })
   return response.json()
 }
@@ -123,5 +126,34 @@ export async function fetchMyBookings() {
 // REQ-S-15 ... REQ-S-17 (KAN-41): a member cancels without a body; the answer is the booking.
 export async function cancelBooking(bookingId) {
   const response = await post(`/api/bookings/${bookingId}/cancel`)
+  return response.json()
+}
+
+// REQ-U-06 (KAN-47): all bookings of one day for staff, filtered by place code, member (name or
+// email) and the shown state; empty filters are not sent.
+export async function fetchAllBookings({ date, place, member, state }) {
+  const params = new URLSearchParams()
+  if (date) params.set('date', date)
+  if (place && place.trim()) params.set('place', place.trim())
+  if (member && member.trim()) params.set('member', member.trim())
+  if (state) params.set('state', state)
+  return getJson(`/api/bookings?${params.toString()}`)
+}
+
+// REQ-S-18 (KAN-47): staff cancel with their choice whether the hours count (no default, CR-08).
+export async function staffCancelBooking(bookingId, countsTowardLimit) {
+  const response = await post(`/api/bookings/${bookingId}/cancel`, { countsTowardLimit })
+  return response.json()
+}
+
+// REQ-U-08, REQ-S-20 (KAN-57): the closed days, sorted by date; every logged-in user may read
+// them (the search page says that the library is closed).
+export async function fetchClosedDays() {
+  return getJson('/api/closed-days')
+}
+
+// REQ-U-08 (KAN-57): staff enter a closed day; the answer has the number of cancelled bookings.
+export async function enterClosedDay(date) {
+  const response = await post('/api/closed-days', { date })
   return response.json()
 }

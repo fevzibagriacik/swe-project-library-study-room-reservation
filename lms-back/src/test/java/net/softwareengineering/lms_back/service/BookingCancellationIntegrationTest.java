@@ -258,4 +258,37 @@ class BookingCancellationIntegrationTest {
         assertNotCancellable(ended, NOT_LISTED_MEMBER, null);
         assertNotCancellable(cancelled, NOT_LISTED_MEMBER, null);
     }
+
+    // KAN-47, UQ-06: when staff cancel a group booking, the one choice applies to every group
+    // member. G-03 tomorrow 10:00-13:00 (3 hours); afterwards Zeynep (listed) books 1 more hour
+    // that day: rejected with DAILY_LIMIT if the hours count, accepted if they do not.
+    @ParameterizedTest(name = "staff cancel a group booking with countsTowardLimit={0}")
+    @CsvSource({"true", "false"})
+    void staffChoiceForAGroupBookingAppliesToEveryGroupMember(boolean countsTowardLimit) {
+        Booking group = bookingService.create(g03, memberId(MEMBER), tomorrowAt("10:00"), tomorrowAt("13:00"), GROUP);
+        bookingService.cancel(group.getId(), memberId(STAFF), countsTowardLimit);
+
+        Long zeynep = memberId("zeynep.kaya@library.test");
+        if (countsTowardLimit) {
+            BookingRejectedException ex = assertThrows(BookingRejectedException.class,
+                    () -> bookingService.create(i05, zeynep, tomorrowAt("15:00"), tomorrowAt("16:00"), null));
+            assertEquals(BookingRejectionReason.DAILY_LIMIT, ex.getReason());
+        } else {
+            Booking again = bookingService.create(i05, zeynep, tomorrowAt("15:00"), tomorrowAt("16:00"), null);
+            assertEquals(BookingState.CONFIRMED, again.getState());
+        }
+    }
+
+    // KAN-47, REQ-S-18: staff cancel also during the booked time (10:00-13:00 at 11:20).
+    @Test
+    void staffCancelDuringTheBookedTime() {
+        Booking inUse = storedBookingToday("10:00", "13:00");
+
+        bookingService.cancel(inUse.getId(), memberId(STAFF), true);
+
+        Booking cancelled = reload(inUse);
+        assertEquals(BookingState.CANCELLED, cancelled.getState());
+        assertEquals(CancelReason.STAFF, cancelled.getCancelReason());
+        assertEquals(3, cancelled.countedHours());
+    }
 }

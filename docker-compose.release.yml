@@ -1,0 +1,32 @@
+# Starts a published version without building from source (docs/12-deployment.md, Section 4).
+# APP_VERSION is the version number without "v", for example 0.1.0. It has no default, so the
+# version that runs is always a deliberate choice.
+# The project name differs from docker-compose.yml, so a release has its own database volume.
+name: library-release
+
+services:
+  api:
+    image: ghcr.io/fevzibagriacik/library-study-room-api:${APP_VERSION:?set APP_VERSION, for example 0.1.0}
+    ports:
+      - "8080:8080"
+    volumes:
+      - db-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/fevzibagriacik/library-study-room-web:${APP_VERSION:?set APP_VERSION, for example 0.1.0}
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:

@@ -41,4 +41,10 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
+
+    // "First Last", as shown in booking lists and searched by the staff member filter (KAN-47).
+    // Not a getter, so it is not taken for a stored property.
+    public String fullName() {
+        return firstName + " " + lastName;
+    }
 }

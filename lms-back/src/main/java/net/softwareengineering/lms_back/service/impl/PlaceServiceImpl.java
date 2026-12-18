@@ -16,6 +16,7 @@ import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.PlaceType;
 import net.softwareengineering.lms_back.mapper.PlaceMapper;
 import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.ClosedDayRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.rules.BookingTimeRules;
 import net.softwareengineering.lms_back.service.PlaceService;
@@ -26,6 +27,7 @@ public class PlaceServiceImpl implements PlaceService {
 
     private final PlaceRepository placeRepository;
     private final BookingRepository bookingRepository;
+    private final ClosedDayRepository closedDayRepository;
     private final BookingTimeRules bookingTimeRules;
 
     @Override
@@ -53,6 +55,10 @@ public class PlaceServiceImpl implements PlaceService {
         LocalDateTime to = (date == null || end == null) ? null : date.atTime(end);
         // REQ-S-03: an invalid interval is rejected with the reason code (400, BookingExceptionHandler).
         bookingTimeRules.validateSearch(from, to);
+        // REQ-S-03, REQ-S-20: on a closed day no place is listed.
+        if (closedDayRepository.existsByDay(date)) {
+            return List.of();
+        }
 
         Set<Long> busy = Set.copyOf(bookingRepository.findPlaceIdsWithOverlappingBooking(
                 BookingState.CONFIRMED, from, to));

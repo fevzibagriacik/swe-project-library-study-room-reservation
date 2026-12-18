@@ -24,7 +24,7 @@ public class MyBookingDto {
     private PlaceType placeType;
     private LocalDateTime start;
     private LocalDateTime end;
-    private String state;
+    private DisplayState state;
     private String bookerName;
     private boolean bookedByMe;
     private List<ParticipantDto> participants;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ApiError, fetchFreePlaces, fetchMyBookings } from '../api/client'
+import { ApiError, fetchClosedDays, fetchFreePlaces, fetchMyBookings } from '../api/client'
 import { formatRejectionReason } from '../api/rejectionMessages'
 import {
   countedHoursOnDay,
@@ -47,6 +47,22 @@ export default function SearchPage({
   // UQ-01 (KAN-41): the member's bookings, for "Your booked hours on <day>: 1 of 3".
   const [myBookings, setMyBookings] = useState(null)
   const isMember = user?.role === 'MEMBER'
+  // REQ-S-03, REQ-S-20 (KAN-57): the closed days, so an empty list on a closed day says why.
+  const [closedDays, setClosedDays] = useState([])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchClosedDays()
+      .then((result) => {
+        if (!cancelled) setClosedDays(result.map((day) => day.date))
+      })
+      .catch(() => {
+        // Only the text of an empty list depends on it.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!isMember) return undefined
@@ -159,7 +175,6 @@ export default function SearchPage({
   const visiblePlaces = places.slice(startIndex, startIndex + PAGE_SIZE)
   const showingFrom = places.length === 0 ? 0 : startIndex + 1
   const showingTo = Math.min(startIndex + PAGE_SIZE, places.length)
-  const isStaff = user?.role === 'STAFF'
   const todayIso = getTodayIsoDate()
   const maxDateIso = getMaxBookingIsoDate()
   const startHours = getStartHoursForDate(filters.date)
@@ -176,13 +191,6 @@ export default function SearchPage({
           </span>
         </div>
       </div>
-
-      {isStaff && (
-        <div className="info small" style={{ marginBottom: 12 }}>
-          You are logged in as library staff. Staff management screens are planned in a later
-          work item; creating a booking requires a member account.
-        </div>
-      )}
 
       {confirmationMessage && (
         <div className="ok" role="status" style={{ marginBottom: 12 }}>
@@ -307,7 +315,12 @@ export default function SearchPage({
             {formatReadableDate(searchedQuery.date)}, {searchedQuery.start}–{searchedQuery.end}
           </h2>
 
-          {places.length === 0 ? (
+          {places.length === 0 && closedDays.includes(searchedQuery.date) ? (
+            <div className="empty">
+              The library is closed on {formatReadableDate(searchedQuery.date)}. Choose another
+              day.
+            </div>
+          ) : places.length === 0 ? (
             <div className="empty">
               No place is free for this time. Change the date, the hours or the filters.
             </div>
@@ -338,22 +351,11 @@ export default function SearchPage({
                           {place.accessible && (
                             <span className="tag">♿ Accessibility seat</span>
                           )}
-                          {place.type === 'GROUP_ROOM' && (
-                            <span className="muted small">
-                              Group rooms cannot be booked online yet.
-                            </span>
-                          )}
                         </td>
                         <td className="action-cell">
                           <button
                             type="button"
                             className="btn small"
-                            disabled={place.type === 'GROUP_ROOM'}
-                            title={
-                              place.type === 'GROUP_ROOM'
-                                ? 'Group rooms cannot be booked online yet.'
-                                : undefined
-                            }
                             onClick={() => onSelectPlace(place, searchedQuery)}
                           >
                             Book
