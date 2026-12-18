@@ -294,6 +294,23 @@ class MaintenanceClosureIntegrationTest {
                 .filter(b -> b.getPlace().getCode().equals("G-01")).count());
     }
 
+    // REQ-S-19 example 3 (SQ-13), FS-02 step 2a: at 10:30 staff close S-010 from 10:00 while a
+    // booking 10:00-12:00 is in use. It ends at once and is not moved, although S-001 is free;
+    // none of its hours count. The same holds for a booking 09:00-11:00 of S-011.
+    @Test
+    void aBookingInUseEndsAtOnceIsNotMovedAndNoneOfItsHoursCount() {
+        Booking inUse = store("S-010", ayse, TODAY, "10:00", "12:00");
+        Booking startedEarlier = store("S-011", zeynep, TODAY, "09:00", "11:00");
+
+        close("S-010", TODAY, "10:00", "12:00");
+        close("S-011", TODAY, "10:00", "12:00");
+
+        assertCancelledThroughMaintenance(inUse);
+        assertEquals("S-010", reload(inUse).getPlace().getCode());
+        assertCancelledThroughMaintenance(startedEarlier);
+        assertEquals("S-011", reload(startedEarlier).getPlace().getCode());
+    }
+
     // REQ-S-22: step 10 (closed day) comes before step 11 (place closed).
     @Test
     void closedDayComesBeforePlaceClosed() {
