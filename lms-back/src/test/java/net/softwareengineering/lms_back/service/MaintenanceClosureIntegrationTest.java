@@ -22,6 +22,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
+import net.softwareengineering.lms_back.entity.CancelReason;
 import net.softwareengineering.lms_back.entity.ClosedDay;
 import net.softwareengineering.lms_back.entity.Closure;
 import net.softwareengineering.lms_back.entity.User;
@@ -58,6 +59,9 @@ class MaintenanceClosureIntegrationTest {
 
     @Autowired
     private BookingService bookingService;
+
+    @Autowired
+    private ClosureService closureService;
 
     @Autowired
     private BookingRepository bookingRepository;
@@ -145,6 +149,94 @@ class MaintenanceClosureIntegrationTest {
         storeClosure("S-001", TOMORROW, "10:00", "14:00");
 
         assertRejectedWith(BookingRejectionReason.PLACE_CLOSED, "S-001", TOMORROW, "10:00", "11:00");
+    }
+
+    private User member(String email) {
+        return userRepository.findByEmail(email).orElseThrow();
+    }
+
+    private Booking reload(Booking booking) {
+        return bookingRepository.findById(booking.getId()).orElseThrow();
+    }
+
+    private void close(String placeCode, LocalDate day, String start, String end) {
+        closureService.close(placeId(placeCode), at(day, start), at(day, end), staff.getId());
+    }
+
+    // REQ-S-19, CR-08: a booking cancelled through maintenance; none of its hours count.
+    private void assertCancelledThroughMaintenance(Booking booking) {
+        Booking stored = reload(booking);
+        assertEquals(BookingState.CANCELLED, stored.getState());
+        assertEquals(CancelReason.MAINTENANCE, stored.getCancelReason());
+        assertEquals(0, stored.countedHours());
+    }
+
+    // Scenario S-05 (REQ-S-19 example 1, SQ-12, CR-07, CR-08): G-05 is closed 10:00-14:00. X (4
+    // people, 10:00-12:00) moves as a whole to G-06, the lowest-numbered free 4-person room (G-03
+    // and G-04 are booked), not to G-02 (6 people) or G-01 (8 people). Y (12:00-13:00) is
+    // cancelled because no 4-person room is free; its hour does not count.
+    @Test
+    void scenarioS05MovesXToG06AndCancelsY() {
+        Booking x = store("G-05", ayse, TOMORROW, "10:00", "12:00");
+        x.getParticipants().addAll(List.of(zeynep, member("ali.demir@library.test"),
+                member("emre.celik@library.test")));
+        x = bookingRepository.save(x);
+        Booking y = store("G-05", member("elif.sahin@library.test"), TOMORROW, "12:00", "13:00");
+        User other = member("burak.yildiz@library.test");
+        store("G-03", other, TOMORROW, "10:00", "12:00");
+        store("G-04", member("merve.aydin@library.test"), TOMORROW, "10:00", "12:00");
+        for (int room = 3; room <= 14; room++) {
+            if (room != 5) {
+                store(String.format("G-%02d", room), other, TOMORROW, "12:00", "13:00");
+            }
+        }
+
+        close("G-05", TOMORROW, "10:00", "14:00");
+
+        Booking movedX = reload(x);
+        assertEquals("G-06", movedX.getPlace().getCode());
+        assertEquals(BookingState.CONFIRMED, movedX.getState());
+        assertEquals(at(TOMORROW, "10:00"), movedX.getStart());
+        assertEquals(at(TOMORROW, "12:00"), movedX.getEnd());
+        assertEquals(4, movedX.getParticipants().size());
+        assertEquals(2, movedX.countedHours());
+        assertCancelledThroughMaintenance(y);
+    }
+
+    // REQ-S-19 (A-02, A-03): a seat booking moves to the lowest-numbered free seat, also on
+    // another floor (S-200 is on the first floor, S-002 on the ground floor; S-001 is booked).
+    @Test
+    void aSeatBookingMovesToTheLowestFreeSeatAlsoOnAnotherFloor() {
+        Booking booking = store("S-200", ayse, TOMORROW, "09:00", "11:00");
+        store("S-001", zeynep, TOMORROW, "10:00", "11:00");
+
+        close("S-200", TOMORROW, "10:00", "12:00");
+
+        Booking moved = reload(booking);
+        assertEquals("S-002", moved.getPlace().getCode());
+        assertEquals(at(TOMORROW, "09:00"), moved.getStart());
+        assertEquals(at(TOMORROW, "11:00"), moved.getEnd());
+        assertEquals(BookingState.CONFIRMED, moved.getState());
+    }
+
+    // REQ-S-09, S-05 E4: a relocation never creates an overlap. G-03 has a Confirmed booking in
+    // a part of the hours and G-04 is closed in a part of them, so both are skipped; a Cancelled
+    // booking does not block G-06 (S-02 E6), so the booking moves there.
+    @Test
+    void aRelocationSkipsPlacesThatAreBookedOrClosed() {
+        Booking booking = store("G-05", ayse, TOMORROW, "10:00", "12:00");
+        store("G-03", zeynep, TOMORROW, "11:00", "12:00");
+        storeClosure("G-04", TOMORROW, "09:00", "11:00");
+        Booking cancelled = store("G-06", member("ali.demir@library.test"), TOMORROW, "10:00", "12:00");
+        cancelled.cancel(CancelReason.MEMBER, true);
+        bookingRepository.save(cancelled);
+
+        close("G-05", TOMORROW, "10:00", "12:00");
+
+        assertEquals("G-06", reload(booking).getPlace().getCode());
+        assertEquals(1, bookingRepository.findAll().stream()
+                .filter(b -> b.getPlace().getCode().equals("G-06") && b.getState() == BookingState.CONFIRMED)
+                .count());
     }
 
     // REQ-S-22: step 10 (closed day) comes before step 11 (place closed).
