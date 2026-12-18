@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.TestPropertySource;
 
+import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.ClosedDay;
@@ -136,5 +137,24 @@ class MemberBlockIntegrationTest {
         setBlocked(ali, true);
 
         assertRejectedWith(BookingRejectionReason.MEMBER_BLOCKED, seat1, "10:00", "11:00");
+    }
+
+    // IR-04: Deniz books G-03 for Deniz, Ali, Can and Ece while Ali is blocked: rejected with
+    // MEMBER_BLOCKED, so a block cannot be bypassed through another member's group booking.
+    @Test
+    void groupRequestListingABlockedMemberIsRejected() {
+        setBlocked(ali, true);
+        Long g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
+        Long deniz = userRepository.findByEmail("deniz.dogan@library.test").orElseThrow().getId();
+        List<GroupMemberRequest> group = List.of(
+                new GroupMemberRequest("Deniz Doğan", "deniz.dogan@library.test"),
+                new GroupMemberRequest("Ali Demir", "ali.demir@library.test"),
+                new GroupMemberRequest("Can Öztürk", "can.ozturk@library.test"),
+                new GroupMemberRequest("Ece Kılıç", "ece.kilic@library.test"));
+
+        BookingRejectedException ex = assertThrows(BookingRejectedException.class,
+                () -> bookingService.create(g03, deniz, at("10:00"), at("12:00"), group));
+        assertEquals(BookingRejectionReason.MEMBER_BLOCKED, ex.getReason());
+        assertEquals(0, bookingRepository.count());
     }
 }
