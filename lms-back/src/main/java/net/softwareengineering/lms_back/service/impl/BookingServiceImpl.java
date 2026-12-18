@@ -20,6 +20,7 @@ import net.softwareengineering.lms_back.entity.Role;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
+import net.softwareengineering.lms_back.exception.CancellationRejectedException;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
@@ -77,15 +78,37 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-16: a cancelled booking keeps its interval and becomes Cancelled; the overlap check
     // looks only at Confirmed bookings, so its hours are free at once. A member's cancelled hours
-    // still count toward the daily limit (REQ-S-11, Q-04).
+    // still count toward the daily limit (REQ-S-11, Q-04); staff choose (REQ-S-18, CR-08).
     @Override
     @Transactional
     public Booking cancel(Long bookingId, Long actorId, Boolean countsTowardLimit) {
+        // SRS Section 8.2: an unknown booking or account returns 404 before any rule check.
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + actorId));
+
+        if (actor.getRole() == Role.STAFF) {
+            // REQ-S-18: staff may cancel any booking, but must choose whether the hours count.
+            if (countsTowardLimit == null) {
+                throw new CancellationRejectedException(BookingRejectionReason.MISSING_LIMIT_CHOICE,
+                        "Staff must choose whether the hours count toward the daily limit.");
+            }
+            booking.setCancelReason(CancelReason.STAFF);
+            booking.setCountsTowardLimit(countsTowardLimit);
+        } else {
+            // REQ-S-15, CR-09: the booker or a member listed in the booking. The booker is
+            // checked too, because bookings stored before KAN-40 have no participants.
+            boolean partOfBooking = booking.getBooker().getId().equals(actorId)
+                    || booking.getParticipants().stream().anyMatch(p -> p.getId().equals(actorId));
+            if (!partOfBooking) {
+                throw new CancellationRejectedException(BookingRejectionReason.NOT_AUTHORIZED,
+                        "Only the booker, a listed group member or staff can cancel this booking.");
+            }
+            booking.setCancelReason(CancelReason.MEMBER);
+            booking.setCountsTowardLimit(true);
+        }
         booking.setState(BookingState.CANCELLED);
-        booking.setCancelReason(CancelReason.MEMBER);
-        booking.setCountsTowardLimit(true);
         return bookingRepository.save(booking);
     }
 
