@@ -20,6 +20,7 @@ import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.BookingDto;
 import net.softwareengineering.lms_back.dto.BookingRequest;
 import net.softwareengineering.lms_back.dto.CancelRequest;
+import net.softwareengineering.lms_back.dto.DisplayState;
 import net.softwareengineering.lms_back.dto.MyBookingsDto;
 import net.softwareengineering.lms_back.dto.StaffBookingDto;
 import net.softwareengineering.lms_back.mapper.BookingMapper;
@@ -47,14 +48,16 @@ public class BookingController {
     }
 
     // REQ-U-06, SRS Section 8.2, screen 06: all bookings of one day for staff (date as
-    // yyyy-MM-dd; without it, today), filtered by place code and member (name or email).
+    // yyyy-MM-dd; without it, today), filtered by place code, member (name or email) and the
+    // shown state; an unknown state is rejected with 400 by Spring.
     @GetMapping
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<List<StaffBookingDto>> allBookings(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) String place,
-            @RequestParam(required = false) String member) {
-        return ResponseEntity.ok(bookingService.allBookings(date, place, member));
+            @RequestParam(required = false) String member,
+            @RequestParam(required = false) DisplayState state) {
+        return ResponseEntity.ok(bookingService.allBookings(date, place, member, state));
     }
 
     // REQ-S-24, SRS Section 8.2: the logged-in member's bookings, upcoming and past. Staff see all

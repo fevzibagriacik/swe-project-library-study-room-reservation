@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.AllArgsConstructor;
+import net.softwareengineering.lms_back.dto.DisplayState;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.dto.MyBookingDto;
 import net.softwareengineering.lms_back.dto.MyBookingsDto;
@@ -156,7 +157,7 @@ public class BookingServiceImpl implements BookingService {
     // are applied to the bookings of the day, which are at most a few hundred.
     @Override
     @Transactional(readOnly = true)
-    public List<StaffBookingDto> allBookings(LocalDate date, String place, String member) {
+    public List<StaffBookingDto> allBookings(LocalDate date, String place, String member, DisplayState state) {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDate day = date != null ? date : now.toLocalDate();
         return bookingRepository
@@ -165,6 +166,7 @@ public class BookingServiceImpl implements BookingService {
                 .filter(booking -> place == null || place.isBlank()
                         || booking.getPlace().getCode().equalsIgnoreCase(place.trim()))
                 .filter(booking -> member == null || member.isBlank() || matchesMember(booking, member))
+                .filter(booking -> state == null || displayState(booking, now).equals(state.name()))
                 .sorted(Comparator.comparing(Booking::getStart).thenComparing(booking -> booking.getPlace().getCode()))
                 .map(booking -> BookingMapper.mapToStaffBookingDto(booking, displayState(booking, now)))
                 .toList();
