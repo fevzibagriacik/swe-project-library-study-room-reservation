@@ -13,6 +13,7 @@ import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
+import net.softwareengineering.lms_back.entity.CancelReason;
 import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.PlaceType;
 import net.softwareengineering.lms_back.entity.Role;
@@ -74,11 +75,18 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.save(booking);
     }
 
-    // KAN-41 Red: not implemented yet; returns the booking unchanged so the tests compile.
+    // REQ-S-16: a cancelled booking keeps its interval and becomes Cancelled; the overlap check
+    // looks only at Confirmed bookings, so its hours are free at once. A member's cancelled hours
+    // still count toward the daily limit (REQ-S-11, Q-04).
     @Override
     @Transactional
     public Booking cancel(Long bookingId, Long actorId, Boolean countsTowardLimit) {
-        return bookingRepository.findById(bookingId).orElseThrow();
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
+        booking.setState(BookingState.CANCELLED);
+        booking.setCancelReason(CancelReason.MEMBER);
+        booking.setCountsTowardLimit(true);
+        return bookingRepository.save(booking);
     }
 
     // REQ-S-14: the people who use the place. Only a group room booking has a group list, which
