@@ -97,11 +97,8 @@ public class BookingServiceImpl implements BookingService {
             booking.setCancelReason(CancelReason.STAFF);
             booking.setCountsTowardLimit(countsTowardLimit);
         } else {
-            // REQ-S-15, CR-09: the booker or a member listed in the booking. The booker is
-            // checked too, because bookings stored before KAN-40 have no participants.
-            boolean partOfBooking = booking.getBooker().getId().equals(actorId)
-                    || booking.getParticipants().stream().anyMatch(p -> p.getId().equals(actorId));
-            if (!partOfBooking) {
+            // REQ-S-15, CR-09: the booker or a member listed in the booking.
+            if (!booking.involves(actorId)) {
                 throw new CancellationRejectedException(BookingRejectionReason.NOT_AUTHORIZED,
                         "Only the booker, a listed group member or staff can cancel this booking.");
             }
