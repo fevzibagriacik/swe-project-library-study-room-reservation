@@ -243,6 +243,57 @@ class MaintenanceClosureIntegrationTest {
                 .count());
     }
 
+    // The examples below close G-01 (8 people); G-16, the only other 8-person room, is booked by
+    // another member in the hours of the booking, so no room is free for a relocation.
+    private Booking bookingOfG01WithoutFreeRoom(String start, String end) {
+        store("G-16", member("burak.yildiz@library.test"), TOMORROW, start, end);
+        return store("G-01", ayse, TOMORROW, start, end);
+    }
+
+    private void assertKeeps(Booking booking, String start, String end, long countedHours) {
+        Booking stored = reload(booking);
+        assertEquals("G-01", stored.getPlace().getCode());
+        assertEquals(BookingState.CONFIRMED, stored.getState());
+        assertEquals(at(TOMORROW, start), stored.getStart());
+        assertEquals(at(TOMORROW, end), stored.getEnd());
+        assertEquals(countedHours, stored.countedHours());
+    }
+
+    // REQ-S-19 example 2 (SQ-11): 09:00-11:00 with a closure from 10:00 and no free place keeps
+    // 09:00-10:00, which counts 1 hour.
+    @Test
+    void aBookingThatStartsBeforeTheClosureKeepsTheHoursBefore() {
+        Booking booking = bookingOfG01WithoutFreeRoom("09:00", "11:00");
+
+        close("G-01", TOMORROW, "10:00", "14:00");
+
+        assertKeeps(booking, "09:00", "10:00", 1);
+    }
+
+    // REQ-S-19 example 4 (client review 2026-12-06): 13:00-15:00 with a closure 10:00-14:00 and no
+    // free place keeps 14:00-15:00, which counts 1 hour.
+    @Test
+    void aBookingThatStartsInsideTheClosureKeepsTheHoursAfter() {
+        Booking booking = bookingOfG01WithoutFreeRoom("13:00", "15:00");
+
+        close("G-01", TOMORROW, "10:00", "14:00");
+
+        assertKeeps(booking, "14:00", "15:00", 1);
+    }
+
+    // REQ-S-19 example 5 (IR-02): 09:00-12:00 with a closure 10:00-11:00 and no free place keeps
+    // only 09:00-10:00; it is not split into two parts, 10:00-12:00 does not count.
+    @Test
+    void aBookingAroundTheClosureKeepsOnlyTheHoursBefore() {
+        Booking booking = bookingOfG01WithoutFreeRoom("09:00", "12:00");
+
+        close("G-01", TOMORROW, "10:00", "11:00");
+
+        assertKeeps(booking, "09:00", "10:00", 1);
+        assertEquals(1, bookingRepository.findAll().stream()
+                .filter(b -> b.getPlace().getCode().equals("G-01")).count());
+    }
+
     // REQ-S-22: step 10 (closed day) comes before step 11 (place closed).
     @Test
     void closedDayComesBeforePlaceClosed() {
