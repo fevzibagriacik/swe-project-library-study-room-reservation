@@ -17,6 +17,8 @@ public enum BookingRejectionReason {
     NOT_AUTHORIZED,
     NOT_CANCELLABLE,
     MISSING_LIMIT_CHOICE,
+    // REQ-S-20, REQ-S-22 step 10 (KAN-57): a booking on a closed day.
+    CLOSED_DAY,
     // REQ-S-20, UQ-08 (KAN-57): entering a closed day.
     PAST_DAY,
     ALREADY_CLOSED
