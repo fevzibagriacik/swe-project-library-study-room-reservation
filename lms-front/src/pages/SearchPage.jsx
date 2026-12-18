@@ -351,22 +351,11 @@ export default function SearchPage({
                           {place.accessible && (
                             <span className="tag">♿ Accessibility seat</span>
                           )}
-                          {place.type === 'GROUP_ROOM' && (
-                            <span className="muted small">
-                              Group rooms cannot be booked online yet.
-                            </span>
-                          )}
                         </td>
                         <td className="action-cell">
                           <button
                             type="button"
                             className="btn small"
-                            disabled={place.type === 'GROUP_ROOM'}
-                            title={
-                              place.type === 'GROUP_ROOM'
-                                ? 'Group rooms cannot be booked online yet.'
-                                : undefined
-                            }
                             onClick={() => onSelectPlace(place, searchedQuery)}
                           >
                             Book
