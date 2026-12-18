@@ -128,12 +128,15 @@ public class BookingServiceImpl implements BookingService {
         return new MyBookingsDto(upcoming, past);
     }
 
-    // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5; not stored,
-    // docs/03-uml.md Section 4).
     private MyBookingDto toMyBookingDto(Booking booking, Long memberId, LocalDateTime now) {
+        return BookingMapper.mapToMyBookingDto(booking, memberId, displayState(booking, now));
+    }
+
+    // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5; not stored,
+    // docs/03-uml.md Section 4). Used by the member list and the staff list.
+    private String displayState(Booking booking, LocalDateTime now) {
         boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
-        return BookingMapper.mapToMyBookingDto(booking, memberId,
-                completed ? "COMPLETED" : booking.getState().name());
+        return completed ? "COMPLETED" : booking.getState().name();
     }
 
     // REQ-U-06, screen 06: the bookings that start on the day, in every state, sorted by start
@@ -147,11 +150,7 @@ public class BookingServiceImpl implements BookingService {
                 .findByStartGreaterThanEqualAndStartBefore(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
                 .sorted(Comparator.comparing(Booking::getStart).thenComparing(booking -> booking.getPlace().getCode()))
-                .map(booking -> {
-                    boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
-                    return BookingMapper.mapToStaffBookingDto(booking,
-                            completed ? "COMPLETED" : booking.getState().name());
-                })
+                .map(booking -> BookingMapper.mapToStaffBookingDto(booking, displayState(booking, now)))
                 .toList();
     }
 
