@@ -162,6 +162,8 @@ pull request of KAN-51 (working agreement §1).
 **How it is checked:** compare the average cycle time and the number of items that take more
 than 2 days for the items started after 2026-12-16 23:32 with the week 3 items done until
 2026-12-15 20:26 (§5.1: 2.08 days; 2 of 10 items, KAN-24 and KAN-33).
+KAN-51 itself stays in progress until this measurement is done, so it is reported separately
+and not counted.
 
 **Returns from Review:** 4 of 10 items, more than in week 2 (2 of 8) and fewer than in week 1
 (6 of 9). Two of the four are KAN-24 and KAN-33.
