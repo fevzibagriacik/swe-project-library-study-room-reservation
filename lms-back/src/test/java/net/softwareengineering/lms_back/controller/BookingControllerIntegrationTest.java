@@ -3,7 +3,7 @@ package net.softwareengineering.lms_back.controller;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -96,8 +97,14 @@ class BookingControllerIntegrationTest {
                 + end + ":00\", \"groupMembers\": " + group + "}";
     }
 
+    // KAN-53: log in once through POST /api/auth/login, then book with the session only.
     private ResultActions book(String email, String password, String json) throws Exception {
-        return mockMvc.perform(post("/api/bookings").with(httpBasic(email, password))
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+        return mockMvc.perform(post("/api/bookings").with(csrf()).session(session)
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
@@ -169,7 +176,8 @@ class BookingControllerIntegrationTest {
     // REQ-S-23: login is required.
     @Test
     void requestWithoutLoginIsRejectedWith401() throws Exception {
-        mockMvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON)
+        // With a valid CSRF token (KAN-53), so the 401 comes from the missing login.
+        mockMvc.perform(post("/api/bookings").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(body(g03, "10:00", "12:00")))
                 .andExpect(status().isUnauthorized());
         assertEquals(0, bookingRepository.count());

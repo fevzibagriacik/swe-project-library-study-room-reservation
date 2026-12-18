@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fetchCurrentUser, logout } from './api/client'
 import AppBar from './components/AppBar'
 import BookingPage from './pages/BookingPage'
 import LoginPage from './pages/LoginPage'
@@ -16,8 +17,10 @@ function loadDarkMode() {
 }
 
 export default function App() {
-  // Keep auth credentials in memory only (not in sessionStorage).
-  const [session, setSession] = useState(null)
+  // KAN-53: the login lives in the server session (HttpOnly cookie); the app keeps only the
+  // account it got back. No password or Authorization header is stored in the browser.
+  const [user, setUser] = useState(null)
+  const [checkingSession, setCheckingSession] = useState(true)
   const [darkMode, setDarkMode] = useState(loadDarkMode)
   const [loginError, setLoginError] = useState('')
   const [filters, setFilters] = useState(() => ({
@@ -30,6 +33,24 @@ export default function App() {
   const [selectedBooking, setSelectedBooking] = useState(null)
   const [confirmationMessage, setConfirmationMessage] = useState('')
 
+  // After a page reload the session cookie may still be valid: ask the server who is logged in.
+  useEffect(() => {
+    let cancelled = false
+    fetchCurrentUser()
+      .then((current) => {
+        if (!cancelled) setUser(current)
+      })
+      .catch(() => {
+        // Server not reachable: show the login page; its own error message explains it.
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingSession(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
     try {
@@ -39,22 +60,27 @@ export default function App() {
     }
   }, [darkMode])
 
-  function handleLoginSuccess(newSession) {
-    setSession(newSession)
+  function handleLoginSuccess(loggedInUser) {
+    setUser(loggedInUser)
     setLoginError('')
     setSelectedBooking(null)
     setConfirmationMessage('')
   }
 
-  function handleLogout() {
-    setSession(null)
+  async function handleLogout() {
+    try {
+      await logout()
+    } catch {
+      // The session ends on the server anyway when it times out; the UI logs out in any case.
+    }
+    setUser(null)
     setSelectedBooking(null)
     setConfirmationMessage('')
     setLoginError('')
   }
 
   function handleUnauthorized() {
-    setSession(null)
+    setUser(null)
     setSelectedBooking(null)
     setConfirmationMessage('')
     setLoginError('Your session has expired. Please log in again.')
@@ -84,14 +110,14 @@ export default function App() {
   return (
     <div className="app-shell">
       <AppBar
-        user={session?.user || null}
+        user={user}
         darkMode={darkMode}
         onToggleTheme={() => setDarkMode((prev) => !prev)}
         onNavigateSearch={() => setSelectedBooking(null)}
         onLogout={handleLogout}
       />
 
-      {!session ? (
+      {checkingSession ? null : !user ? (
         <LoginPage
           key={loginError || 'login'}
           initialError={loginError}
@@ -99,7 +125,6 @@ export default function App() {
         />
       ) : selectedBooking ? (
         <BookingPage
-          authHeader={session.authHeader}
           place={selectedBooking.place}
           initialDate={selectedBooking.date}
           initialStart={selectedBooking.start}
@@ -110,8 +135,7 @@ export default function App() {
         />
       ) : (
         <SearchPage
-          authHeader={session.authHeader}
-          user={session.user}
+          user={user}
           filters={filters}
           onFiltersChange={setFilters}
           confirmationMessage={confirmationMessage}

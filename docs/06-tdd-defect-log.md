@@ -155,7 +155,7 @@ None found in this item.
 
 | ID | Found in | Problem | Fix | Commit |
 |----|----------|---------|-----|--------|
-| D-12 | First CI run of the KAN-43 checks (2026-12-15, `c78db69`), repeated in `188c9a8` and `0098874` | NFR-01 and NFR-02 are not met on the CI runner: p95 1,154–1,405 ms against 500 ms, 0 HTTP 5xx. The CI job failed on both thresholds. On a 10-CPU laptop the same test gives p95 about 240 ms. | Open: the login is fixed in KAN-53 (team decision in the KAN-43 review, 2026-12-15). Until then the missed p95 is a CI warning, not a failure | – |
+| D-12 | First CI run of the KAN-43 checks (2026-12-15, `c78db69`), repeated in `188c9a8` and `0098874` | NFR-01 and NFR-02 are not met on the CI runner: p95 1,154–1,405 ms against 500 ms, 0 HTTP 5xx. The CI job failed on both thresholds. On a 10-CPU laptop the same test gives p95 about 240 ms. | Fixed in KAN-53: the password is checked once at login and later requests use the server session. CI run of `144404e` (2026-12-18): NFR-01 p95 224 ms, NFR-02 p95 136 ms, both met; a missed p95 fails the build again from `3023438` | `88a920a`, `335a827`, `3023438` |
 
 ### Root cause analysis: D-12
 
@@ -174,7 +174,7 @@ None found in this item.
    - Check the password once at login and use a session or a token for later requests, so that BCrypt runs once per login.
    - Lower the BCrypt cost factor (for example 10 → 8, about four times less work per verification). NFR-05 stays met; the hashes become cheaper to attack.
    - Changing the threshold or the workload is not proposed: they were accepted by the client (2026-12-11) and would need a change request.
-6. **Status.** Open until KAN-53 is merged. The three failed CI runs (`c78db69`, `188c9a8`, `0098874`) are kept as evidence; from the review on, a missed p95 is a CI warning and the job stays green as long as there is no HTTP 5xx, no unexpected status code and NFR-05 is met.
+6. **Status.** Fixed in KAN-53 (see the KAN-53 section): with the session login both thresholds are met on the same CI runner, and a missed p95 fails the build again. Before KAN-53: The three failed CI runs (`c78db69`, `188c9a8`, `0098874`) are kept as evidence; from the review on, a missed p95 is a CI warning and the job stays green as long as there is no HTTP 5xx, no unexpected status code and NFR-05 is met.
 
 ## KAN-45 Docker Compose deployment (Taşkın)
 
@@ -257,3 +257,60 @@ All runs are local runs of `./mvnw -B verify` (all backend tests); cycles 1–4 
 |----|----------|---------|-----|--------|
 | D-14 | KAN-40 preparation | The first draft kept the old `create` method without a group list as a `default` method of the `BookingService` interface. It called the new method on `this`, so Spring did not start a transaction, and `BookingConcurrencyIntegrationTest` (KAN-31) sometimes stored 2 or 3 bookings for the same place and interval. | The old method was removed, and every caller passes the list. The draft was never committed. | `9b0984a` |
 | D-15 | KAN-40 Cycle 6 | `PerformanceNfrIntegrationTest` (KAN-43) deletes the bookings with SQL. The rows of the new table `booking_participants` would stay and could belong to new bookings with the same id. | The test deletes these rows first | `d70af83` |
+
+## KAN-54 Controlled fault injection on the overlap rule (Fevzi)
+
+**This is a controlled exercise, not a defect.** The fault was introduced on purpose in a separate clone and was never committed or pushed (course guide Section 7, proposal Section 10).
+
+**Rule:** REQ-S-09 (REQ-C1, BR-10): a booking that overlaps a Confirmed booking of the same place is rejected with `OVERLAP`; back-to-back bookings are accepted.
+**Base commit:** `26b75e1` (`main`)
+**Changed lines:** the overlap query in `repository/BookingRepository.java` and its call in `ensureNoOverlap` (`service/impl/BookingServiceImpl.java`)
+
+| | Method name | Condition |
+|---|-------------|-----------|
+| Correct | `existsByPlaceIdAndStateAndStartBeforeAndEndAfter` | `start < :end and end > :start` |
+| Faulty | `existsByPlaceIdAndStateAndStartLessThanEqualAndEndGreaterThanEqual` | `start <= :end and end >= :start` |
+
+**Why this fault:** a wrong comparison at a boundary is a small and common mistake. The code still compiles and real overlaps are still rejected; only back-to-back bookings are wrongly rejected.
+
+| Step | Command | Result (local run, 2026-12-17) |
+|------|---------|--------------------------------|
+| With the fault | `./mvnw test` | 114 run, 2 failed (14:15) |
+| Correct code restored (`git restore .`) | `./mvnw test` | 114 run, 0 failed (14:21) |
+
+**Detected by:** `BookingServiceIntegrationTest.acceptsAdjacentBooking`, both rows (`09:00–10:00` and `12:00–13:00` next to the existing `10:00–12:00` booking): `Unexpected exception thrown: net.softwareengineering.lms_back.exception.BookingOverlapException: The place is already booked in this interval.`
+
+**Conclusion:** the tests detect this boundary fault. Only `acceptsAdjacentBooking` failed, so this test must be kept when the overlap rule changes.
+
+**Scope:** this exercise covers the booking check only. The free place search (REQ-S-03) has its own query, `findPlaceIdsWithOverlappingBooking`; there, `FreePlaceSearchIntegrationTest.placeBookedUntilTheSearchStartIsListed` detects a wrong `>=` at the end of a booking.
+
+### Defects and findings
+
+None: the fault was introduced on purpose and was not committed.
+
+## KAN-53 Check the password once per login (Taşkın)
+
+**Rule:** D-12, NFR-01, NFR-02, REQ-S-23, REQ-U-11: the password is checked with BCrypt once, at `POST /api/auth/login`; the login is kept in the server session, and later requests carry only the session cookie (`JSESSIONID`, HttpOnly, SameSite Lax). `POST /api/auth/logout` ends the session, so its cookie no longer works. HTTP Basic is no longer accepted. Because the browser sends the cookie by itself, every POST also needs the CSRF token (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header; `GET /api/auth/csrf` hands it out). Decision AD-06 in `docs/03-uml.md` (v1.4) replaces the HTTP Basic decision.
+**Code:** `security/SecurityConfig.java`, `controller/AuthController.java`, `dto/LoginRequest.java` (new), `application.properties` (session cookie settings) · **Tests:** `security/SessionLoginIntegrationTest.java` (new, 6 tests); `SecurityIntegrationTest`, `BookingControllerIntegrationTest` and `PerformanceNfrIntegrationTest` log in through the new endpoint
+
+### Cycles
+
+All runs are local runs of `./mvnw test` (all backend tests) on 2026-12-18; every Red commit compiled cleanly. Before the cycles: 157 run, 0 failed (00:54).
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | `POST /api/auth/login` with email and password answers 200 with the account; later requests with only the session (no `Authorization` header) are answered | `loginCreatesSessionThatLaterRequestsUseWithoutPassword`. 159 run, 1 failed (00:56): `Status expected:<200> but was:<401>`, because there was no login endpoint and every request needed HTTP Basic. `loginWithWrongPasswordIsRejectedWith401` passed already (every request was 401) and is not counted as Red. | `AuthController.login` checks the password with the `AuthenticationManager` and saves the security context in the HTTP session (`HttpSessionSecurityContextRepository`); an existing session gets a new id (session fixation); the stateless session policy is removed; the login endpoint is open. 159 run, 0 failed (00:59) | No useful refactoring | `cb5bb37` / `88a920a` / – |
+| 2 | After `POST /api/auth/logout` (204) the old session is rejected with 401 | `afterLogoutTheOldSessionIsRejectedWith401`. 160 run, 1 failed (01:00): `Status expected:<204> but was:<404>`, because Spring's logout listened on `/logout` | Spring Security logout on `/api/auth/logout`: invalidates the session, deletes the cookie, answers 204 without a redirect. 160 run, 0 failed (01:03) | No useful refactoring: one configuration block | `98563ef` / `a1ff1b7` / – |
+| 3 | An HTTP Basic header with the correct password is no longer accepted (401), so BCrypt does not run on ordinary requests | `basicHeaderWithCorrectPasswordIsNoLongerAccepted`. 161 run, 1 failed (01:05): `Status expected:<401> but was:<200>` | `httpBasic` removed. `SecurityIntegrationTest`, `BookingControllerIntegrationTest` (its `book` helper) and `PerformanceNfrIntegrationTest` log in once and send the session. The first run after the change had 9 failures (01:07): `BookingControllerIntegrationTest` also used HTTP Basic; its helper was changed before the commit. 161 run, 0 failed (01:08) | No useful refactoring | `9942700` / `335a827` / – |
+| 4 | A POST with a session but without a CSRF token is rejected with 403; `GET /api/auth/csrf` hands out the token without login | `requestWithSessionButWithoutCsrfTokenIsRejectedWith403` (`POST /api/bookings` and `POST /api/auth/logout`) and `csrfTokenIsHandedOutWithoutLogin`. 163 run, 2 failed (01:11): `Status expected:<403> but was:<400>` (CSRF was off, the request reached the booking rules) and `Status expected:<204> but was:<401>` | `csrf.spa()` (Spring Security 7: token in the `XSRF-TOKEN` cookie, sent back in `X-XSRF-TOKEN`); `GET /api/auth/csrf` open and answers 204. The two tests that check 401 for a POST without login now send a valid CSRF token, so the 401 still comes from the missing login (first run: 2 failed with 403, 01:13). The NFR test sends the token. 163 run, 0 failed (01:14) | No useful refactoring | `1e19aef` / `bc244ac` / – |
+
+**Not TDD cycles:** the web client (`lms-front`: login once, no password or `Authorization` header kept in the browser, CSRF header on POST, logout on the server, login restored after a page reload with `GET /api/auth/me`; `68b7f32`), the NFR-06 restart check (`scripts/nfr06-restart-check.sh` logs in with a cookie jar and logs staff in again after the restart; `144404e`) and the NFR threshold (`3023438`). Checked by `npm run lint` and `npm run build` (Node 24 in a container), by the CI jobs, and by hand through nginx in the Docker Compose setup (2026-12-18): CSRF token 204; login without token 403; login 200 with `Set-Cookie: JSESSIONID=…; HttpOnly; SameSite=Lax`; `GET /api/places` with the cookie only 200; HTTP Basic 401; booking without CSRF token 403; logout 204 and both cookies deleted; the old cookie 401.
+
+**Measurement (D-12):** CI run of `144404e` (2026-12-18, GitHub Actions, image ubuntu26 20261214.36.1, 2 CPUs): NFR-02 p95 136 ms (284 requests/s), NFR-01 p95 224 ms (144 requests/s), 0 HTTP 5xx, both met; before KAN-53 on the same kind of runner 1,315 ms and 1,405 ms (SRS Section 7). The 1,040 logins of the load test members take 40.3 s before the measurement and are not measured. From `3023438` a p95 above 500 ms fails the build again (CI green on 2026-12-18).
+
+### Defects and findings
+
+| ID | Found in | Problem | Fix | Commit |
+|----|----------|---------|-----|--------|
+| D-16 | CI run of `bc244ac` (2026-12-18), job `docker` | The NFR-06 restart check still sent HTTP Basic (`curl -u`); after KAN-53 Cycle 3 the API answered 401, the script found no members and places and stopped (`not enough seeded members or places`, exit code 1). The backend and frontend jobs were green. | The script logs in once per account with a cookie jar and the CSRF token, and staff logs in again after the restart (sessions are kept in memory and end with it). Checked locally on a fresh volume (NFR-06 met) and in CI | `144404e` |
+| D-17 | KAN-53 Cycle 4, first draft of the Red test | `POST /api/bookings` with an empty body `{}` (no `placeId`) answers 500 (`The given id must not be null`) instead of 400. The defect existed before KAN-53; the Red test uses a complete body instead. | Open: not part of KAN-53; reported to the team | – |

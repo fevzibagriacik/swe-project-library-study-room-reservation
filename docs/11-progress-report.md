@@ -43,7 +43,7 @@ so the order of deferral is fixed in Section 7.
 | SRS | Version 1.14; traceability for every requirement | `docs/02-srs.md`, Sections 12 and 13 |
 | Independent review | 14 findings, all resolved | `docs/04-client-reviews.md`, Section 4 |
 | Client feedback | Interview, scenario review and recorded feedback up to 2026-12-14 | `docs/04-client-reviews.md`, Sections 2, 3.8 and 5 |
-| Changes | CR-01 … CR-11 accepted (CR-11: SRS v1.19) | `docs/08-change-and-risk-log.md`, Section 1.3 |
+| Changes | CR-01 … CR-11 accepted (CR-11: SRS v1.20) | `docs/08-change-and-risk-log.md`, Section 1.3 |
 | UML and architecture | Version 1.3; decisions AD-01 … AD-07 | `docs/03-uml.md` |
 | UI design | Wireframes v1.0, accepted by the client on 2026-12-14 | `docs/10-ui-design.md` |
 
@@ -186,7 +186,7 @@ when staff approve it. Seats and group rooms stay as they are.
   look only at Confirmed bookings and must also look at Requested ones.
 - **Impact analysis:** `docs/08-change-and-risk-log.md`, Section 1.5 (old and new acceptance
   criteria, affected requirements, tests and code, regression plan).
-- **Documents:** SRS v1.19 revises REQ-U-02, REQ-S-03, REQ-S-09 and REQ-S-11 and gives them a
+- **Documents:** SRS v1.20 revises REQ-U-02, REQ-S-03, REQ-S-09 and REQ-S-11 and gives them a
   new version; the client's choice is in `docs/04-client-reviews.md`, Section 5.
 - **Open points:** four details (CQ-01 … CQ-04, for example whether a Requested booking
   counts toward the daily limit) are team proposals for the next client session.
