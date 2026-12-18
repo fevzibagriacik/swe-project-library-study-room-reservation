@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
+import net.softwareengineering.lms_back.dto.MyBookingsDto;
 import net.softwareengineering.lms_back.entity.Booking;
 
 public interface BookingService {
@@ -12,4 +13,11 @@ public interface BookingService {
     // (REQ-S-14). For a seat or an individual room it is empty.
     Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end,
             List<GroupMemberRequest> groupMembers);
+
+    // REQ-S-15 ... REQ-S-18: actorId is the logged-in account. countsTowardLimit is the staff
+    // member's choice (REQ-S-18); it is ignored for a member.
+    Booking cancel(Long bookingId, Long actorId, Boolean countsTowardLimit);
+
+    // REQ-S-24, CR-09: the member's own bookings and the group bookings in which they are listed.
+    MyBookingsDto myBookings(Long memberId);
 }

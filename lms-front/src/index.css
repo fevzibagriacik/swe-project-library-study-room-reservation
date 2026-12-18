@@ -527,3 +527,58 @@ th {
     width: 100%;
   }
 }
+
+/* KAN-41, screen 04: My bookings tabs, state tags and the cancel dialog. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1.5px solid var(--line);
+  margin-bottom: 12px;
+}
+
+.tab {
+  border: 1.5px solid var(--line);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  padding: 6px 16px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.tag.state-confirmed {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+tr.muted td {
+  color: var(--muted);
+}
+
+.cancel-dialog {
+  max-width: 520px;
+  margin-top: 16px;
+  border-color: var(--primary);
+}
+
+.cancel-dialog h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.cancel-dialog p {
+  margin: 0 0 12px;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+}

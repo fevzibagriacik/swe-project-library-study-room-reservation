@@ -1,9 +1,11 @@
 package net.softwareengineering.lms_back.service.impl;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -11,18 +13,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
+import net.softwareengineering.lms_back.dto.MyBookingDto;
+import net.softwareengineering.lms_back.dto.MyBookingsDto;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
+import net.softwareengineering.lms_back.entity.CancelReason;
 import net.softwareengineering.lms_back.entity.Place;
 import net.softwareengineering.lms_back.entity.PlaceType;
 import net.softwareengineering.lms_back.entity.Role;
 import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
+import net.softwareengineering.lms_back.exception.CancellationRejectedException;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
+import net.softwareengineering.lms_back.mapper.BookingMapper;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
@@ -41,6 +48,8 @@ public class BookingServiceImpl implements BookingService {
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
     private final BookingTimeRules bookingTimeRules;
+    // "Now" in the library's local time (A-01); TimeConfig provides it, tests fix it.
+    private final Clock clock;
     private final GroupMemberRules groupMemberRules = new GroupMemberRules();
 
     @Override
@@ -72,6 +81,80 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = new Booking(null, place, booker, start, end, BookingState.CONFIRMED);
         booking.getParticipants().addAll(participants);
         return bookingRepository.save(booking);
+    }
+
+    // REQ-S-16: a cancelled booking keeps its interval and becomes Cancelled; the overlap check
+    // looks only at Confirmed bookings, so its hours are free at once. A member's cancelled hours
+    // still count toward the daily limit (REQ-S-11, Q-04); staff choose (REQ-S-18, CR-08).
+    @Override
+    @Transactional
+    public Booking cancel(Long bookingId, Long actorId, Boolean countsTowardLimit) {
+        // SRS Section 8.2: an unknown booking or account returns 404 before any rule check.
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + actorId));
+
+        // REQ-S-17 before REQ-S-15 (KAN-41 decision, 2026-12-18): an ended booking cannot be
+        // cancelled by anybody, so the authority is checked second.
+        ensureCancellable(booking);
+        ensureMayCancel(booking, actor, countsTowardLimit);
+
+        boolean byStaff = actor.getRole() == Role.STAFF;
+        booking.setState(BookingState.CANCELLED);
+        booking.setCancelReason(byStaff ? CancelReason.STAFF : CancelReason.MEMBER);
+        booking.setCountsTowardLimit(byStaff ? countsTowardLimit : Boolean.TRUE);
+        return bookingRepository.save(booking);
+    }
+
+    // REQ-S-24: a booking is upcoming until its end time has passed (a booking in use is
+    // upcoming); upcoming from the earliest start, past from the latest start.
+    @Override
+    @Transactional(readOnly = true)
+    public MyBookingsDto myBookings(Long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Booking> bookings = bookingRepository.findByMember(memberId);
+        List<MyBookingDto> upcoming = bookings.stream()
+                .filter(booking -> booking.getEnd().isAfter(now))
+                .sorted(Comparator.comparing(Booking::getStart))
+                .map(booking -> toMyBookingDto(booking, memberId, now))
+                .toList();
+        List<MyBookingDto> past = bookings.stream()
+                .filter(booking -> !booking.getEnd().isAfter(now))
+                .sorted(Comparator.comparing(Booking::getStart).reversed())
+                .map(booking -> toMyBookingDto(booking, memberId, now))
+                .toList();
+        return new MyBookingsDto(upcoming, past);
+    }
+
+    // REQ-S-24: an ended Confirmed booking is shown as COMPLETED (proposal Section 5; not stored,
+    // docs/03-uml.md Section 4).
+    private MyBookingDto toMyBookingDto(Booking booking, Long memberId, LocalDateTime now) {
+        boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
+        return BookingMapper.mapToMyBookingDto(booking, memberId,
+                completed ? "COMPLETED" : booking.getState().name());
+    }
+
+    // REQ-S-17: only a Confirmed booking that has not ended can be cancelled.
+    private void ensureCancellable(Booking booking) {
+        if (booking.getState() != BookingState.CONFIRMED || !booking.getEnd().isAfter(LocalDateTime.now(clock))) {
+            throw new CancellationRejectedException(BookingRejectionReason.NOT_CANCELLABLE,
+                    "Only a Confirmed booking that has not ended can be cancelled.");
+        }
+    }
+
+    // REQ-S-15, CR-09: a member must be the booker or listed in the booking. REQ-S-18: staff may
+    // cancel any booking, but must choose whether its hours count toward the daily limit.
+    private void ensureMayCancel(Booking booking, User actor, Boolean countsTowardLimit) {
+        if (actor.getRole() == Role.STAFF) {
+            if (countsTowardLimit == null) {
+                throw new CancellationRejectedException(BookingRejectionReason.MISSING_LIMIT_CHOICE,
+                        "Staff must choose whether the hours count toward the daily limit.");
+            }
+        } else if (!booking.involves(actor.getId())) {
+            throw new CancellationRejectedException(BookingRejectionReason.NOT_AUTHORIZED,
+                    "Only the booker, a listed group member or staff can cancel this booking.");
+        }
     }
 
     // REQ-S-14: the people who use the place. Only a group room booking has a group list, which
