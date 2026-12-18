@@ -23,5 +23,7 @@ public enum BookingRejectionReason {
     PAST_DAY,
     ALREADY_CLOSED,
     // REQ-S-19, IR-03 (KAN-48): closing a place.
-    INVALID_CLOSURE
+    INVALID_CLOSURE,
+    // REQ-S-19, REQ-S-22 step 11 (KAN-48): a booking for a place closed for maintenance.
+    PLACE_CLOSED
 }
