@@ -15,5 +15,6 @@ public enum BookingRejectionReason {
     OVERLAP,
     MEMBER_OVERLAP,
     NOT_AUTHORIZED,
+    NOT_CANCELLABLE,
     MISSING_LIMIT_CHOICE
 }

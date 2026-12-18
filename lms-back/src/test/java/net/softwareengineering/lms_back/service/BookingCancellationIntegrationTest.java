@@ -183,4 +183,67 @@ class BookingCancellationIntegrationTest {
         assertEquals(BookingRejectionReason.MISSING_LIMIT_CHOICE, ex.getReason());
         assertEquals(BookingState.CONFIRMED, reload(booking).getState());
     }
+
+    // A booking of MEMBER at I-05 today, stored directly: the booking rules would reject a past
+    // interval, but a booking made earlier can be in use or ended at 11:20.
+    private Booking storedBookingToday(String start, String end) {
+        return storedBooking(LocalDateTime.of(TODAY, LocalTime.parse(start)), LocalDateTime.of(TODAY, LocalTime.parse(end)));
+    }
+
+    private Booking storedBooking(LocalDateTime start, LocalDateTime end) {
+        return bookingRepository.save(new Booking(null, placeRepository.findById(i05).orElseThrow(),
+                userRepository.findByEmail(MEMBER).orElseThrow(), start, end, BookingState.CONFIRMED));
+    }
+
+    private void assertNotCancellable(Booking booking, String actorEmail, Boolean countsTowardLimit) {
+        BookingRejectedException ex = assertThrows(BookingRejectedException.class,
+                () -> bookingService.cancel(booking.getId(), memberId(actorEmail), countsTowardLimit));
+        assertEquals(BookingRejectionReason.NOT_CANCELLABLE, ex.getReason());
+    }
+
+    // REQ-S-17 (S-03 E4): a Cancelled booking cannot be cancelled again; it stays as it was.
+    @Test
+    void cancelledBookingIsNotCancellable() {
+        Booking booking = ownBookingOfMember();
+        bookingService.cancel(booking.getId(), memberId(MEMBER), null);
+
+        assertNotCancellable(booking, MEMBER, null);
+        assertNotCancellable(booking, STAFF, false);
+
+        Booking unchanged = reload(booking);
+        assertEquals(CancelReason.MEMBER, unchanged.getCancelReason());
+        assertEquals(2, unchanged.countedHours());
+    }
+
+    // REQ-S-17 (S-03 E5): a booking whose end time has passed cannot be cancelled, by the member
+    // or by staff (REQ-S-18: any Confirmed booking that has not ended). Ended yesterday, ended
+    // today at 10:00, and ended exactly at the hour that has started (09:00-11:00 at 11:20).
+    @Test
+    void endedBookingIsNotCancellable() {
+        List<Booking> ended = List.of(
+                storedBooking(LocalDateTime.of(TODAY.minusDays(1), LocalTime.of(10, 0)),
+                        LocalDateTime.of(TODAY.minusDays(1), LocalTime.of(12, 0))),
+                storedBookingToday("08:00", "10:00"),
+                storedBookingToday("09:00", "11:00"));
+
+        for (Booking booking : ended) {
+            assertNotCancellable(booking, MEMBER, null);
+            assertNotCancellable(booking, STAFF, true);
+            assertEquals(BookingState.CONFIRMED, reload(booking).getState());
+        }
+    }
+
+    // REQ-S-16 (SQ-06): cancelling at 11:20 during 10:00-13:00 frees 11:00-13:00 at once; all
+    // three hours still count toward the member's daily limit (Q-04).
+    @Test
+    void cancellingDuringTheBookedTimeFreesTheStartedHourAndLaterHours() {
+        Booking inUse = storedBookingToday("10:00", "13:00");
+
+        bookingService.cancel(inUse.getId(), memberId(MEMBER), null);
+        Booking again = bookingService.create(i05, memberId(OTHER_MEMBER),
+                LocalDateTime.of(TODAY, LocalTime.of(11, 0)), LocalDateTime.of(TODAY, LocalTime.of(13, 0)), null);
+
+        assertEquals(BookingState.CONFIRMED, again.getState());
+        assertEquals(3, reload(inUse).countedHours());
+    }
 }
