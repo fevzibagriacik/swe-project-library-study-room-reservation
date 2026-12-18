@@ -100,7 +100,7 @@ implementation follows in KAN-46.
 |----|----------|----------|---------|
 | CD-01 | Does the 3-hour limit stay? | Yes. Both limits apply: at most 3 hours and at most 2 bookings per day | REQ-S-11 |
 | CD-02 | Does a booking the member cancelled count? | Yes, as its hours do; otherwise a member could book and cancel again and again | Q-04 |
-| CD-03 | Does a booking cancelled by staff count? | Staff choose each time, with the same choice as for the hours. A booking cancelled, trimmed or ended through maintenance never counts | SQ-07, CR-08 |
+| CD-03 | Does a booking cancelled by staff count? | Staff choose each time, with the same choice as for the hours. A booking cancelled or ended through maintenance never counts; a booking trimmed through maintenance counts once | SQ-07, SQ-11, CR-08 |
 | CD-04 | How does a group booking count? | As one booking for every group member | SQ-15 |
 | CD-05 | On which day does a booking count? | On the day the place is used, not the day the booking is made | SQ-02 |
 | CD-06 | Does a relocated booking count again? | No. It stays the same booking and counts once | REQ-S-19 |
@@ -145,7 +145,7 @@ existing test gives a member a third booking on one day, so all of them stay val
 | File | Effect |
 |------|--------|
 | `service/impl/BookingServiceImpl.java` | `ensureWithinDailyLimit` also counts the bookings of every participant on the day of use, after the hours; above 2 the request is rejected with `DAILY_BOOKING_COUNT` |
-| `entity/Booking.java` | `countsTowardLimit` already decides whether a cancelled booking counts; the same value decides whether it counts as a booking. A booking trimmed through maintenance stays Confirmed and its kept hours still count (SQ-11), but it does not count as a booking (CD-03), so the booking needs a mark that it was trimmed (with KAN-48, maintenance) |
+| `entity/Booking.java` | `countsTowardLimit` already decides whether a cancelled booking counts; the same value decides whether it counts as a booking. A booking trimmed through maintenance stays Confirmed, so it counts once without a new field (CD-03, SQ-11) |
 | `exception/DailyLimitException.java` or a new exception | Carries the reason `DAILY_BOOKING_COUNT` |
 | `repository/BookingRepository.java` | `findByMemberStartingBetween` already returns the bookings of a member on a day; no new query is needed |
 | `exception/BookingRejectionReason.java` | New code `DAILY_BOOKING_COUNT` |
@@ -206,3 +206,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | 2026-12-16 | CR-11 (approval step for individual room bookings, change challenge 2) with impact analysis in the new Section 1.5; notes in Section 1.4 updated | KAN-42 |
 | 2026-12-18 | CR-11 rewritten after the meeting with the client on 2026-12-18: the client rejected challenge (2) and chose (1), at most 2 bookings per day; details CD-01 … CD-08 accepted; Sections 1.3, 1.4 and 1.5 corrected (no client session took place on 2026-12-16) | KAN-42 |
 | 2026-12-18 | CR-11 refers to SRS v1.21 (v1.20 is KAN-41); tests of KAN-41 added to the affected tests of Section 1.5 | KAN-42 |
+| 2026-12-18 | CD-03 corrected to the client's answer in the meeting of 2026-12-18: a booking trimmed through maintenance counts once, only a booking cancelled or ended through maintenance does not count (SQ-11); `entity/Booking.java` needs no mark for trimmed bookings, so KAN-46 does not depend on KAN-48; search page (`SearchPage.jsx`, `format.js`) added to the affected code | KAN-42 |
