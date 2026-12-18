@@ -1,7 +1,9 @@
 package net.softwareengineering.lms_back.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,9 +28,11 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import net.softwareengineering.lms_back.entity.Closure;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.ClosureRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
+import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.seed.UserSeedLoader;
 
 // REQ-S-19, REQ-U-07 (IR-03), FS-02, SRS Section 8.2, screen 07, KAN-48:
@@ -66,6 +70,9 @@ class ClosuresApiIntegrationTest {
 
     @Autowired
     private PlaceRepository placeRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @BeforeEach
     void setUp() {
@@ -187,6 +194,38 @@ class ClosuresApiIntegrationTest {
     void closureFromTheCurrentHourIsAccepted() throws Exception {
         close(staff(), placeId("G-05"), "2026-12-15T10:00", "2026-12-15T12:00")
                 .andExpect(status().isCreated());
+    }
+
+    // Stored directly: a closure that has ended cannot be entered through the API (IR-03).
+    private void storeClosure(String placeCode, String start, String end) {
+        closureRepository.save(new Closure(null, placeRepository.findByCode(placeCode).orElseThrow(),
+                LocalDateTime.parse(start), LocalDateTime.parse(end),
+                userRepository.findByEmail(STAFF).orElseThrow(), LocalDateTime.of(TODAY, LocalTime.of(8, 0))));
+    }
+
+    // Screen 07, UQ-08: staff list the current and planned closures, sorted by start; closures
+    // that have ended (08:00-09:00 and 09:00-10:00 of today at 10:30) are not listed.
+    @Test
+    void currentAndPlannedClosuresAreListedByStart() throws Exception {
+        storeClosure("S-001", "2026-12-21T10:00", "2026-12-23T22:00");
+        storeClosure("S-002", "2026-12-15T08:00", "2026-12-15T09:00");
+        storeClosure("G-05", "2026-12-15T10:00", "2026-12-15T14:00");
+        storeClosure("I-03", "2026-12-15T09:00", "2026-12-15T10:00");
+        storeClosure("I-04", "2026-12-16T09:00", "2026-12-16T12:00");
+
+        mockMvc.perform(get("/api/closures").session(staff()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].placeCode", contains("G-05", "I-04", "S-001")))
+                .andExpect(jsonPath("$[0].start").value("2026-12-15T10:00:00"))
+                .andExpect(jsonPath("$[0].end").value("2026-12-15T14:00:00"))
+                .andExpect(jsonPath("$[0].closedBy").value("Library Manager"));
+    }
+
+    // UQ-08 (KAN-48 decision): the list of closures is a staff function, like screen 07.
+    @Test
+    void memberCannotListClosures() throws Exception {
+        mockMvc.perform(get("/api/closures").session(member()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
