@@ -102,7 +102,9 @@ export async function fetchFreePlaces({ date, start, end, type, floor }) {
   return getJson(`/api/places/free?${params.toString()}`)
 }
 
-export async function createBooking({ placeId, date, start, end }) {
+// REQ-S-14 (KAN-56): groupMembers lists every person of a group room booking, the booker included;
+// for other places it is undefined and not sent.
+export async function createBooking({ placeId, date, start, end, groupMembers }) {
   const startIso = date && start ? `${date}T${start}:00` : null
   const endIso = date && end ? `${date}T${end}:00` : null
 
@@ -110,6 +112,7 @@ export async function createBooking({ placeId, date, start, end }) {
     placeId,
     start: startIso,
     end: endIso,
+    groupMembers,
   })
   return response.json()
 }

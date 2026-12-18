@@ -148,6 +148,7 @@ export default function App() {
         <MyBookingsPage onNavigateSearch={showSearch} onUnauthorized={handleUnauthorized} />
       ) : selectedBooking ? (
         <BookingPage
+          user={user}
           place={selectedBooking.place}
           initialDate={selectedBooking.date}
           initialStart={selectedBooking.start}

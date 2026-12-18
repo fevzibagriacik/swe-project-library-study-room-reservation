@@ -601,3 +601,56 @@ tr.muted td {
   margin: 4px 0 0;
   padding-left: 18px;
 }
+
+/* KAN-56, screen 03: group members of a group room; on a phone one card per person (screen 11). */
+.group-table .input {
+  width: 100%;
+}
+
+.group-number {
+  width: 34px;
+}
+
+@media (max-width: 720px) {
+  .booking-form .field {
+    flex: 1 1 40%;
+  }
+
+  .booking-form .input {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px; /* below 16px phone browsers zoom into a focused field */
+  }
+
+  .group-table,
+  .group-table tbody,
+  .group-table tr,
+  .group-table td {
+    display: block;
+  }
+
+  .group-table thead {
+    display: none;
+  }
+
+  .group-table tr {
+    position: relative;
+    margin-bottom: 10px;
+    padding: 8px 10px 8px 34px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .group-table td {
+    padding: 4px 0;
+    border-bottom: none;
+  }
+
+  .group-number {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    width: auto;
+    font-weight: 700;
+  }
+}

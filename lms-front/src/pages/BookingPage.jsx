@@ -13,7 +13,14 @@ import {
   getTodayIsoDate,
 } from '../utils/format'
 
+// REQ-S-14: rows 2 ... capacity of the group list; row 1 is the logged-in member (IR-09).
+function emptyGroupRows(place) {
+  const others = place.type === 'GROUP_ROOM' ? place.capacity - 1 : 0
+  return Array.from({ length: others }, () => ({ name: '', email: '' }))
+}
+
 export default function BookingPage({
+  user,
   place,
   initialDate,
   initialStart,
@@ -25,20 +32,31 @@ export default function BookingPage({
   const [date, setDate] = useState(initialDate)
   const [start, setStart] = useState(initialStart)
   const [end, setEnd] = useState(initialEnd)
+  const [groupRows, setGroupRows] = useState(() => emptyGroupRows(place))
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const durationLabel = calculateDurationLabel(start, end)
   const hoursLabel = start && end ? `${start}–${end}` : ''
   const isGroupRoom = place.type === 'GROUP_ROOM'
+  const bookerName = `${user.firstName} ${user.lastName}`
+  const groupComplete = groupRows.every((row) => row.name.trim() && row.email.trim())
+  // Screen 03: for a group room the rejected value may be in the member list, so only the banner is shown.
+  const timeFieldError = error && !isGroupRoom ? ' err' : ''
   const todayIso = getTodayIsoDate()
   const maxDateIso = getMaxBookingIsoDate()
   const startHours = getStartHoursForDate(date)
   const endHours = getEndHoursForDate(date)
 
+  function handleGroupRowChange(index, field, value) {
+    setGroupRows((rows) =>
+      rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)),
+    )
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
-    if (isGroupRoom) {
+    if (!groupComplete) {
       return
     }
     setError('')
@@ -50,6 +68,12 @@ export default function BookingPage({
         date,
         start,
         end,
+        groupMembers: isGroupRoom
+          ? [
+              { name: bookerName, email: user.email },
+              ...groupRows.map((row) => ({ name: row.name.trim(), email: row.email.trim() })),
+            ]
+          : undefined,
       })
 
       const message = `Booking confirmed: ${place.code}, ${formatReadableDate(date)}, ${start}–${end}.`
@@ -112,7 +136,7 @@ export default function BookingPage({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form className="booking-form" onSubmit={handleSubmit} noValidate>
         <div className="box">
           <div className="row">
             <div className="field">
@@ -122,7 +146,7 @@ export default function BookingPage({
                 type="date"
                 min={todayIso}
                 max={maxDateIso}
-                className={`input${error ? ' err' : ''}`}
+                className={`input${timeFieldError}`}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
@@ -136,7 +160,7 @@ export default function BookingPage({
                 min={startHours[0] || '08:00'}
                 max="21:00"
                 list="booking-start-hours-list"
-                className={`input input-time${error ? ' err' : ''}`}
+                className={`input input-time${timeFieldError}`}
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
               />
@@ -150,7 +174,7 @@ export default function BookingPage({
                 min={endHours[0] || '09:00'}
                 max="22:00"
                 list="booking-end-hours-list"
-                className={`input input-time${error ? ' err' : ''}`}
+                className={`input input-time${timeFieldError}`}
                 value={end}
                 onChange={(e) => setEnd(e.target.value)}
               />
@@ -181,9 +205,73 @@ export default function BookingPage({
           </datalist>
 
           {isGroupRoom && (
-            <p className="muted small" style={{ margin: '12px 0 0' }}>
-              Group rooms cannot be booked online yet.
-            </p>
+            <section aria-labelledby="group-heading">
+              <h2 id="group-heading">Group members ({place.capacity} people, you included)</h2>
+              <table className="group-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email (library account)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="group-number">1</td>
+                    <td>
+                      <input
+                        type="text"
+                        className="input ro"
+                        aria-label="Name of person 1 (you)"
+                        value={`${bookerName} (you)`}
+                        readOnly
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="email"
+                        className="input ro"
+                        aria-label="Email of person 1 (you)"
+                        value={user.email}
+                        readOnly
+                      />
+                    </td>
+                  </tr>
+                  {groupRows.map((row, index) => (
+                    <tr key={index}>
+                      <td className="group-number">{index + 2}</td>
+                      <td>
+                        <input
+                          type="text"
+                          className="input"
+                          aria-label={`Name of person ${index + 2}`}
+                          placeholder="Name"
+                          autoComplete="off"
+                          value={row.name}
+                          onChange={(e) => handleGroupRowChange(index, 'name', e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="email"
+                          className="input"
+                          aria-label={`Email of person ${index + 2}`}
+                          placeholder="Email"
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          value={row.email}
+                          onChange={(e) => handleGroupRowChange(index, 'email', e.target.value)}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="muted small" style={{ margin: '8px 0 0' }}>
+                Every person must be a registered library member. Each email only once. The hours
+                count toward the daily limit of every person.
+              </p>
+            </section>
           )}
         </div>
 
@@ -191,7 +279,7 @@ export default function BookingPage({
           <button
             type="submit"
             className="btn primary"
-            disabled={submitting || isGroupRoom}
+            disabled={submitting || !groupComplete}
           >
             {submitting
               ? 'Booking…'
