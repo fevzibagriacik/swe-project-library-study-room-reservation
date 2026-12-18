@@ -1,10 +1,12 @@
 package net.softwareengineering.lms_back.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.dto.MyBookingsDto;
+import net.softwareengineering.lms_back.dto.StaffBookingDto;
 import net.softwareengineering.lms_back.entity.Booking;
 
 public interface BookingService {
@@ -20,4 +22,7 @@ public interface BookingService {
 
     // REQ-S-24, CR-09: the member's own bookings and the group bookings in which they are listed.
     MyBookingsDto myBookings(Long memberId);
+
+    // REQ-U-06: all bookings of one day for staff; without a date, today (screen 06).
+    List<StaffBookingDto> allBookings(LocalDate date);
 }

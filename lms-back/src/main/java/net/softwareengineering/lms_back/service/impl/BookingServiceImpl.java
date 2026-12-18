@@ -15,6 +15,7 @@ import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.dto.MyBookingDto;
 import net.softwareengineering.lms_back.dto.MyBookingsDto;
+import net.softwareengineering.lms_back.dto.StaffBookingDto;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.CancelReason;
@@ -133,6 +134,25 @@ public class BookingServiceImpl implements BookingService {
         boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
         return BookingMapper.mapToMyBookingDto(booking, memberId,
                 completed ? "COMPLETED" : booking.getState().name());
+    }
+
+    // REQ-U-06, screen 06: the bookings that start on the day, in every state, sorted by start
+    // and place code. Without a date the library's today is used (KAN-47 decision).
+    @Override
+    @Transactional(readOnly = true)
+    public List<StaffBookingDto> allBookings(LocalDate date) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDate day = date != null ? date : now.toLocalDate();
+        return bookingRepository
+                .findByStartGreaterThanEqualAndStartBefore(day.atStartOfDay(), day.plusDays(1).atStartOfDay())
+                .stream()
+                .sorted(Comparator.comparing(Booking::getStart).thenComparing(booking -> booking.getPlace().getCode()))
+                .map(booking -> {
+                    boolean completed = booking.getState() == BookingState.CONFIRMED && !booking.getEnd().isAfter(now);
+                    return BookingMapper.mapToStaffBookingDto(booking,
+                            completed ? "COMPLETED" : booking.getState().name());
+                })
+                .toList();
     }
 
     // REQ-S-17: only a Confirmed booking that has not ended can be cancelled.

@@ -5,6 +5,7 @@ import java.util.List;
 import net.softwareengineering.lms_back.dto.BookingDto;
 import net.softwareengineering.lms_back.dto.MyBookingDto;
 import net.softwareengineering.lms_back.dto.ParticipantDto;
+import net.softwareengineering.lms_back.dto.StaffBookingDto;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.User;
 
@@ -33,6 +34,21 @@ public class BookingMapper {
                 state,
                 fullName(booking.getBooker()),
                 booking.getBooker().getId().equals(memberId),
+                participantsOf(booking),
+                booking.countedHours());
+    }
+
+    // REQ-U-06, screen 06: one booking in the staff list; the state is decided by the service.
+    public static StaffBookingDto mapToStaffBookingDto(Booking booking, String state) {
+        return new StaffBookingDto(
+                booking.getId(),
+                booking.getPlace().getCode(),
+                booking.getPlace().getType(),
+                booking.getStart(),
+                booking.getEnd(),
+                state,
+                fullName(booking.getBooker()),
+                booking.getBooker().getEmail(),
                 participantsOf(booking),
                 booking.countedHours());
     }
