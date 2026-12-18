@@ -246,4 +246,16 @@ class BookingCancellationIntegrationTest {
         assertEquals(BookingState.CONFIRMED, again.getState());
         assertEquals(3, reload(inUse).countedHours());
     }
+
+    // Order of the checks (KAN-41 decision, 2026-12-18): REQ-S-17 before REQ-S-15. An ended or
+    // Cancelled booking of somebody else is rejected with NOT_CANCELLABLE, not NOT_AUTHORIZED.
+    @Test
+    void notCancellableComesBeforeNotAuthorized() {
+        Booking ended = storedBookingToday("08:00", "10:00");
+        Booking cancelled = ownBookingOfMember();
+        bookingService.cancel(cancelled.getId(), memberId(MEMBER), null);
+
+        assertNotCancellable(ended, NOT_LISTED_MEMBER, null);
+        assertNotCancellable(cancelled, NOT_LISTED_MEMBER, null);
+    }
 }
