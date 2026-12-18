@@ -76,12 +76,14 @@ public class BookingServiceImpl implements BookingService {
         List<User> participants = participantsOf(place, booker, groupMembers);
 
         // REQ-S-22: daily limit (step 8), blocked (step 9), closed day (step 10), place overlap
-        // (step 12), member overlap (step 13). The daily limit and the member overlap look at
-        // every participant.
+        // (step 12), member overlap (step 13). The daily limit, the block and the member overlap
+        // look at every participant; the booker is one of them (IR-04, IR-09).
         for (User participant : participants) {
             ensureWithinDailyLimit(participant.getId(), start, end);
         }
-        ensureNotBlocked(booker);
+        for (User participant : participants) {
+            ensureNotBlocked(participant);
+        }
         ensureNotClosedDay(start);
         ensureNoOverlap(placeId, start, end);
         for (User participant : participants) {
@@ -240,7 +242,7 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
     // A Cancelled booking does not block the place (S-02 E6).
-    // REQ-S-21: a blocked member cannot book.
+    // REQ-S-21, IR-04: a blocked member cannot book or be listed in a group booking.
     private void ensureNotBlocked(User member) {
         if (member.isBlocked()) {
             throw new MemberBlockedException("A blocked member cannot book.");
