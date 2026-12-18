@@ -7,7 +7,6 @@ import net.softwareengineering.lms_back.dto.MyBookingDto;
 import net.softwareengineering.lms_back.dto.ParticipantDto;
 import net.softwareengineering.lms_back.dto.StaffBookingDto;
 import net.softwareengineering.lms_back.entity.Booking;
-import net.softwareengineering.lms_back.entity.User;
 
 public class BookingMapper {
 
@@ -32,7 +31,7 @@ public class BookingMapper {
                 booking.getStart(),
                 booking.getEnd(),
                 state,
-                fullName(booking.getBooker()),
+                booking.getBooker().fullName(),
                 booking.getBooker().getId().equals(memberId),
                 participantsOf(booking),
                 booking.countedHours());
@@ -47,7 +46,7 @@ public class BookingMapper {
                 booking.getStart(),
                 booking.getEnd(),
                 state,
-                fullName(booking.getBooker()),
+                booking.getBooker().fullName(),
                 booking.getBooker().getEmail(),
                 participantsOf(booking),
                 booking.countedHours());
@@ -55,11 +54,7 @@ public class BookingMapper {
 
     private static List<ParticipantDto> participantsOf(Booking booking) {
         return booking.getParticipants().stream()
-                .map(user -> new ParticipantDto(fullName(user), user.getEmail()))
+                .map(user -> new ParticipantDto(user.fullName(), user.getEmail()))
                 .toList();
-    }
-
-    private static String fullName(User user) {
-        return user.getFirstName() + " " + user.getLastName();
     }
 }

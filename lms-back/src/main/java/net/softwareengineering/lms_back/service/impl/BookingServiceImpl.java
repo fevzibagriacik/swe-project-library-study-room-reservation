@@ -136,7 +136,7 @@ public class BookingServiceImpl implements BookingService {
         List<User> people = new ArrayList<>(booking.getParticipants());
         people.add(booking.getBooker());
         return people.stream().anyMatch(person ->
-                (person.getFirstName() + " " + person.getLastName()).toLowerCase(Locale.ROOT).contains(text)
+                person.fullName().toLowerCase(Locale.ROOT).contains(text)
                         || person.getEmail().toLowerCase(Locale.ROOT).contains(text));
     }
 
@@ -211,7 +211,7 @@ public class BookingServiceImpl implements BookingService {
                 .anyMatch(person -> person != null && booker.getEmail().equals(person.getEmail()));
         if (!listed) {
             people.add(0, new GroupMemberRequest(
-                    booker.getFirstName() + " " + booker.getLastName(), booker.getEmail()));
+                    booker.fullName(), booker.getEmail()));
         }
         return people;
     }
