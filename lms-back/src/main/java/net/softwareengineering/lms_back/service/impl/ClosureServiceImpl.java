@@ -54,15 +54,23 @@ public class ClosureServiceImpl implements ClosureService {
                 placeId, BookingState.CONFIRMED, end, start);
         // They belong to one place and do not overlap each other, so the order does not change
         // the result; a moved booking blocks its new place for the next ones.
-        affected.forEach(booking -> handle(booking, closure));
+        affected.forEach(booking -> handle(booking, closure, now));
         bookingRepository.saveAll(affected);
 
         return new ClosureDto(closure.getId(), place.getId(), place.getCode(), closure.getStart(),
                 closure.getEnd(), staff.fullName(), closure.getClosedAt());
     }
 
-    // FS-02 step 2: b. move as a whole; c. keep the hours outside the closure; d. cancel.
-    private void handle(Booking booking, Closure closure) {
+    // FS-02 step 2: a. a booking in use ends at once; b. move as a whole; c. keep the hours
+    // outside the closure; d. cancel.
+    private void handle(Booking booking, Closure closure, LocalDateTime now) {
+        boolean inUse = !booking.getStart().isAfter(now) && booking.getEnd().isAfter(now);
+        boolean closureCoversNow = !closure.getStart().isAfter(now) && closure.getEnd().isAfter(now);
+        if (inUse && closureCoversNow) {
+            // SQ-13: not moved, none of its hours count.
+            booking.cancel(CancelReason.MAINTENANCE, false);
+            return;
+        }
         Optional<Place> target = freePlaceFor(booking);
         if (target.isPresent()) {
             booking.setPlace(target.get());
