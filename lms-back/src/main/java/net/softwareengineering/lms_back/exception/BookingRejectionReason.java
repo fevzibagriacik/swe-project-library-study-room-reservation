@@ -21,5 +21,7 @@ public enum BookingRejectionReason {
     CLOSED_DAY,
     // REQ-S-20, UQ-08 (KAN-57): entering a closed day.
     PAST_DAY,
-    ALREADY_CLOSED
+    ALREADY_CLOSED,
+    // REQ-S-21, REQ-S-22 step 9 (KAN-49): the booker or a group member is blocked.
+    MEMBER_BLOCKED
 }
