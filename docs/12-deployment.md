@@ -1,6 +1,6 @@
 # Deployment
 
-Jira: KAN-45 · Version: 0.4 · Date: 2026-12-15
+Jira: KAN-45, KAN-55 · Version: 0.5 · Date: 2026-12-18
 
 The system runs on one machine with Docker Compose (proposal Section 10): an API container
 and a web client container, with the SQLite database file in a Docker volume. How to run it
@@ -70,7 +70,81 @@ Note from the trial run before it (same machine, 2026-12-15): the first build wa
 
 Job time: 1 min 25 s (GitHub Actions `ubuntu-latest`).
 
-## 4. Change history
+## 4. Releases
+
+A version tag publishes the API and web client images from CI, so every release belongs to one
+commit (`.github/workflows/release.yml`).
+
+### 4.1 Pipeline
+
+| Job | Runs when | Content |
+|-----|-----------|---------|
+| `checks` | A tag `v*` is pushed | Calls `ci.yml`: the same `backend`, `frontend` and `docker` jobs as on a pull request |
+| `publish` | All three checks passed | Checks the tag, builds both images and pushes them to the GitHub Container Registry |
+| `test-deploy` | The images are published | On a new runner, with only the compose file and the check script: starts the published images, compares their commit with the tag, checks health `UP` and one login (`scripts/release-check.sh`) |
+
+Images: `ghcr.io/fevzibagriacik/library-study-room-api` and
+`ghcr.io/fevzibagriacik/library-study-room-web`. Each one has two tags, the version (`0.1.0`)
+and `sha-<commit>`, and the commit in the label `org.opencontainers.image.revision`. There is no
+`latest` tag.
+
+Rules:
+
+- A final version (`v0.1.0`) must be on `main`. A test version (`v0.1.0-rc.1`) may be on a branch.
+- A published version is never rebuilt from another commit; a fix gets a new version.
+- A version counts as released only when `test-deploy` is also green, because the images are
+  already published when that job starts.
+- Credentials: the pipeline uses only the `GITHUB_TOKEN` that GitHub creates for each run. No
+  registry password or token is stored in the repository. The passwords in `README.md` belong to
+  synthetic test accounts and give no access to a real system.
+
+### 4.2 Release procedure
+
+1. Check that CI is green on `main`.
+2. Create and push the tag: `git switch main`, `git pull`, `git tag -a v0.1.0 -m "Release v0.1.0"`,
+   `git push origin v0.1.0`.
+3. Wait until all jobs of the "Release" run are green (GitHub → Actions → Release).
+4. Check who can download the images. The packages are private, like the repository: a download
+   needs `docker login ghcr.io` with an account that has read access (Section 4.3). Making them public
+   shows the images to everyone and cannot be undone, so the team decides it together before `v0.1.0`.
+5. Record the release in Section 4.4.
+
+### 4.3 Start a published version
+
+Needs Docker and `docker-compose.release.yml`; nothing is built. Stop the development setup first
+(`docker compose down`), because both use ports 8080 and 3000.
+
+While the packages are private, run `docker login ghcr.io` once: the user name is the GitHub
+account, the password is a personal access token (classic) with only the scope `read:packages`.
+The token stays on that machine and is never committed.
+
+```
+# Windows PowerShell
+$env:APP_VERSION = "0.1.0"
+docker compose -f docker-compose.release.yml up -d
+
+# Linux, macOS
+export APP_VERSION=0.1.0
+docker compose -f docker-compose.release.yml up -d
+```
+
+The web client is on http://localhost:3000. `docker compose -f docker-compose.release.yml down`
+stops it and keeps its database (volume `library-release_db-data`, separate from the development
+volume). To change the version, set `APP_VERSION` and run `up -d` again.
+
+### 4.4 Release records
+
+| Version | Date | Commit | CI run | Result |
+|---------|------|--------|--------|--------|
+| `v0.1.0` | Recorded after the merge | – | – | – |
+
+### 4.5 A failed check stops the packaging
+
+| Date | Type | Tag and commit | CI run | Failed check | Result |
+|------|------|----------------|--------|--------------|--------|
+| TODO | Controlled exercise (deliberate failure) | `v0.0.1-exercise.1`, TODO | TODO | `backend`: a test that always fails | TODO |
+
+## 5. Change history
 
 | Version | Date | Change | Jira |
 |---------|------|--------|------|
@@ -78,3 +152,4 @@ Job time: 1 min 25 s (GitHub Actions `ubuntu-latest`).
 | 0.2 | 2026-12-15 | First test deployment (Taşkın) and the first CI check recorded; README note on a new terminal after installing Docker Desktop | KAN-45 |
 | 0.3 | 2026-12-15 | Independent deployment by Fevzi (Windows) recorded; README notes on starting Docker Desktop and on the first build time | KAN-45 |
 | 0.4 | 2026-12-15 | §2.2: Fevzi's deployment from his own clone (review of KAN-45); the earlier trial run kept as a note on the first build time; `docker` becomes a required check after the merge | KAN-45 |
+| 0.5 | 2026-12-18 | Section 4: release pipeline, procedure, start of a published version, release records; the change history is now Section 5 | KAN-55 |
