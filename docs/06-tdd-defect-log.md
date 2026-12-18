@@ -257,3 +257,33 @@ All runs are local runs of `./mvnw -B verify` (all backend tests); cycles 1–4 
 |----|----------|---------|-----|--------|
 | D-14 | KAN-40 preparation | The first draft kept the old `create` method without a group list as a `default` method of the `BookingService` interface. It called the new method on `this`, so Spring did not start a transaction, and `BookingConcurrencyIntegrationTest` (KAN-31) sometimes stored 2 or 3 bookings for the same place and interval. | The old method was removed, and every caller passes the list. The draft was never committed. | `9b0984a` |
 | D-15 | KAN-40 Cycle 6 | `PerformanceNfrIntegrationTest` (KAN-43) deletes the bookings with SQL. The rows of the new table `booking_participants` would stay and could belong to new bookings with the same id. | The test deletes these rows first | `d70af83` |
+
+## KAN-54 Controlled fault injection on the overlap rule (Fevzi)
+
+**This is a controlled exercise, not a defect.** The fault was introduced on purpose in a separate clone and was never committed or pushed (course guide Section 7, proposal Section 10).
+
+**Rule:** REQ-S-09 (REQ-C1, BR-10): a booking that overlaps a Confirmed booking of the same place is rejected with `OVERLAP`; back-to-back bookings are accepted.
+**Base commit:** `26b75e1` (`main`)
+**Changed lines:** the overlap query in `repository/BookingRepository.java` and its call in `ensureNoOverlap` (`service/impl/BookingServiceImpl.java`)
+
+| | Method name | Condition |
+|---|-------------|-----------|
+| Correct | `existsByPlaceIdAndStateAndStartBeforeAndEndAfter` | `start < :end and end > :start` |
+| Faulty | `existsByPlaceIdAndStateAndStartLessThanEqualAndEndGreaterThanEqual` | `start <= :end and end >= :start` |
+
+**Why this fault:** a wrong comparison at a boundary is a small and common mistake. The code still compiles and real overlaps are still rejected; only back-to-back bookings are wrongly rejected.
+
+| Step | Command | Result (local run, 2026-12-17) |
+|------|---------|--------------------------------|
+| With the fault | `./mvnw test` | 114 run, 2 failed (14:15) |
+| Correct code restored (`git restore .`) | `./mvnw test` | 114 run, 0 failed (14:21) |
+
+**Detected by:** `BookingServiceIntegrationTest.acceptsAdjacentBooking`, both rows (`09:00–10:00` and `12:00–13:00` next to the existing `10:00–12:00` booking): `Unexpected exception thrown: net.softwareengineering.lms_back.exception.BookingOverlapException: The place is already booked in this interval.`
+
+**Conclusion:** the tests detect this boundary fault. Only `acceptsAdjacentBooking` failed, so this test must be kept when the overlap rule changes.
+
+**Scope:** this exercise covers the booking check only. The free place search (REQ-S-03) has its own query, `findPlaceIdsWithOverlappingBooking`; there, `FreePlaceSearchIntegrationTest.placeBookedUntilTheSearchStartIsListed` detects a wrong `>=` at the end of a booking.
+
+### Defects and findings
+
+None: the fault was introduced on purpose and was not committed.
