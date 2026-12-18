@@ -131,6 +131,64 @@ class ClosuresApiIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    // IR-03: a closure ends after it starts: 14:00-10:00 and 10:00-10:00 are rejected.
+    @Test
+    void closureThatDoesNotEndAfterItStartsIsRejected() throws Exception {
+        close(staff(), placeId("G-05"), "2026-12-21T14:00", "2026-12-21T10:00")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_CLOSURE"));
+        close(staff(), placeId("G-05"), "2026-12-21T10:00", "2026-12-21T10:00")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_CLOSURE"));
+
+        assertThat(closureRepository.count()).isZero();
+    }
+
+    // IR-03: at 10:30 a closure 08:00-09:00 of today has ended, and 09:00-12:00 starts before the
+    // current hour; both are rejected.
+    @Test
+    void closureThatStartsBeforeTheCurrentHourIsRejected() throws Exception {
+        close(staff(), placeId("G-05"), "2026-12-15T08:00", "2026-12-15T09:00")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_CLOSURE"));
+        close(staff(), placeId("G-05"), "2026-12-15T09:00", "2026-12-15T12:00")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_CLOSURE"));
+
+        assertThat(closureRepository.count()).isZero();
+    }
+
+    // IR-03: a closure starts and ends on full hours: 10:30-12:00 is rejected.
+    @Test
+    void closureNotOnFullHoursIsRejected() throws Exception {
+        close(staff(), placeId("G-05"), "2026-12-21T10:30", "2026-12-21T12:00")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_CLOSURE"));
+        close(staff(), placeId("G-05"), "2026-12-21T10:00", "2026-12-21T11:15")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_CLOSURE"));
+
+        assertThat(closureRepository.count()).isZero();
+    }
+
+    // KAN-48 decision: a closure without start or end cannot be checked and is rejected with
+    // INVALID_CLOSURE, not with a server error.
+    @Test
+    void closureWithoutEndIsRejected() throws Exception {
+        mockMvc.perform(post("/api/places/" + placeId("G-05") + "/closures").session(staff()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"start\":\"2026-12-21T10:00\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("INVALID_CLOSURE"));
+    }
+
+    // IR-03, SQ-13: at 10:30 a closure may start at the current hour, 10:00 ("close now").
+    @Test
+    void closureFromTheCurrentHourIsAccepted() throws Exception {
+        close(staff(), placeId("G-05"), "2026-12-15T10:00", "2026-12-15T12:00")
+                .andExpect(status().isCreated());
+    }
+
     @Test
     void withoutLoginGets401() throws Exception {
         mockMvc.perform(post("/api/places/" + placeId("G-05") + "/closures").with(csrf())
