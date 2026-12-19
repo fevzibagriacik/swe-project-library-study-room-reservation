@@ -172,3 +172,28 @@ export async function enterClosedDay(date) {
   const response = await post('/api/closed-days', { date })
   return response.json()
 }
+
+// Screen 09, REQ-S-21 (KAN-49): staff find members by a part of the name or the email; each
+// member comes with the block state and the number of warnings.
+export async function fetchMembers(search) {
+  const params = new URLSearchParams()
+  if (search && search.trim()) params.set('search', search.trim())
+  return getJson(`/api/members?${params.toString()}`)
+}
+
+// REQ-S-21 (KAN-49): block or unblock a member; repeating it changes nothing.
+export async function setMemberBlocked(memberId, blocked) {
+  const response = await post(`/api/members/${memberId}/${blocked ? 'block' : 'unblock'}`, {})
+  return response.json()
+}
+
+// REQ-S-21, IR-11 (KAN-49): the warnings of a member, newest first; only staff see them.
+export async function fetchWarnings(memberId) {
+  return getJson(`/api/members/${memberId}/warnings`)
+}
+
+// REQ-S-21 (KAN-49): staff record a warning with a reason; it has no effect on bookings.
+export async function addWarning(memberId, reason) {
+  const response = await post(`/api/members/${memberId}/warnings`, { reason })
+  return response.json()
+}

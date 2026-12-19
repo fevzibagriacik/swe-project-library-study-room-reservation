@@ -8,6 +8,7 @@ import SearchPage from './pages/SearchPage'
 import StaffBookingsPage from './pages/StaffBookingsPage'
 import ClosedDaysPage from './pages/ClosedDaysPage'
 import MessagesPage from './pages/MessagesPage'
+import MembersPage from './pages/MembersPage'
 import UsageReportPage from './pages/UsageReportPage'
 import { getTomorrowIsoDate } from './utils/format'
 
@@ -101,6 +102,10 @@ export default function App() {
     setPage('closures')
   }
 
+  function showMembers() {
+    setPage('members')
+  }
+
   function showUsageReport() {
     setPage('report')
   }
@@ -170,6 +175,7 @@ export default function App() {
         onNavigateSearch={showSearch}
         onNavigateMyBookings={showMyBookings}
         onNavigateClosures={showClosures}
+        onNavigateMembers={showMembers}
         onNavigateUsageReport={showUsageReport}
         onNavigateMessages={showMessages}
         unreadCount={unreadCount}
@@ -185,6 +191,9 @@ export default function App() {
       ) : user.role === 'STAFF' && page === 'closures' ? (
         // KAN-57, screen 08.
         <ClosedDaysPage onUnauthorized={handleUnauthorized} />
+      ) : user.role === 'STAFF' && page === 'members' ? (
+        // KAN-49, screen 09.
+        <MembersPage onUnauthorized={handleUnauthorized} />
       ) : user.role === 'STAFF' && page === 'report' ? (
         // KAN-50, screen 10.
         <UsageReportPage onUnauthorized={handleUnauthorized} />
