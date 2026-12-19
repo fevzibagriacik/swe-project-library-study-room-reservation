@@ -249,4 +249,38 @@ class MemberBookingRulesIntegrationTest {
 
         assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i06, at(TODAY, "13:00"), at(TODAY, "14:00"));
     }
+
+    // ---- CR-11: which cancelled bookings count as a booking (CD-02, CD-03) ----
+
+    // The member has two 1-hour bookings on the day; the second one was cancelled with the given
+    // reason. One more hour stays inside the 3 hours in every case.
+    private void storeOneBookingAndOneCancelledBooking(CancelReason reason, Boolean countsTowardLimit) {
+        bookingService.create(seat12, member, at("09:00"), at("10:00"), List.of());
+        Booking b = bookingService.create(seat12, member, at("12:00"), at("13:00"), List.of());
+        b.cancel(reason, countsTowardLimit);
+        bookingRepository.save(b);
+    }
+
+    // CD-02 (Q-04): otherwise a member could book and cancel again and again.
+    @Test
+    void bookingCancelledByMemberCountsAsABooking() {
+        storeOneBookingAndOneCancelledBooking(CancelReason.MEMBER, true);
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i05, at("15:00"), at("16:00"));
+    }
+
+    // CD-03 (SQ-07): the choice of staff for the hours is also the choice for the booking.
+    @Test
+    void bookingCancelledByStaffCountsAsABookingWhenStaffChoseSo() {
+        storeOneBookingAndOneCancelledBooking(CancelReason.STAFF, true);
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i05, at("15:00"), at("16:00"));
+    }
+
+    @Test
+    void bookingCancelledByStaffIsNoBookingWhenStaffChoseSo() {
+        storeOneBookingAndOneCancelledBooking(CancelReason.STAFF, false);
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("15:00"), at("16:00"), List.of()));
+    }
 }
