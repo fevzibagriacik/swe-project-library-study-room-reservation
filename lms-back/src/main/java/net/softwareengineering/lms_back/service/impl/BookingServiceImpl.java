@@ -285,7 +285,7 @@ public class BookingServiceImpl implements BookingService {
         if (countedHours + newHours > DAILY_LIMIT_HOURS) {
             throw new DailyLimitException("A member can book at most 3 hours on one day.");
         }
-        long countedBookings = bookingsOfTheDay.stream().filter(booking -> booking.countedHours() > 0).count();
+        long countedBookings = bookingsOfTheDay.stream().filter(Booking::isCounted).count();
         if (countedBookings >= DAILY_BOOKING_LIMIT) {
             throw new DailyBookingCountException("A member can make at most 2 bookings for one day.");
         }
