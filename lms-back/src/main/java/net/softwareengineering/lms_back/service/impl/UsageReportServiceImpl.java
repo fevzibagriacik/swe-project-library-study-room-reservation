@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.UsageCountDto;
 import net.softwareengineering.lms_back.dto.UsageReportDto;
 import net.softwareengineering.lms_back.entity.Booking;
+import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.PlaceType;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.service.UsageReportService;
@@ -24,8 +25,12 @@ public class UsageReportServiceImpl implements UsageReportService {
     @Override
     @Transactional(readOnly = true)
     public UsageReportDto usage(LocalDate from, LocalDate to) {
+        // IR-08: only Confirmed bookings count; a Completed booking is a stored Confirmed one that has
+        // ended. A group booking and a relocated booking are one stored booking, so they count once.
         List<Booking> bookings = bookingRepository.findByStartGreaterThanEqualAndStartBefore(
-                from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+                        from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
+                .filter(booking -> booking.getState() == BookingState.CONFIRMED)
+                .toList();
 
         List<UsageCountDto> days = new ArrayList<>();
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
