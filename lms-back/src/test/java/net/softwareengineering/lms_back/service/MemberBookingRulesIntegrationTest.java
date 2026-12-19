@@ -206,4 +206,47 @@ class MemberBookingRulesIntegrationTest {
 
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("10:00"), at("11:00"));
     }
+
+    // ---- CR-11 (KAN-46): at most 2 counted bookings per day of use (REQ-S-11 version 3) ----
+
+    // Example of REQ-S-11 (CD-01): the 3 bookings last 3 hours, so only the number is too high.
+    @Test
+    void thirdBookingOfADayIsRejectedWithDailyBookingCount() {
+        bookingService.create(seat12, member, at("09:00"), at("10:00"), List.of());
+        bookingService.create(seat12, member, at("12:00"), at("13:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, seat12, at("15:00"), at("16:00"));
+        assertEquals(2, bookingRepository.count());
+    }
+
+    // CD-07: the limit is for all place types together; a seat and an individual room are 2 bookings.
+    @Test
+    void bookingsOfAllPlaceTypesCountTogether() {
+        bookingService.create(seat12, member, at("09:00"), at("10:00"), List.of());
+        bookingService.create(i05, member, at("12:00"), at("13:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i06, at("15:00"), at("16:00"));
+    }
+
+    // CD-05 (SQ-02): all bookings are made on Monday; those for Wednesday count only on Wednesday.
+    @Test
+    void bookingsCountOnTheDayOfUse() {
+        bookingService.create(seat12, member, at(WEDNESDAY, "09:00"), at(WEDNESDAY, "10:00"), List.of());
+        bookingService.create(seat12, member, at(WEDNESDAY, "12:00"), at(WEDNESDAY, "13:00"), List.of());
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "11:00"), List.of()));
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i05,
+                at(WEDNESDAY, "15:00"), at(WEDNESDAY, "16:00"));
+    }
+
+    // REQ-S-11: a Completed booking (today 08:00-09:00 at 09:00) is still a booking of the day.
+    @Test
+    void completedBookingCountsAsABooking() {
+        bookingRepository.save(new Booking(null, placeRepository.findById(seat12).orElseThrow(),
+                userRepository.findById(member).orElseThrow(),
+                at(TODAY, "08:00"), at(TODAY, "09:00"), BookingState.CONFIRMED));
+        bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "11:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i06, at(TODAY, "13:00"), at(TODAY, "14:00"));
+    }
 }

@@ -330,4 +330,30 @@ class GroupBookingIntegrationTest {
 
         assertRejected(BookingRejectionReason.OVERLAP, g03, booker, "11:00", "12:00", group(4));
     }
+
+    // ---- CR-11 (KAN-46): at most 2 counted bookings per day for every group member ----
+
+    // CD-04 (SQ-15): a group booking is one booking for each of the 4 people, so each of them may
+    // make one more booking on that day, but not two.
+    @ParameterizedTest(name = "{0}: after a group booking only one more booking is accepted")
+    @ValueSource(strings = {BOOKER_EMAIL, "ali.demir@library.test", "zeynep.kaya@library.test",
+        "emre.celik@library.test"})
+    void groupBookingCountsAsOneBookingForEveryGroupMember(String email) {
+        bookingService.create(g03, booker, at("10:00"), at("11:00"), group(4));
+        bookingService.create(placeId("S-012"), memberId(email), at("12:00"), at("13:00"), List.of());
+
+        assertRejected(BookingRejectionReason.DAILY_BOOKING_COUNT, placeId("S-012"), memberId(email),
+                "14:00", "15:00", List.of());
+    }
+
+    // CD-04: one listed person already has 2 bookings (2 hours), the others have none.
+    @Test
+    void groupBookingIsRejectedIfOneMemberAlreadyHasTwoBookings() {
+        bookingService.create(placeId("S-012"), memberId("ali.demir@library.test"),
+                at("14:00"), at("15:00"), List.of());
+        bookingService.create(placeId("S-012"), memberId("ali.demir@library.test"),
+                at("16:00"), at("17:00"), List.of());
+
+        assertRejected(BookingRejectionReason.DAILY_BOOKING_COUNT, g03, booker, "10:00", "11:00", group(4));
+    }
 }

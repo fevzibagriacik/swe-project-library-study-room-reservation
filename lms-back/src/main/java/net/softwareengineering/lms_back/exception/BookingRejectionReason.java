@@ -12,6 +12,8 @@ public enum BookingRejectionReason {
     DUPLICATE_GROUP_MEMBER,
     NOT_A_MEMBER,
     DAILY_LIMIT,
+    // REQ-S-11, REQ-S-22 step 8 (CR-11, KAN-46): more than 2 counted bookings on one day.
+    DAILY_BOOKING_COUNT,
     OVERLAP,
     MEMBER_OVERLAP,
     NOT_AUTHORIZED,

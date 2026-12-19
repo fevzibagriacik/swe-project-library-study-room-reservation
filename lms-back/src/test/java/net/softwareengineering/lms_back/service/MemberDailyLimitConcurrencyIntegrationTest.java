@@ -123,4 +123,50 @@ class MemberDailyLimitConcurrencyIntegrationTest {
             pool.shutdownNow();
         }
     }
+
+    // REQ-S-12 version 2 (CR-11, KAN-46): a member with one 1-hour booking sends two 1-hour
+    // requests at the same time. Both fit into the 3 hours, but together they are 3 bookings.
+    @RepeatedTest(10)
+    void twoSimultaneousRequestsKeepTheBookingCount() throws Exception {
+        bookingRepository.deleteAll();
+        bookingService.create(seat12, member, DAY.atTime(10, 0), DAY.atTime(11, 0), List.of());
+
+        List<String> results = sendTogether(List.of(
+                () -> bookingService.create(i05, member, DAY.atTime(13, 0), DAY.atTime(14, 0), List.of()),
+                () -> bookingService.create(i06, member, DAY.atTime(15, 0), DAY.atTime(16, 0), List.of())));
+
+        assertEquals(List.of("CREATED", BookingRejectionReason.DAILY_BOOKING_COUNT.name()), results);
+        assertEquals(2, bookingRepository.count(), "bookings in the database");
+    }
+
+    // Starts all requests together; returns "CREATED" or the reason (else the error) of each, sorted.
+    private static List<String> sendTogether(List<Callable<Booking>> requests) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(requests.size());
+        CountDownLatch ready = new CountDownLatch(requests.size());
+        try {
+            List<Future<Booking>> answers = new ArrayList<>();
+            for (Callable<Booking> request : requests) {
+                answers.add(pool.submit(() -> {
+                    ready.countDown();
+                    ready.await();
+                    return request.call();
+                }));
+            }
+            List<String> results = new ArrayList<>();
+            for (Future<Booking> answer : answers) {
+                try {
+                    answer.get(30, TimeUnit.SECONDS);
+                    results.add("CREATED");
+                } catch (ExecutionException e) {
+                    results.add(e.getCause() instanceof BookingRejectedException rejected
+                            ? rejected.getReason().name()
+                            : String.valueOf(e.getCause()));
+                }
+            }
+            results.sort(null);
+            return results;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 }
