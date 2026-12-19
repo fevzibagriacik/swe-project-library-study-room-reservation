@@ -41,6 +41,13 @@ public class MessageServiceImpl implements MessageService {
         sendToParticipants(booking, cancellerId, "was cancelled by another member of the group.");
     }
 
+    // REQ-S-20, REQ-S-26: the hours of a closed day cancellation never count.
+    @Override
+    @Transactional
+    public void bookingCancelledForClosedDay(Booking booking) {
+        sendToParticipants(booking, null, "was cancelled because the library is closed on that day.");
+    }
+
     // CR-10 (team decision, 2026-12-14): opening the message box marks all messages as read;
     // the answer still shows which of them were new.
     @Override

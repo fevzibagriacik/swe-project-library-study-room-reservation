@@ -14,6 +14,9 @@ public interface MessageService {
     // A member listed in a booking cancelled it (CR-09): every other listed person gets a message.
     void bookingCancelledByMember(Booking booking, Long cancellerId);
 
+    // The library is closed on the day of the booking (REQ-S-20): every listed person gets a message.
+    void bookingCancelledForClosedDay(Booking booking);
+
     // Screen 05: the member's messages, newest first; all of them are marked as read (CR-10).
     List<MessageDto> openMessageBox(Long memberId);
 
