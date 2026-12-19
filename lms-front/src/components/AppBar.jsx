@@ -6,6 +6,8 @@ export default function AppBar({
   onNavigateSearch,
   onNavigateMyBookings,
   onNavigateClosures,
+  onNavigateMessages,
+  unreadCount = 0,
   onLogout,
 }) {
   const isMember = user?.role === 'MEMBER'
@@ -52,7 +54,7 @@ export default function AppBar({
         <nav className="appbar-nav" aria-label="Primary navigation">
           <button
             type="button"
-            className={`nav-link${page !== 'myBookings' ? ' active' : ''}`}
+            className={`nav-link${page !== 'myBookings' && page !== 'messages' ? ' active' : ''}`}
             onClick={onNavigateSearch}
           >
             Find a place
@@ -64,9 +66,16 @@ export default function AppBar({
           >
             My bookings
           </button>
-          <span className="nav-link disabled" title="Planned in a later work item">
+          {/* KAN-52, CR-10: the number of new messages is shown on every member page. */}
+          <button
+            type="button"
+            className={`nav-link${page === 'messages' ? ' active' : ''}`}
+            onClick={onNavigateMessages}
+            aria-label={unreadCount > 0 ? `Messages, ${unreadCount} new` : 'Messages'}
+          >
             Messages
-          </span>
+            {unreadCount > 0 && <span className="count-badge">{unreadCount}</span>}
+          </button>
         </nav>
       )}
 

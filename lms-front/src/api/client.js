@@ -124,6 +124,16 @@ export async function fetchMyBookings() {
 }
 
 // REQ-S-15 ... REQ-S-17 (KAN-41): a member cancels without a body; the answer is the booking.
+// KAN-52, screen 05: the member's messages, newest first; opening them marks them as read.
+export async function fetchMyMessages() {
+  return getJson('/api/messages/mine')
+}
+
+// KAN-52, CR-10: {"count": n}, the number of new messages for the menu.
+export async function fetchUnreadCount() {
+  return getJson('/api/messages/mine/unread-count')
+}
+
 export async function cancelBooking(bookingId) {
   const response = await post(`/api/bookings/${bookingId}/cancel`)
   return response.json()

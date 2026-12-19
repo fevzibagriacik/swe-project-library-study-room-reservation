@@ -654,3 +654,33 @@ tr.muted td {
     font-weight: 700;
   }
 }
+
+/* KAN-52, screen 05 and CR-10: new messages and their number in the member menu. */
+.count-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--alert);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.new-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--alert);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+tr.unread td {
+  font-weight: 700;
+}
