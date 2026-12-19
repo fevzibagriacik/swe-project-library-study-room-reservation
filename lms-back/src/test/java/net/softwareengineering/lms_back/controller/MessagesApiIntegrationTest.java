@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.ClosedDayRepository;
 import net.softwareengineering.lms_back.repository.MessageRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
@@ -74,6 +75,9 @@ class MessagesApiIntegrationTest {
     private MessageRepository messageRepository;
 
     @Autowired
+    private ClosedDayRepository closedDayRepository;
+
+    @Autowired
     private PlaceRepository placeRepository;
 
     @Autowired
@@ -85,6 +89,7 @@ class MessagesApiIntegrationTest {
     @BeforeEach
     void setUp() {
         messageRepository.deleteAll();
+        closedDayRepository.deleteAll();
         bookingRepository.deleteAll();
         Long i05 = placeRepository.findByCode("I-05").orElseThrow().getId();
         Long member = userRepository.findByEmail(MEMBER).orElseThrow().getId();
@@ -262,5 +267,37 @@ class MessagesApiIntegrationTest {
         expectUnreadCount(OTHER_MEMBER, 1);
         expectUnreadCount(THIRD_MEMBER, 1);
         expectUnreadCount(FOURTH_MEMBER, 1);
+    }
+
+    private void staffClosesTheDay(String date) throws Exception {
+        mockMvc.perform(post("/api/closed-days").with(csrf())
+                        .session(login(STAFF, UserSeedLoader.STAFF_PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"" + date + "\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    // REQ-S-20, REQ-S-26: a closed day cancels the bookings of that day; every listed person gets
+    // a message that names the booking, says that the library is closed and that the hours do not
+    // count.
+    @Test
+    void aClosedDayCancellationCreatesAMessageForEveryListedPerson() throws Exception {
+        Booking group = groupBooking();
+        staffClosesTheDay("2026-12-16");
+        expectUnreadCount(MEMBER, 1);
+        expectUnreadCount(OTHER_MEMBER, 1);
+        expectUnreadCount(THIRD_MEMBER, 1);
+        expectUnreadCount(FOURTH_MEMBER, 1);
+        mockMvc.perform(get("/api/messages/mine").session(login(OTHER_MEMBER, UserSeedLoader.MEMBER_PASSWORD)))
+                .andExpect(jsonPath("$[0].bookingId").value(group.getId()))
+                .andExpect(jsonPath("$[0].text").value(containsString("G-03 on 2026-12-16, 10:00–12:00")))
+                .andExpect(jsonPath("$[0].text").value(containsString("library is closed")))
+                .andExpect(jsonPath("$[0].text").value(containsString("do not count")));
+    }
+
+    // REQ-S-20: bookings on other days are not cancelled, so they create no message.
+    @Test
+    void aClosedDayCreatesNoMessageForBookingsOnOtherDays() throws Exception {
+        staffClosesTheDay("2026-12-17");
+        expectUnreadCount(MEMBER, 0);
     }
 }
