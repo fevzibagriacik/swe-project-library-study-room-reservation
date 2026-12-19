@@ -130,6 +130,11 @@ class UsageReportApiIntegrationTest {
     }
 
     @Test
+    void anEndDateBeforeTheStartDateIsRejected() throws Exception {
+        report(TUESDAY, MONDAY).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void membersGet403() throws Exception {
         MockHttpSession member = login(MEMBER, UserSeedLoader.MEMBER_PASSWORD);
 
