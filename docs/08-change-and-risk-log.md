@@ -91,7 +91,8 @@ Manager, simulated, role-played by Serhat). The client said that bookings need n
 approval, so challenge (2) is not introduced, and chose challenge (1) of the proposal
 (Section 14): a member may make at most 2 bookings per day. The team proposed how the
 bookings are counted (CD-01 … CD-08 below); the client accepted all proposals in the same
-meeting. The answers are recorded in Section 5 of `docs/04-client-reviews.md`. The
+meeting. The answers are recorded in Section 5 of `docs/04-client-reviews.md` and in the meeting
+notes `docs/meetings/2026-12-18.md`. The
 implementation follows in KAN-46.
 
 **Details decided in the meeting** (team proposals, accepted by the client on 2026-12-18):
@@ -210,3 +211,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | 2026-12-18 | CR-11 refers to SRS v1.24 (v1.20 is KAN-41, v1.21 is KAN-47, v1.22 is KAN-57, v1.23 is KAN-56); tests of KAN-41 added to the affected tests of Section 1.5 | KAN-42 |
 | 2026-12-18 | CD-03 corrected to the client's answer in the meeting of 2026-12-18: a booking trimmed through maintenance counts once, only a booking cancelled or ended through maintenance does not count (SQ-11); `entity/Booking.java` needs no mark for trimmed bookings, so KAN-46 does not depend on KAN-48; search page (`SearchPage.jsx`, `format.js`) added to the affected code | KAN-42 |
 | 2026-12-19 | Main merged (KAN-47 is SRS v1.21, KAN-57 v1.22, KAN-56 v1.23): CR-11 is now SRS v1.24 (CR-11 row, Section 1.5 table header and affected requirements; before the change: v1.23); tests of KAN-47 and KAN-57 added to the affected tests of Section 1.5, none affected | KAN-42 |
+| 2026-12-19 | Section 1.5: link to the notes of the meeting with the client on 2026-12-18 | – |

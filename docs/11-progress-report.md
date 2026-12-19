@@ -1,6 +1,6 @@
 # Integrated Progress Report
 
-Jira: KAN-44, KAN-42 · Version: 0.3 (draft) · Data as of: 2026-12-15 (change request CR-11: 2026-12-18)
+Jira: KAN-44, KAN-42 · Version: 0.4 (draft) · Data as of: 2026-12-15 (change request CR-11: 2026-12-18)
 
 Course checkpoint: "Integrated progress review". The course guide places it at the end of
 week 3 of a six-week project. This project has five weeks (2026-11-28 to 2027-01-01), so the
@@ -213,7 +213,8 @@ affects implemented code, as the course asks.
 - **Meetings:** three team meetings were held (2026-11-28, 2026-12-01 and 2026-12-04), and none
   in week 2 or so far in week 3, although the working agreement asked for one every week.
   Version 1.3 of the agreement replaces this rule: metrics and improvements are discussed
-  every week in a meeting or in the metrics pull request.
+  every week in a meeting or in the metrics pull request. After the data date, on 2026-12-18,
+  the whole team met the client in person to decide CR-11 (`docs/meetings/2026-12-18.md`).
 - **Risk reviews:** the review of week 1 is recorded; the reviews of weeks 2 and 3 are still
   missing (`docs/08-change-and-risk-log.md`, Section 2.1).
 
@@ -226,3 +227,4 @@ Figures and definitions: `docs/05-process-metrics.md`.
 | 0.1 | 2026-12-15 | First draft with the data of 2026-12-15 | KAN-44 |
 | 0.2 | 2026-12-17 | CR-11 described as the approved change to an implemented rule (Sections 1, 3 and 8) | KAN-42 |
 | 0.3 | 2026-12-18 | Correction: no client session took place on 2026-12-16; CR-11 is the client's choice of challenge (1), at most 2 bookings per day, from the meeting of 2026-12-18 (Sections 1, 3 and 8) | KAN-42 |
+| 0.4 | 2026-12-19 | Section 9: the meeting with the client on 2026-12-18 and its notes | – |

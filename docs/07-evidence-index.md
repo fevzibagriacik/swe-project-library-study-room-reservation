@@ -22,7 +22,7 @@ tags so far are [`v0.1.0-rc.1`](https://github.com/fevzibagriacik/swe-project-li
 | Requirements (SRS) and traceability | [02-srs.md](02-srs.md), [Section 12 Traceability](02-srs.md#12-traceability) |
 | Diagrams | [03-uml.md](03-uml.md) (use case, class, state, two sequence diagrams, architecture) |
 | Screen designs and UI review | [10-ui-design.md](10-ui-design.md), [Section 9 UI review](10-ui-design.md#9-ui-review-after-implementation) |
-| Decisions | [Architecture decisions](03-uml.md#72-decisions-and-trade-offs), meetings [11-28](meetings/2026-11-28.md), [12-01](meetings/2026-12-01.md), [12-04](meetings/2026-12-04.md) |
+| Decisions | [Architecture decisions](03-uml.md#72-decisions-and-trade-offs), meetings [11-28](meetings/2026-11-28.md), [12-01](meetings/2026-12-01.md), [12-04](meetings/2026-12-04.md), [12-18 with the client](meetings/2026-12-18.md) |
 | Client interview, scenarios, independent review | [04-client-reviews.md](04-client-reviews.md) (the client is simulated) |
 | Client feedback | [Weekly client feedback](04-client-reviews.md#5-weekly-client-feedback) |
 | Requirement changes | [Change log](08-change-and-risk-log.md#1-requirement-change-log), [CR-11 impact analysis](08-change-and-risk-log.md#15-cr-11-impact-analysis-at-most-2-bookings-per-day) |
