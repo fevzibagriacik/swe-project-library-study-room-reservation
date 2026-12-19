@@ -29,6 +29,7 @@ import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.CancellationRejectedException;
 import net.softwareengineering.lms_back.exception.ClosedDayException;
+import net.softwareengineering.lms_back.exception.DailyBookingCountException;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
@@ -51,6 +52,8 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-11 (CR-01): at most 3 counted hours per member and day.
     private static final long DAILY_LIMIT_HOURS = 3;
+    // REQ-S-11 (CR-11): at most 2 counted bookings per member and day.
+    private static final int DAILY_BOOKING_LIMIT = 2;
 
     private final BookingRepository bookingRepository;
     private final PlaceRepository placeRepository;
@@ -275,14 +278,15 @@ public class BookingServiceImpl implements BookingService {
     // REQ-S-11: the day of use counts (the day of start), not the day of the request (SQ-02).
     private void ensureWithinDailyLimit(Long memberId, LocalDateTime start, LocalDateTime end) {
         LocalDate day = start.toLocalDate();
-        long countedHours = bookingRepository
-                .findByMemberStartingBetween(memberId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
-                .stream()
-                .mapToLong(Booking::countedHours)
-                .sum();
+        List<Booking> bookingsOfTheDay = bookingRepository
+                .findByMemberStartingBetween(memberId, day.atStartOfDay(), day.plusDays(1).atStartOfDay());
+        long countedHours = bookingsOfTheDay.stream().mapToLong(Booking::countedHours).sum();
         long newHours = Duration.between(start, end).toHours();
         if (countedHours + newHours > DAILY_LIMIT_HOURS) {
             throw new DailyLimitException("A member can book at most 3 hours on one day.");
+        }
+        if (bookingsOfTheDay.size() >= DAILY_BOOKING_LIMIT) {
+            throw new DailyBookingCountException("A member can make at most 2 bookings for one day.");
         }
     }
 
