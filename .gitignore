@@ -1,2 +1,5 @@
 "/lms-back/data/*.db" 
 lms-back/data/app.db
+
+# KAN-60: database backups hold personal data
+/backups/

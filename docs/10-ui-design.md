@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33, KAN-56, KAN-52 · Version: 1.2 · Date: 2026-12-19
+Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46 · Version: 1.5 · Date: 2026-12-19
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -181,7 +181,8 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 - **Requirements:** REQ-U-01, REQ-S-01 … REQ-S-03, REQ-S-20.
 - **Data:** same filters as 02 plus floor. The member's booked hours on the chosen day:
   "Your booked hours on Tue 15 Dec: 1 of 3" (UQ-01; computed in the browser from
-  `GET /api/bookings/mine`, no new endpoint). Result per place: code, type, floor, capacity,
+  `GET /api/bookings/mine`, no new endpoint), followed by the counted bookings of the day,
+  "1 of 2 bookings" (CR-11, KAN-46; not in the wireframe image). Result per place: code, type, floor, capacity,
   accessibility mark for seats S-095 … S-100 (REQ-S-02; anyone can book them, UQ-11). 20 rows
   per page.
 - **Actions:** Search; Book → 03 with place, date and hours filled in; switch to the floor
@@ -301,9 +302,10 @@ usability task UT-11 was removed with it.
   message with a link to 06; list of current and planned closures.
 - **Empty state:** "No current or planned closures."
 - **Rejections:** `INVALID_CLOSURE`; HTTP 404 for a place that does not exist (Section 5).
-- **API:** `POST /api/places/{id}/closures` (planned; HTTP 201 with the stored closure,
-  FS-02); `GET /api/bookings` (planned) for the affected bookings. Listing closures has no
-  endpoint yet (UQ-08). The client confirmed that 06 is enough (UQ-02), so FS-02 stays.
+- **API:** `GET /api/places` for the choice of the place; `POST /api/places/{id}/closures`
+  (KAN-48; HTTP 201 with the stored closure, FS-02); `GET /api/closures` (KAN-48) for the list
+  of current and planned closures; `GET /api/bookings` (KAN-47) for the affected bookings. The
+  client confirmed that 06 is enough (UQ-02), so FS-02 stays.
   A closure cannot be ended early in this version (UQ-07).
 
 ### 4.11 Screen 08 – Staff: closed days
@@ -336,8 +338,9 @@ usability task UT-11 was removed with it.
 - **Empty state:** "No member found for this search."
 - **Rejections:** empty reason → "Please enter a reason." (checked in the UI); HTTP 404 for a
   member that does not exist (Section 5).
-- **API:** `POST /api/members/{id}/warnings`, `/block`, `/unblock` (planned); member search
-  and the warning list have no endpoint yet (UQ-08).
+- **API:** `GET /api/members?search=`, `POST /api/members/{id}/block`, `/unblock`,
+  `POST` and `GET /api/members/{id}/warnings` (KAN-49, SRS Section 8.2). An empty reason sent
+  to the server is rejected with `MISSING_REASON`; a staff account is answered with 404.
 
 ### 4.13 Screen 10 – Staff: usage report
 
@@ -351,7 +354,7 @@ usability task UT-11 was removed with it.
 - **Empty state:** days without bookings show 0.
 - **Rejections:** end before start → "The end date must not be before the start date." (no
   reason code in the SRS, UQ-08).
-- **API:** `GET /api/reports/usage?from=&to=` (planned).
+- **API:** `GET /api/reports/usage?from=&to=`.
 
 ### 4.14 Screen 11 – Phone layout
 
@@ -386,6 +389,7 @@ REQ-S-22: the booking window (step 5) comes before `ENDED` (step 6, D-06).
 | `DUPLICATE_GROUP_MEMBER` | Each email can be listed only once. | 03 |
 | `NOT_A_MEMBER` | Every group member must be a registered library member. One of the emails is not. | 03 |
 | `DAILY_LIMIT` | Seat or individual room: You can book at most 3 hours per day. With this booking you would have more than 3 hours on {date}. Group room: Each person can book at most 3 hours per day. With this booking you or a group member would have more than 3 hours on {date}. | 03 |
+| `DAILY_BOOKING_COUNT` | Seat or individual room: You can make at most 2 bookings for this day. Group room: Each person can make at most 2 bookings for this day. You or a group member already has 2 bookings. | 03 |
 | `MEMBER_BLOCKED` | Your account is blocked, or the account of a group member is blocked. Please ask at the front desk. | 03 |
 | `CLOSED_DAY` | The library is closed on {date}. | 02, 03 |
 | `PLACE_CLOSED` | {place} is closed for maintenance at this time. | 03 |
@@ -459,7 +463,7 @@ These are not client questions; they stay open for the team and are settled in l
 
 | ID | Topic |
 |----|-------|
-| UQ-08 | Endpoints and reason codes the screens need but the SRS does not list yet: login; list of closures; list of closed days; member search and warning list; reason codes for a past closed day, a day that is already closed, and a report range with the end before the start. |
+| UQ-08 | Endpoints and reason codes the screens need but the SRS does not list yet: login; list of closures; list of closed days; member search and warning list; reason codes for a past closed day, a day that is already closed, and a report range with the end before the start. Settled so far: login (KAN-34, KAN-53); closed days with `PAST_DAY` and `ALREADY_CLOSED` (KAN-57); list of closures, `GET /api/closures` (KAN-48); member search and warning list (KAN-49); report range, HTTP 400 without a reason code (KAN-50). |
 | UQ-09 | Floor plans: the place model (KAN-27) has code, type, floor, capacity and accessibility, but no area and no position. Proposal: the frontend keeps a static layout file (place code → area and position on the plan), derived from profile 1.5; no change to the API. Alternative: add an `area` field to the place model. |
 
 ## 8. Reviews
@@ -485,10 +489,10 @@ These are not client questions; they stay open for the team and are settled in l
 | 04 My bookings | | | | |
 | 05 Message box | KAN-52 | Yes, with differences | (1) The received time shows the year ("Sat, 19 Dec 2026, 12:52"), like the dates on 02d and 04; the wireframe shows "Mon 14 Dec, 09:05". (2) The message text is built on the server with the day as "2026-12-21" and is shorter than the examples (for example "Your booking I-05 on 2026-12-21, 10:00–12:00 was cancelled by the library. Its hours do not count toward your daily limit."). (3) "See booking" opens My bookings (04) without marking the booking. Kept for now; the team decides whether to change them | 2026-12-19 |
 | 06 Staff: all bookings | | | | |
-| 07 Staff: close a place | | | | |
+| 07 Staff: close a place | KAN-58 | Yes, with differences | (1) The table "Screen 06 after the closure" is not on the page: in the wireframe it shows what the link to 06 opens (FS-02, UQ-02). (2) The place is an input with suggestions from the place catalogue; the type, floor and size of the chosen place are shown below it, so that staff see which place they close. (3) The dates are the browser's own date fields, so their format follows the browser language, as on 03; the hours are lists with 08:00–22:00. (4) "Closures" opens with the tab "Close a place"; the closed days of KAN-57 moved into the second tab, as in the wireframes 07 and 08. | 2026-12-19 |
 | 08 Staff: closed days | | | | |
-| 09 Staff: members | | | | |
-| 10 Staff: usage report | | | | |
+| 09 Staff: members | KAN-49 | Yes, with differences | (1) The warnings of a member open in a panel below the table with the button *Warnings…* in each row, instead of a panel beside the table for the selected row. (2) The reason is a field in that panel with the button *Add warning*, not a separate dialog with *Save warning* and *Back*. (3) The state has no date ("Blocked since Fri 11 Dec"): the block is stored as a state only (KAN-49 decision). (4) The email is a column of its own instead of a line under the name. (5) The note that future bookings stay is shown in the message after blocking. Kept; the team decides whether to change them | 2026-12-19 |
+| 10 Staff: usage report | KAN-50 | Yes, with differences | (1) From and To are the browser's own date fields, so their format follows the browser language (as on 03). (2) The default range is the last 7 days including today; the wireframe shows one week without a rule. (3) The day has the year ("Sat, 19 Dec 2026"), as on 02d and 04. (4) On a phone the table stays a table instead of one card per row, and the menu is shown in rows (screen 11). Kept; the team decides whether to change them | 2026-12-19 |
 
 ## 10. Change history
 
@@ -504,3 +508,6 @@ These are not client questions; they stay open for the team and are settled in l
 | 1.0 | 2026-12-14 | Client review of v0.7 (Section 7, `docs/04-client-reviews.md` Section 5): blue colour scheme and dark mode with a switch in the menu, dark PNG of every screen (UQ-12); list view 02d is the start page (UQ-10); booked hours "1 of 3" on 02d, 02 and 11 (UQ-01); quick booking, screen 02e and UT-11 removed (UQ-11); group bookings in every group member's list, any group member can cancel (UQ-04, CR-09); new messages marked and counted in the menu (UQ-05, CR-10); answers to UQ-02, UQ-03, UQ-06 and UQ-07 recorded; SRS v1.10 | KAN-33 |
 | 1.1 | 2026-12-19 | Screen 03 with group members implemented: API and phone layout in Section 4.6, first row of the UI review (Section 9) | KAN-56 |
 | 1.2 | 2026-12-19 | Screen 05 implemented: rejection for another member's message replaced (no request opens a single message; staff get 403), API no longer planned, row 05 of the UI review (Section 9) | KAN-52 |
+| 1.3 | 2026-12-19 | Screen 09 implemented: API no longer planned (Section 4.12), row 09 of the UI review (Section 9) | KAN-49 |
+| 1.4 | 2026-12-19 | Screen 07 implemented: API in Section 4.10, UQ-08 updated, row 07 of the UI review (Section 9) | KAN-58 |
+| 1.5 | 2026-12-19 | CR-11: text for `DAILY_BOOKING_COUNT` (Section 5); counted bookings of the day, "1 of 2 bookings", on the list view 02d (Section 4.4) | KAN-46 |

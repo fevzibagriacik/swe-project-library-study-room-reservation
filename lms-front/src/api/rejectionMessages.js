@@ -33,6 +33,10 @@ export function formatRejectionReason(reason, context = {}) {
       return isGroupRoom
         ? `Each person can book at most 3 hours per day. With this booking you or a group member would have more than 3 hours on ${date}.`
         : `You can book at most 3 hours per day. With this booking you would have more than 3 hours on ${date}.`
+    case 'DAILY_BOOKING_COUNT':
+      return isGroupRoom
+        ? 'Each person can make at most 2 bookings for this day. You or a group member already has 2 bookings.'
+        : 'You can make at most 2 bookings for this day.'
     case 'MEMBER_BLOCKED':
       return 'Your account is blocked, or the account of a group member is blocked. Please ask at the front desk.'
     case 'CLOSED_DAY':
@@ -53,6 +57,8 @@ export function formatRejectionReason(reason, context = {}) {
       return 'A past day cannot be entered as closed.'
     case 'ALREADY_CLOSED':
       return 'This day is already entered as closed.'
+    case 'MISSING_REASON':
+      return 'Please enter a reason.'
     case 'INVALID_CLOSURE':
       return 'A closure must start and end on full hours, end after it starts and not start in the past.'
     default:

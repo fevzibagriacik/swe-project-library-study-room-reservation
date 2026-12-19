@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,9 @@ import net.softwareengineering.lms_back.service.MessageService;
 @AllArgsConstructor
 public class ClosedDayServiceImpl implements ClosedDayService {
 
+    // KAN-60: operational log lines hold user numbers only, never email addresses.
+    private static final Logger log = LoggerFactory.getLogger(ClosedDayServiceImpl.class);
+
     private final ClosedDayRepository closedDayRepository;
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
@@ -44,6 +49,7 @@ public class ClosedDayServiceImpl implements ClosedDayService {
         ensureCanBeClosed(day, now);
         ClosedDay closedDay = closedDayRepository.save(new ClosedDay(null, day, staff, now));
         int cancelled = cancelBookingsOn(day, now);
+        log.info("Closed day entered: day={} user={} cancelledBookings={}", day, staff.getId(), cancelled);
         return new EnteredClosedDayDto(closedDay.getDay(), staff.fullName(), closedDay.getEnteredAt(), cancelled);
     }
 

@@ -12,6 +12,8 @@ public enum BookingRejectionReason {
     DUPLICATE_GROUP_MEMBER,
     NOT_A_MEMBER,
     DAILY_LIMIT,
+    // REQ-S-11, REQ-S-22 step 8 (CR-11, KAN-46): more than 2 counted bookings on one day.
+    DAILY_BOOKING_COUNT,
     OVERLAP,
     MEMBER_OVERLAP,
     NOT_AUTHORIZED,
@@ -25,5 +27,9 @@ public enum BookingRejectionReason {
     // REQ-S-19, IR-03 (KAN-48): closing a place.
     INVALID_CLOSURE,
     // REQ-S-19, REQ-S-22 step 11 (KAN-48): a booking for a place closed for maintenance.
-    PLACE_CLOSED
+    PLACE_CLOSED,
+    // REQ-S-21, REQ-S-22 step 9 (KAN-49): the booker or a group member is blocked.
+    MEMBER_BLOCKED,
+    // REQ-S-21 (KAN-49): a warning without a reason.
+    MISSING_REASON
 }

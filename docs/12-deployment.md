@@ -1,6 +1,6 @@
 # Deployment
 
-Jira: KAN-45, KAN-55 · Version: 0.5 · Date: 2026-12-18
+Jira: KAN-45, KAN-55, KAN-60 · Version: 0.6 · Date: 2026-12-19
 
 The system runs on one machine with Docker Compose (proposal Section 10): an API container
 and a web client container, with the SQLite database file in a Docker volume. How to run it
@@ -144,7 +144,150 @@ volume). To change the version, set `APP_VERSION` and run `up -d` again.
 |------|------|----------------|--------|--------------|--------|
 | TODO | Controlled exercise (deliberate failure) | `v0.0.1-exercise.1`, TODO | TODO | `backend`: a test that always fails | TODO |
 
-## 5. Change history
+## 5. Operational logs
+
+KAN-60 (course guide Section 8). The API writes these lines to standard output; with Docker
+Compose they are read with `docker compose logs api` (times in UTC, the container time zone).
+
+| Event | Level | Example line | Code |
+|-------|-------|--------------|------|
+| A request is rejected with a reason code (HTTP 400 `{"reason"}`: bookings, cancellations, closures, closed days, warnings) | INFO | `Request rejected: POST /api/bookings reason=OVERLAP user=4` | `exception/BookingExceptionHandler.java` |
+| A booking is cancelled by a member or by staff | INFO | `Booking cancelled: booking=5 user=4 by=MEMBER countsTowardLimit=true` | `BookingServiceImpl.cancel` |
+| Staff close a place | INFO | `Place closed: place=S-001 from=2026-12-16T09:00 to=2026-12-16T12:00 user=1 affectedBookings=1` | `ClosureServiceImpl.close` |
+| Staff enter a closed day | INFO | `Closed day entered: day=2026-12-17 user=1 cancelledBookings=1` | `ClosedDayServiceImpl.enter` |
+| An unexpected error (HTTP 500) | ERROR | `Unexpected error: POST /api/bookings user=4 error=org.springframework.dao.InvalidDataAccessApiUsageException` | `logging/UnexpectedErrorLogger.java` |
+
+Rules:
+
+- A user appears only as the account number (`user=4`; `-` without a login), never as an email
+  address or a name. The number comes from the login session
+  (`logging/CurrentUser.java`).
+- No line holds a password, a session id or a request body. A rejection logs the reason code,
+  not its message, and an unexpected error logs the error class, not its message, because a
+  message may name a person.
+- A refused request (HTTP 403) is not logged as an unexpected error.
+- Tests: `logging/OperationalLogIntegrationTest` (4 tests) and
+  `logging/UnexpectedErrorLogIntegrationTest` (2 tests) check each line and that the captured
+  output holds no email address, no password and no `JSESSIONID`.
+
+Limitation: for an unexpected error, the web server (Tomcat) writes its own ERROR line after
+ours, with the error message and the stack trace. Seen in Docker on 2026-12-19 with defect D-17
+(`POST /api/bookings` with `{}`): the message was `The given id must not be null`, with no
+personal data; the whole API log held no email address, password or `JSESSIONID`. A future error
+message that contains personal data would appear in that line.
+
+## 6. Backup and restore
+
+The database is one SQLite file, `/data/app.db`, in the volume `db-data`. The scripts work on
+the Docker Compose deployment; run them from the repository root or any other folder.
+
+| Step | Command | What it does |
+|------|---------|--------------|
+| Back up | `bash scripts/backup-db.sh` | Stops the API, copies `/data/app.db` to `backups/app-YYYYMMDD-HHMMSS.db`, prints its SHA-256, starts the API and waits until it is healthy |
+| Restore | `bash scripts/restore-db.sh backups/app-YYYYMMDD-HHMMSS.db` | Stops the API, saves the current database as `backups/pre-restore-YYYYMMDD-HHMMSS.db`, puts the backup in place (owner: the API user `app`), starts the API and waits until it is healthy |
+| Check the procedure | `bash scripts/backup-restore-check.sh` (on a fresh volume) | Makes bookings, backs up, makes one more booking, deletes the volume on purpose, restores and compares the bookings |
+
+Rules:
+
+- The API is stopped during the copy, so no write is half done in the file. The web client shows
+  errors while the API is stopped (about 6 s in the rehearsal below), and every user has to log in
+  again afterwards, because sessions are kept in the API's memory (KAN-53).
+- A restore loses everything written after the backup was made. The file it replaces is kept as
+  `pre-restore-…`, so a wrong restore can be undone with the same script.
+- Backups hold personal data (names, email addresses, password hashes). `backups/` is in
+  `.gitignore`; backups are never committed or shared.
+- Another folder: `BACKUP_DIR=/path bash scripts/backup-db.sh`. For the published images, set
+  `COMPOSE_FILE=docker-compose.release.yml` and `APP_VERSION` first (Section 4.3; not tried yet,
+  it is part of the rehearsal in Section 9).
+
+### 6.1 Rehearsal
+
+| Date | Who, machine | Command | Before the backup | Backup | After the loss | Restore | After the restore | Result |
+|------|--------------|---------|-------------------|--------|----------------|---------|-------------------|--------|
+| 2026-12-19 18:04 | Taşkın's Mac (Section 2.1), separate Compose project `kan60check` | `bash scripts/backup-restore-check.sh` on the branch `KAN-60-rehearse-deployment-recovery-and-rollback` | 8 bookings, 1 of them cancelled | 6 s; SHA-256 `5c4d7027…cd1e60fa` | `docker compose down -v` and `up`: 0 bookings | 7 s; the restored file has the same SHA-256 | 8 of 8 bookings unchanged (all fields of `GET /api/bookings?date=`); the booking made after the backup is missing, as expected | Met |
+
+The first two runs stopped in the check script itself, not in the procedure: macOS bash 3.2 split
+a JSON body written inside `$( … )`, and a member session ended with the API stop. Both are fixed
+in the script.
+
+## 7. Data compatibility
+
+The schema is made by Hibernate from the entities (`spring.jpa.hibernate.ddl-auto=update`):
+
+- A new version adds the tables and columns it needs to the existing file when it starts. It
+  never deletes or renames a table or a column, and it does not change a column type.
+- Replacing the image with an older one does not undo these changes: the older version starts on
+  the newer schema. Extra tables and columns are left alone, but rows written by the newer version
+  can hold values the older one does not know (for example a new enum value in `bookings.state`
+  or `cancel_reason`, stored as text), and the older version is expected to fail when it reads them (not
+  tried yet with a real row).
+- A new column on an existing table needs a database default, or the rows that already exist
+  break the insert of an older version and the reading of a newer one. Example: `users.blocked`
+  has `@ColumnDefault("false")` (KAN-49).
+
+Therefore:
+
+1. Back up the database (Section 6) right before every upgrade.
+2. Upgrade by changing the image version only; check health, one login and the bookings.
+3. Roll back by starting the older images **and** restoring the backup from step 1. Data written
+   on the newer version is lost; it is recorded and, if needed, entered again by hand.
+
+There is no migration tool (Flyway, Liquibase) in this version; the change log of the schema is
+the Git history of the entity classes.
+
+## 8. Failed deployment exercise (controlled)
+
+**Controlled exercise:** the failure was caused on purpose, to check that the health check
+detects a broken deployment and that the previous configuration can be restored. It is not an
+incident.
+
+Setup: a separate Compose project (`kan60fail`) on Taşkın's Mac, branch
+`KAN-60-rehearse-deployment-recovery-and-rollback`. First a normal deployment and one booking
+through the API; then the same deployment with an extra Compose file that points the database to
+a folder that does not exist:
+
+```
+services:
+  api:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:sqlite:/missing-folder/app.db
+```
+
+| Date | Step | Command | Observed | Time |
+|------|------|---------|----------|------|
+| 2026-12-19 18:07:02 | Broken deployment | `docker compose -f docker-compose.yml -f compose.broken.yml up -d --wait --wait-timeout 120` | Exit code 1, `dependency failed to start: container kan60fail-api-1 is unhealthy`; the API restarts again and again (`restart: unless-stopped`); `GET /actuator/health` gets no answer; the web client container from the earlier deployment still serves the page (200) but `/api` answers 502 | Detected after 7 s |
+| | Cause in the log | `docker compose logs api` | `[SQLITE_CANTOPEN] Unable to open the database file` | – |
+| 2026-12-19 18:07:14 | Repair | `docker compose up -d --wait` (the correct configuration) | Exit code 0, `api` healthy | 9 s |
+| | Data | Staff `GET /api/bookings?date=2026-12-22` before and after | The same 1 booking, all fields equal; no data lost (the broken API never opened the real file) | – |
+
+Lessons:
+
+- `docker compose up --wait` is the deployment check: a non-zero exit code means the deployment
+  failed. Without `--wait`, `up -d` returns at once and the failure shows only in
+  `docker compose ps` (`Restarting`, `health: starting`).
+- A running `web` container is not replaced when `api` fails, so the page still opens while the
+  API is down. Users see errors only when they log in or search.
+
+## 9. Upgrade and rollback rehearsal
+
+From `v0.1.0` with data to `v0.9.0`, and back to `v0.1.0`, with the published images
+(Section 4.3) and the procedure of Section 7. To be done after the `v0.9.0` tag (feature freeze).
+
+| Date | Step | Version | Time | Steps | Bookings before / after | Data lost | Result |
+|------|------|---------|------|-------|-------------------------|-----------|--------|
+| TODO | Upgrade | `v0.1.0` → `v0.9.0` | TODO | TODO | TODO | TODO | TODO |
+| TODO | Rollback | `v0.9.0` → `v0.1.0` | TODO | TODO | TODO | TODO | TODO |
+
+## 10. Independent setup of v0.9.0
+
+A member who did not build the Docker setup installs `v0.9.0` with `README.md` only, without
+help, and records the time, every problem and what was changed because of it.
+
+| Date | Member | Machine (OS, CPU, memory, Docker version) | Steps followed | Time | Problems | Improvements |
+|------|--------|-------------------------------------------|----------------|------|----------|--------------|
+| TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+
+## 11. Change history
 
 | Version | Date | Change | Jira |
 |---------|------|--------|------|
@@ -153,3 +296,4 @@ volume). To change the version, set `APP_VERSION` and run `up -d` again.
 | 0.3 | 2026-12-15 | Independent deployment by Fevzi (Windows) recorded; README notes on starting Docker Desktop and on the first build time | KAN-45 |
 | 0.4 | 2026-12-15 | §2.2: Fevzi's deployment from his own clone (review of KAN-45); the earlier trial run kept as a note on the first build time; `docker` becomes a required check after the merge | KAN-45 |
 | 0.5 | 2026-12-18 | Section 4: release pipeline, procedure, start of a published version, release records; the change history is now Section 5 | KAN-55 |
+| 0.6 | 2026-12-19 | Sections 5–10: operational logs, backup and restore with its rehearsal, data compatibility, controlled failed deployment exercise; upgrade/rollback and independent setup tables prepared; the change history is now Section 11 | KAN-60 |

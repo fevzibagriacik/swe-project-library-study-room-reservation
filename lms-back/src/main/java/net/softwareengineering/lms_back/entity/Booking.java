@@ -121,13 +121,15 @@ public class Booking {
         return false;
     }
 
-    // REQ-S-11: hours of this booking that count toward the booker's daily limit.
-    // Confirmed (also Completed, which is not stored) counts in full; a Cancelled booking
-    // counts in full only if countsTowardLimit is true; otherwise 0.
+    // REQ-S-11 (CR-11): true if this booking counts toward the daily limits, as one booking and
+    // with all its hours. Confirmed (also Completed, which is not stored) always counts; a
+    // Cancelled booking counts only if countsTowardLimit is true.
+    public boolean isCounted() {
+        return state == BookingState.CONFIRMED || Boolean.TRUE.equals(countsTowardLimit);
+    }
+
+    // REQ-S-11: hours of this booking that count toward the daily limit of every participant.
     public long countedHours() {
-        if (state == BookingState.CONFIRMED || Boolean.TRUE.equals(countsTowardLimit)) {
-            return Duration.between(start, end).toHours();
-        }
-        return 0;
+        return isCounted() ? Duration.between(start, end).toHours() : 0;
     }
 }
