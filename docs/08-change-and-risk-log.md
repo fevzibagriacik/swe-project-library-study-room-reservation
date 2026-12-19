@@ -52,7 +52,7 @@ client's facts are elicitation results, not changes; they are listed in
 | CR-08 | 2026-12-05 | Library Manager (simulated), SQ-07, SQ-11, SQ-13 | Exceptions to "cancelled hours count toward the daily limit" (Q-04): hours lost through maintenance (no free place, or closure of a booking in use) never count; for other cancellations by staff (for example a no-show), staff decide in each case whether the hours count | Hours lost through maintenance are not the member's fault; staff judge the other cases | Q-04, BR-05, BR-14 → REQ-C6, REQ-C9, REQ-C10 | The daily-limit calculation must know why a booking was cancelled; the staff cancel function needs a "counts toward the limit" choice. No code or tests yet | Accepted by the client, 2026-12-05 (SQ-07, SQ-11, SQ-13) | Code not started |
 | CR-09 | 2026-12-14 | Library Manager (simulated), client review of the wireframes (UQ-04) | Any member listed in a group booking may cancel it, and the group booking appears in the booking list of every listed member (before: only the booker or staff may cancel, and the list shows only the member's own bookings) | Group hours count toward the daily limit of every group member (KAN-22 session, 2026-12-05); a member of the group who learns that the group cannot come should be able to free the room | BR-11, REQ-C3 → REQ-U-04, REQ-U-05, REQ-S-15, REQ-S-24, REQ-S-26 | The cancel check and the booking list also look at the group members; the booker and the other group members get a message (REQ-S-26) and the hours count for all of them (Q-04). Screen 04 shows the group booking with Cancel. Cancellation is not implemented yet, so no code or tests change | Accepted by the client, 2026-12-14 (UQ-04) | SRS v1.10, wireframes v1.0 (KAN-33); code not started |
 | CR-10 | 2026-12-14 | Library Manager (simulated), client review of the wireframes (UQ-05); marking as read: team decision | New messages are marked, and the menu shows the number of new messages (client request). Opening the message box marks all messages as read (team decision, 2026-12-14; the client did not say when a message counts as read, see `docs/04-client-reviews.md`, Section 5) | Members should notice at once that one of their bookings was changed | REQ-U-12 → REQ-S-26; SRS 8.2 | A message gets a read state; new endpoint `GET /api/messages/mine/unread-count`; `GET /api/messages/mine` marks the messages as read. The message box is not implemented yet, so no code or tests change | Marking and count accepted by the client, 2026-12-14 (UQ-05); marking as read on opening decided by the team, 2026-12-14 | SRS v1.10, wireframes v1.0 (KAN-33); code not started |
-| CR-11 | 2026-12-18 | Library Manager (simulated, role-played by Serhat), meeting of the client with the team on 2026-12-18: change challenge (1) of the proposal (Section 14) | A member may hold at most 2 counted bookings per day of use, across all place types, in addition to the 3-hour limit; a third booking is rejected with the new reason code `DAILY_BOOKING_COUNT`. Before: only the 3-hour limit (REQ-S-11), so for example 09:00–10:00, 12:00–13:00 and 15:00–16:00 could be booked on one day | Client decision in the meeting. The client rejected challenge (2) (no staff approval of bookings) and chose (1); the counting details are team proposals that the client accepted in the same meeting (Section 1.5) | REQ-S-11 (version 3), REQ-S-12 (version 2), REQ-S-22 (version 4), FS-01, DT-01 (C11a, R11a) | Rule already in the code: the daily limit of KAN-36 (`BookingServiceImpl.ensureWithinDailyLimit`, extended to group members in KAN-40) counts only hours. Old and new criteria, tests and code: Section 1.5 | Accepted by the client, 2026-12-18 (meeting) | SRS v1.24 (KAN-42); code and regression tests planned in KAN-46 |
+| CR-11 | 2026-12-18 | Library Manager (simulated, role-played by Serhat), meeting of the client with the team on 2026-12-18: change challenge (1) of the proposal (Section 14) | A member may hold at most 2 counted bookings per day of use, across all place types, in addition to the 3-hour limit; a third booking is rejected with the new reason code `DAILY_BOOKING_COUNT`. Before: only the 3-hour limit (REQ-S-11), so for example 09:00–10:00, 12:00–13:00 and 15:00–16:00 could be booked on one day | Client decision in the meeting. The client rejected challenge (2) (no staff approval of bookings) and chose (1); the counting details are team proposals that the client accepted in the same meeting (Section 1.5) | REQ-S-11 (version 3), REQ-S-12 (version 2), REQ-S-22 (version 4), FS-01, DT-01 (C11a, R11a) | Rule already in the code: the daily limit of KAN-36 (`BookingServiceImpl.ensureWithinDailyLimit`, extended to group members in KAN-40) counts only hours. Old and new criteria, tests and code: Section 1.5 | Accepted by the client, 2026-12-18 (meeting) | Implemented: SRS v1.24 (KAN-42), code and tests in KAN-46 (Red / Green / Refactor `99a440d` / `778ed54`, `e06561c` / `b527795` / `33c5ad9`, `2afef8b` / `9c217ba`; web client `0364762`), SRS v1.27; regression results in Section 1.5 |
 
 ### 1.4 Notes
 
@@ -157,7 +157,34 @@ existing test gives a member a third booking on one day, so all of them stay val
 **Regression plan (KAN-46).** Before the change, all tests pass. The new tests for the
 booking limit are written first and fail (Red), then the code is changed (Green). At the end,
 all old tests pass without change, which shows that the hour limit, the group rules and the
-other booking rules behave as before. The results are linked here when KAN-46 is done.
+other booking rules behave as before.
+
+**Regression results (KAN-46, 2026-12-19, local runs).** Cycles and commits:
+`docs/06-tdd-defect-log.md`, section KAN-46.
+
+| Run | Tests run | Failed | Meaning |
+|-----|-----------|--------|---------|
+| `main` before the change (`f90c8b2`) | 264 | 0 | Starting point |
+| First new tests, old code (`99a440d`) | 281 | 20 | Only the 20 new tests fail; all old tests pass |
+| End of the code change (`9c217ba`) | 291 | 0 | All old and new tests pass |
+| End of the item, with the 3 NFR tests | 294 | 0 | 264 old and 30 new tests; coverage check met |
+
+The second and third run leave out the 3 tests of `PerformanceNfrIntegrationTest` (261 old
+tests), see the finding in `docs/06-tdd-defect-log.md`.
+
+- **Changed or replaced tests:** none. No line of an existing test was changed or removed,
+  because no old behaviour is dropped: the 3-hour limit stays, and no old test gave a member a
+  third booking on one day (table above).
+- **New tests:** 17 test methods (30 runs with parameters and repetitions) in
+  `MemberBookingRulesIntegrationTest` (9), `GroupBookingIntegrationTest` (3),
+  `MaintenanceClosureIntegrationTest` (3), `MemberDailyLimitConcurrencyIntegrationTest` (1) and
+  `BookingControllerIntegrationTest` (1).
+- **Difference from the affected code above:** `ensureWithinDailyLimit` now checks all
+  participants together, first the hours and then the number of bookings. With one check per
+  person, a group request that broke both limits for different people got
+  `DAILY_BOOKING_COUNT` instead of `DAILY_LIMIT` (Cycle 3).
+- **Existing database:** no new table or column; bookings stored before the change are
+  counted by the same rules, so no reset is needed.
 
 ---
 ## 2. Risk Register
@@ -210,3 +237,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | 2026-12-18 | CR-11 refers to SRS v1.24 (v1.20 is KAN-41, v1.21 is KAN-47, v1.22 is KAN-57, v1.23 is KAN-56); tests of KAN-41 added to the affected tests of Section 1.5 | KAN-42 |
 | 2026-12-18 | CD-03 corrected to the client's answer in the meeting of 2026-12-18: a booking trimmed through maintenance counts once, only a booking cancelled or ended through maintenance does not count (SQ-11); `entity/Booking.java` needs no mark for trimmed bookings, so KAN-46 does not depend on KAN-48; search page (`SearchPage.jsx`, `format.js`) added to the affected code | KAN-42 |
 | 2026-12-19 | Main merged (KAN-47 is SRS v1.21, KAN-57 v1.22, KAN-56 v1.23): CR-11 is now SRS v1.24 (CR-11 row, Section 1.5 table header and affected requirements; before the change: v1.23); tests of KAN-47 and KAN-57 added to the affected tests of Section 1.5, none affected | KAN-42 |
+| 2026-12-19 | CR-11 implemented: implementation status with the commits; regression results in Section 1.5 | KAN-46 |
