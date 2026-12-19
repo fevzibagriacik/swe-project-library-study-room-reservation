@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -156,12 +155,9 @@ public class BookingServiceImpl implements BookingService {
     // KAN-47 decision (CR-09): the booker or a listed group member whose name or email contains
     // the text, case ignored.
     private boolean matchesMember(Booking booking, String member) {
-        String text = member.trim().toLowerCase(Locale.ROOT);
         List<User> people = new ArrayList<>(booking.getParticipants());
         people.add(booking.getBooker());
-        return people.stream().anyMatch(person ->
-                person.fullName().toLowerCase(Locale.ROOT).contains(text)
-                        || person.getEmail().toLowerCase(Locale.ROOT).contains(text));
+        return people.stream().anyMatch(person -> person.matches(member));
     }
 
     private MyBookingDto toMyBookingDto(Booking booking, Long memberId, LocalDateTime now) {

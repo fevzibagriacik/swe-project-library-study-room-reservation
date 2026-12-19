@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,10 +35,8 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional(readOnly = true)
     public List<MemberDto> search(String text) {
-        String part = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
         return userRepository.findByRole(Role.MEMBER).stream()
-                .filter(member -> member.fullName().toLowerCase(Locale.ROOT).contains(part)
-                        || member.getEmail().toLowerCase(Locale.ROOT).contains(part))
+                .filter(member -> member.matches(text))
                 .sorted(Comparator.comparing(User::fullName))
                 .map(this::toDto)
                 .toList();

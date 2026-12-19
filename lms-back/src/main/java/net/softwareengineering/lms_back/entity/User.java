@@ -1,5 +1,7 @@
 package net.softwareengineering.lms_back.entity;
 
+import java.util.Locale;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -54,5 +56,12 @@ public class User {
     // Not a getter, so it is not taken for a stored property.
     public String fullName() {
         return firstName + " " + lastName;
+    }
+
+    // KAN-47 and screen 09 (KAN-49): the name or the email contains the text, case ignored.
+    public boolean matches(String text) {
+        String part = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
+        return fullName().toLowerCase(Locale.ROOT).contains(part)
+                || email.toLowerCase(Locale.ROOT).contains(part);
     }
 }
