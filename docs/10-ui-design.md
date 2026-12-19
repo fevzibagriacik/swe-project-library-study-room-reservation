@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33, KAN-56, KAN-52, KAN-49 · Version: 1.3 · Date: 2026-12-19
+Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58 · Version: 1.4 · Date: 2026-12-19
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -301,9 +301,10 @@ usability task UT-11 was removed with it.
   message with a link to 06; list of current and planned closures.
 - **Empty state:** "No current or planned closures."
 - **Rejections:** `INVALID_CLOSURE`; HTTP 404 for a place that does not exist (Section 5).
-- **API:** `POST /api/places/{id}/closures` (planned; HTTP 201 with the stored closure,
-  FS-02); `GET /api/bookings` (planned) for the affected bookings. Listing closures has no
-  endpoint yet (UQ-08). The client confirmed that 06 is enough (UQ-02), so FS-02 stays.
+- **API:** `GET /api/places` for the choice of the place; `POST /api/places/{id}/closures`
+  (KAN-48; HTTP 201 with the stored closure, FS-02); `GET /api/closures` (KAN-48) for the list
+  of current and planned closures; `GET /api/bookings` (KAN-47) for the affected bookings. The
+  client confirmed that 06 is enough (UQ-02), so FS-02 stays.
   A closure cannot be ended early in this version (UQ-07).
 
 ### 4.11 Screen 08 – Staff: closed days
@@ -460,7 +461,7 @@ These are not client questions; they stay open for the team and are settled in l
 
 | ID | Topic |
 |----|-------|
-| UQ-08 | Endpoints and reason codes the screens need but the SRS does not list yet: login; list of closures; list of closed days; member search and warning list; reason codes for a past closed day, a day that is already closed, and a report range with the end before the start. |
+| UQ-08 | Endpoints and reason codes the screens need but the SRS does not list yet: login; list of closures; list of closed days; member search and warning list; reason codes for a past closed day, a day that is already closed, and a report range with the end before the start. Settled so far: login (KAN-34, KAN-53); closed days with `PAST_DAY` and `ALREADY_CLOSED` (KAN-57); list of closures, `GET /api/closures` (KAN-48); member search and warning list (KAN-49); report range, HTTP 400 without a reason code (KAN-50). |
 | UQ-09 | Floor plans: the place model (KAN-27) has code, type, floor, capacity and accessibility, but no area and no position. Proposal: the frontend keeps a static layout file (place code → area and position on the plan), derived from profile 1.5; no change to the API. Alternative: add an `area` field to the place model. |
 
 ## 8. Reviews
@@ -486,7 +487,7 @@ These are not client questions; they stay open for the team and are settled in l
 | 04 My bookings | | | | |
 | 05 Message box | KAN-52 | Yes, with differences | (1) The received time shows the year ("Sat, 19 Dec 2026, 12:52"), like the dates on 02d and 04; the wireframe shows "Mon 14 Dec, 09:05". (2) The message text is built on the server with the day as "2026-12-21" and is shorter than the examples (for example "Your booking I-05 on 2026-12-21, 10:00–12:00 was cancelled by the library. Its hours do not count toward your daily limit."). (3) "See booking" opens My bookings (04) without marking the booking. Kept for now; the team decides whether to change them | 2026-12-19 |
 | 06 Staff: all bookings | | | | |
-| 07 Staff: close a place | | | | |
+| 07 Staff: close a place | KAN-58 | Yes, with differences | (1) The table "Screen 06 after the closure" is not on the page: in the wireframe it shows what the link to 06 opens (FS-02, UQ-02). (2) The place is an input with suggestions from the place catalogue; the type, floor and size of the chosen place are shown below it, so that staff see which place they close. (3) The dates are the browser's own date fields, so their format follows the browser language, as on 03; the hours are lists with 08:00–22:00. (4) "Closures" opens with the tab "Close a place"; the closed days of KAN-57 moved into the second tab, as in the wireframes 07 and 08. | 2026-12-19 |
 | 08 Staff: closed days | | | | |
 | 09 Staff: members | KAN-49 | Yes, with differences | (1) The warnings of a member open in a panel below the table with the button *Warnings…* in each row, instead of a panel beside the table for the selected row. (2) The reason is a field in that panel with the button *Add warning*, not a separate dialog with *Save warning* and *Back*. (3) The state has no date ("Blocked since Fri 11 Dec"): the block is stored as a state only (KAN-49 decision). (4) The email is a column of its own instead of a line under the name. (5) The note that future bookings stay is shown in the message after blocking. Kept; the team decides whether to change them | 2026-12-19 |
 | 10 Staff: usage report | KAN-50 | Yes, with differences | (1) From and To are the browser's own date fields, so their format follows the browser language (as on 03). (2) The default range is the last 7 days including today; the wireframe shows one week without a rule. (3) The day has the year ("Sat, 19 Dec 2026"), as on 02d and 04. (4) On a phone the table stays a table instead of one card per row, and the menu is shown in rows (screen 11). Kept; the team decides whether to change them | 2026-12-19 |
@@ -506,3 +507,4 @@ These are not client questions; they stay open for the team and are settled in l
 | 1.1 | 2026-12-19 | Screen 03 with group members implemented: API and phone layout in Section 4.6, first row of the UI review (Section 9) | KAN-56 |
 | 1.2 | 2026-12-19 | Screen 05 implemented: rejection for another member's message replaced (no request opens a single message; staff get 403), API no longer planned, row 05 of the UI review (Section 9) | KAN-52 |
 | 1.3 | 2026-12-19 | Screen 09 implemented: API no longer planned (Section 4.12), row 09 of the UI review (Section 9) | KAN-49 |
+| 1.4 | 2026-12-19 | Screen 07 implemented: API in Section 4.10, UQ-08 updated, row 07 of the UI review (Section 9) | KAN-58 |

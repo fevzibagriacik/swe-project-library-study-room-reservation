@@ -12,7 +12,8 @@ import {
 // Screen 06 (docs/10-ui-design.md, Section 4.9), KAN-47: the staff start page. All bookings of
 // one day with the filters date (default today), place, member and state; staff cancel any
 // Confirmed booking that has not ended and must choose whether its hours count (no default,
-// CR-08). For a group booking the one choice applies to every group member (UQ-06).
+// CR-08). For a group booking the one choice applies to every group member (UQ-06). The page also
+// shows the bookings affected by a closure (FS-02); initialDate is the day of the closure (KAN-58).
 
 const STATE_LABELS = {
   CONFIRMED: 'Confirmed',
@@ -31,9 +32,9 @@ function bookingLabel(booking) {
   return `${booking.placeCode}, ${day} ${timePart(booking.start)}–${timePart(booking.end)}`
 }
 
-export default function StaffBookingsPage({ onUnauthorized }) {
+export default function StaffBookingsPage({ initialDate, onUnauthorized }) {
   const [filters, setFilters] = useState(() => ({
-    date: getTodayIsoDate(),
+    date: initialDate || getTodayIsoDate(),
     place: '',
     member: '',
     state: '',

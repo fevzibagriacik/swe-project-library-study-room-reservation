@@ -173,6 +173,23 @@ export async function enterClosedDay(date) {
   return response.json()
 }
 
+// REQ-S-01: every place of the catalogue, sorted by code (screen 07 chooses one of them).
+export async function fetchPlaces() {
+  return getJson('/api/places')
+}
+
+// REQ-U-07, REQ-S-19 (KAN-58): the current and planned closures, sorted by start; staff only.
+export async function fetchClosures() {
+  return getJson('/api/closures')
+}
+
+// REQ-U-07, REQ-S-19, FS-02 (KAN-58): staff close a place; start and end are local date and time
+// ("2026-12-17T10:00"). The answer is the stored closure, without the affected bookings.
+export async function closePlace(placeId, start, end) {
+  const response = await post(`/api/places/${placeId}/closures`, { start, end })
+  return response.json()
+}
+
 // Screen 09, REQ-S-21 (KAN-49): staff find members by a part of the name or the email; each
 // member comes with the block state and the number of warnings.
 export async function fetchMembers(search) {
