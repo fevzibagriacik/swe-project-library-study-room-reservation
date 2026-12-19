@@ -1,8 +1,9 @@
 package net.softwareengineering.lms_back.service.impl;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,18 +28,14 @@ public class UsageReportServiceImpl implements UsageReportService {
     public UsageReportDto usage(LocalDate from, LocalDate to) {
         // IR-08: only Confirmed bookings count; a Completed booking is a stored Confirmed one that has
         // ended. A group booking and a relocated booking are one stored booking, so they count once.
-        List<Booking> bookings = bookingRepository.findByStartGreaterThanEqualAndStartBefore(
-                        from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
-                .filter(booking -> booking.getState() == BookingState.CONFIRMED)
-                .toList();
+        List<Booking> bookings = bookingRepository.findByStateAndStartGreaterThanEqualAndStartBefore(
+                BookingState.CONFIRMED, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        Map<LocalDate, List<Booking>> byDay = bookings.stream()
+                .collect(Collectors.groupingBy(booking -> booking.getStart().toLocalDate()));
 
-        List<UsageCountDto> days = new ArrayList<>();
-        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
-            LocalDate date = day;
-            days.add(count(date, bookings.stream()
-                    .filter(booking -> booking.getStart().toLocalDate().equals(date))
-                    .toList()));
-        }
+        List<UsageCountDto> days = from.datesUntil(to.plusDays(1))
+                .map(day -> count(day, byDay.getOrDefault(day, List.of())))
+                .toList();
         return new UsageReportDto(from, to, days, count(null, bookings));
     }
 
