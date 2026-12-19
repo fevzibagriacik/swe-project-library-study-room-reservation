@@ -356,4 +356,18 @@ class GroupBookingIntegrationTest {
 
         assertRejected(BookingRejectionReason.DAILY_BOOKING_COUNT, g03, booker, "10:00", "11:00", group(4));
     }
+
+    // REQ-S-11, DT-01 (R11 before R11a): the hours of the whole group come before the number of
+    // bookings. One person has 2 bookings (2 hours), another one 3 hours; the 1-hour group booking
+    // breaks the booking limit of the first and the hour limit of the second. Both directions,
+    // so the result does not depend on the order in which the people are checked.
+    @ParameterizedTest(name = "{0} has 2 bookings, {1} has 3 hours: DAILY_LIMIT")
+    @CsvSource({BOOKER_EMAIL + ", ali.demir@library.test", "ali.demir@library.test, " + BOOKER_EMAIL})
+    void dailyLimitOfOneMemberComesBeforeBookingCountOfAnother(String twoBookings, String threeHours) {
+        bookingService.create(placeId("S-012"), memberId(twoBookings), at("08:00"), at("09:00"), List.of());
+        bookingService.create(placeId("S-012"), memberId(twoBookings), at("12:00"), at("13:00"), List.of());
+        bookingService.create(placeId("S-012"), memberId(threeHours), at("14:00"), at("17:00"), List.of());
+
+        assertRejected(BookingRejectionReason.DAILY_LIMIT, g03, booker, "10:00", "11:00", group(4));
+    }
 }

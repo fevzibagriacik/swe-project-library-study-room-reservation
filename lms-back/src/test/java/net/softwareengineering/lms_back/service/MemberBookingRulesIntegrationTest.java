@@ -283,4 +283,24 @@ class MemberBookingRulesIntegrationTest {
 
         assertDoesNotThrow(() -> bookingService.create(i05, member, at("15:00"), at("16:00"), List.of()));
     }
+
+    // ---- CR-11: order of the two daily limits and the next checks (REQ-S-22, DT-01) ----
+
+    // R11 before R11a: 2 bookings with 3 hours, so one more hour breaks both limits.
+    @Test
+    void dailyLimitComesBeforeDailyBookingCount() {
+        bookingService.create(seat12, member, at("09:00"), at("11:00"), List.of());
+        bookingService.create(seat12, member, at("12:00"), at("13:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("15:00"), at("16:00"));
+    }
+
+    // R11a before R15 and R16: the third booking is for a place and an hour that are taken.
+    @Test
+    void dailyBookingCountComesBeforeOverlap() {
+        bookingService.create(seat12, member, at("09:00"), at("10:00"), List.of());
+        bookingService.create(seat12, member, at("12:00"), at("13:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, seat12, at("12:00"), at("13:00"));
+    }
 }
