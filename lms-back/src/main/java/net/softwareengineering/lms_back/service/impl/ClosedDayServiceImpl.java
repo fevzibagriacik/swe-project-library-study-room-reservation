@@ -22,6 +22,7 @@ import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.ClosedDayRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.service.ClosedDayService;
+import net.softwareengineering.lms_back.service.MessageService;
 
 // REQ-S-20, REQ-U-08 (KAN-57): closed days entered by staff.
 @Service
@@ -31,6 +32,7 @@ public class ClosedDayServiceImpl implements ClosedDayService {
     private final ClosedDayRepository closedDayRepository;
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
+    private final MessageService messageService;
     private final Clock clock;
 
     @Override
@@ -69,6 +71,8 @@ public class ClosedDayServiceImpl implements ClosedDayService {
                 .toList();
         confirmed.forEach(booking -> booking.cancel(CancelReason.CLOSED_DAY, false));
         bookingRepository.saveAll(confirmed);
+        // REQ-S-26: every listed person of a cancelled booking gets a message.
+        confirmed.forEach(messageService::bookingCancelledForClosedDay);
         return confirmed.size();
     }
 

@@ -17,6 +17,7 @@ import net.softwareengineering.lms_back.entity.PlaceType;
 import net.softwareengineering.lms_back.mapper.PlaceMapper;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.ClosedDayRepository;
+import net.softwareengineering.lms_back.repository.ClosureRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.rules.BookingTimeRules;
 import net.softwareengineering.lms_back.service.PlaceService;
@@ -28,6 +29,7 @@ public class PlaceServiceImpl implements PlaceService {
     private final PlaceRepository placeRepository;
     private final BookingRepository bookingRepository;
     private final ClosedDayRepository closedDayRepository;
+    private final ClosureRepository closureRepository;
     private final BookingTimeRules bookingTimeRules;
 
     @Override
@@ -62,8 +64,10 @@ public class PlaceServiceImpl implements PlaceService {
 
         Set<Long> busy = Set.copyOf(bookingRepository.findPlaceIdsWithOverlappingBooking(
                 BookingState.CONFIRMED, from, to));
+        // REQ-S-03, REQ-S-19: a place closed for maintenance in a part of the interval is not free.
+        Set<Long> closed = Set.copyOf(closureRepository.findPlaceIdsClosedBetween(from, to));
         return getPlaces(type, floor).stream()
-                .filter(place -> !busy.contains(place.getId()))
+                .filter(place -> !busy.contains(place.getId()) && !closed.contains(place.getId()))
                 .toList();
     }
 }

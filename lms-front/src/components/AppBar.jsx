@@ -6,6 +6,9 @@ export default function AppBar({
   onNavigateSearch,
   onNavigateMyBookings,
   onNavigateClosures,
+  onNavigateUsageReport,
+  onNavigateMessages,
+  unreadCount = 0,
   onLogout,
 }) {
   const isMember = user?.role === 'MEMBER'
@@ -23,11 +26,11 @@ export default function AppBar({
 
       {isStaff && (
         // KAN-47, screen 06: the staff menu is shown only to staff. Closures (closed days,
-        // KAN-57) is here; members and the usage report follow in KAN-49 and KAN-50.
+        // KAN-57) and the usage report (KAN-50) are here; members follow in KAN-49.
         <nav className="appbar-nav" aria-label="Staff navigation">
           <button
             type="button"
-            className={`nav-link${page !== 'closures' ? ' active' : ''}`}
+            className={`nav-link${page !== 'closures' && page !== 'report' ? ' active' : ''}`}
             onClick={onNavigateSearch}
           >
             All bookings
@@ -42,9 +45,13 @@ export default function AppBar({
           <span className="nav-link disabled" title="Planned in a later work item">
             Members
           </span>
-          <span className="nav-link disabled" title="Planned in a later work item">
+          <button
+            type="button"
+            className={`nav-link${page === 'report' ? ' active' : ''}`}
+            onClick={onNavigateUsageReport}
+          >
             Usage report
-          </span>
+          </button>
         </nav>
       )}
 
@@ -52,7 +59,7 @@ export default function AppBar({
         <nav className="appbar-nav" aria-label="Primary navigation">
           <button
             type="button"
-            className={`nav-link${page !== 'myBookings' ? ' active' : ''}`}
+            className={`nav-link${page !== 'myBookings' && page !== 'messages' ? ' active' : ''}`}
             onClick={onNavigateSearch}
           >
             Find a place
@@ -64,9 +71,16 @@ export default function AppBar({
           >
             My bookings
           </button>
-          <span className="nav-link disabled" title="Planned in a later work item">
+          {/* KAN-52, CR-10: the number of new messages is shown on every member page. */}
+          <button
+            type="button"
+            className={`nav-link${page === 'messages' ? ' active' : ''}`}
+            onClick={onNavigateMessages}
+            aria-label={unreadCount > 0 ? `Messages, ${unreadCount} new` : 'Messages'}
+          >
             Messages
-          </span>
+            {unreadCount > 0 && <span className="count-badge">{unreadCount}</span>}
+          </button>
         </nav>
       )}
 

@@ -52,15 +52,20 @@ client's facts are elicitation results, not changes; they are listed in
 | CR-08 | 2026-12-05 | Library Manager (simulated), SQ-07, SQ-11, SQ-13 | Exceptions to "cancelled hours count toward the daily limit" (Q-04): hours lost through maintenance (no free place, or closure of a booking in use) never count; for other cancellations by staff (for example a no-show), staff decide in each case whether the hours count | Hours lost through maintenance are not the member's fault; staff judge the other cases | Q-04, BR-05, BR-14 → REQ-C6, REQ-C9, REQ-C10 | The daily-limit calculation must know why a booking was cancelled; the staff cancel function needs a "counts toward the limit" choice. No code or tests yet | Accepted by the client, 2026-12-05 (SQ-07, SQ-11, SQ-13) | Code not started |
 | CR-09 | 2026-12-14 | Library Manager (simulated), client review of the wireframes (UQ-04) | Any member listed in a group booking may cancel it, and the group booking appears in the booking list of every listed member (before: only the booker or staff may cancel, and the list shows only the member's own bookings) | Group hours count toward the daily limit of every group member (KAN-22 session, 2026-12-05); a member of the group who learns that the group cannot come should be able to free the room | BR-11, REQ-C3 → REQ-U-04, REQ-U-05, REQ-S-15, REQ-S-24, REQ-S-26 | The cancel check and the booking list also look at the group members; the booker and the other group members get a message (REQ-S-26) and the hours count for all of them (Q-04). Screen 04 shows the group booking with Cancel. Cancellation is not implemented yet, so no code or tests change | Accepted by the client, 2026-12-14 (UQ-04) | SRS v1.10, wireframes v1.0 (KAN-33); code not started |
 | CR-10 | 2026-12-14 | Library Manager (simulated), client review of the wireframes (UQ-05); marking as read: team decision | New messages are marked, and the menu shows the number of new messages (client request). Opening the message box marks all messages as read (team decision, 2026-12-14; the client did not say when a message counts as read, see `docs/04-client-reviews.md`, Section 5) | Members should notice at once that one of their bookings was changed | REQ-U-12 → REQ-S-26; SRS 8.2 | A message gets a read state; new endpoint `GET /api/messages/mine/unread-count`; `GET /api/messages/mine` marks the messages as read. The message box is not implemented yet, so no code or tests change | Marking and count accepted by the client, 2026-12-14 (UQ-05); marking as read on opening decided by the team, 2026-12-14 | SRS v1.10, wireframes v1.0 (KAN-33); code not started |
+| CR-11 | 2026-12-18 | Library Manager (simulated, role-played by Serhat), meeting of the client with the team on 2026-12-18: change challenge (1) of the proposal (Section 14) | A member may hold at most 2 counted bookings per day of use, across all place types, in addition to the 3-hour limit; a third booking is rejected with the new reason code `DAILY_BOOKING_COUNT`. Before: only the 3-hour limit (REQ-S-11), so for example 09:00–10:00, 12:00–13:00 and 15:00–16:00 could be booked on one day | Client decision in the meeting. The client rejected challenge (2) (no staff approval of bookings) and chose (1); the counting details are team proposals that the client accepted in the same meeting (Section 1.5) | REQ-S-11 (version 3), REQ-S-12 (version 2), REQ-S-22 (version 4), FS-01, DT-01 (C11a, R11a) | Rule already in the code: the daily limit of KAN-36 (`BookingServiceImpl.ensureWithinDailyLimit`, extended to group members in KAN-40) counts only hours. Old and new criteria, tests and code: Section 1.5 | Accepted by the client, 2026-12-18 (meeting) | SRS v1.24 (KAN-42); code and regression tests planned in KAN-46 |
 
 ### 1.4 Notes
 
 - CR-01 … CR-10 happened before the affected rules were implemented (CR-09 and CR-10 change
-  cancellation and the message box, which are later items). The course guide also asks for a
-  change that affects an existing implemented rule; that change is still to come.
+  cancellation and the message box, which are later items). CR-11 is the change that
+  affects an existing implemented rule, as the course guide asks: the daily limit of KAN-36
+  counts only hours, and CR-11 adds a limit on the number of bookings.
 - The proposal (Section 14) plans two change challenges: (1) at most two reservations per
-  member per day, (2) an approval step (state Requested) for one room category. The client
-  decides which one is introduced and when. Neither has been requested yet.
+  member per day, (2) an approval step (state Requested) for one room category. In the
+  meeting of 2026-12-18 the client rejected (2) and chose (1) (CR-11). An earlier version of
+  this log (KAN-42, 2026-12-16) said that the client had chosen (2) in a session on
+  2026-12-16; that session did not take place, and the text was corrected after the review of
+  pull request #34.
 - Client profile 1.14 (rule 5) and interview finding F-08 said that the profile would get
   a new version after the interview. On 2026-12-04 the team decided to keep profile v1.2
   as the baseline: Section 1 of `docs/04-client-reviews.md` is not changed, and the rules
@@ -79,6 +84,82 @@ client's facts are elicitation results, not changes; they are listed in
 
 ---
 
+### 1.5 CR-11 impact analysis: at most 2 bookings per day
+
+**Choice, date and how it was given.** On 2026-12-18 the team met the client (Library
+Manager, simulated, role-played by Serhat). The client said that bookings need no staff
+approval, so challenge (2) is not introduced, and chose challenge (1) of the proposal
+(Section 14): a member may make at most 2 bookings per day. The team proposed how the
+bookings are counted (CD-01 … CD-08 below); the client accepted all proposals in the same
+meeting. The answers are recorded in Section 5 of `docs/04-client-reviews.md`. The
+implementation follows in KAN-46.
+
+**Details decided in the meeting** (team proposals, accepted by the client on 2026-12-18):
+
+| ID | Question | Decision | Follows |
+|----|----------|----------|---------|
+| CD-01 | Does the 3-hour limit stay? | Yes. Both limits apply: at most 3 hours and at most 2 bookings per day | REQ-S-11 |
+| CD-02 | Does a booking the member cancelled count? | Yes, as its hours do; otherwise a member could book and cancel again and again | Q-04 |
+| CD-03 | Does a booking cancelled by staff count? | Staff choose each time, with the same choice as for the hours. A booking cancelled or ended through maintenance never counts; a booking trimmed through maintenance counts once | SQ-07, SQ-11, CR-08 |
+| CD-04 | How does a group booking count? | As one booking for every group member | SQ-15 |
+| CD-05 | On which day does a booking count? | On the day the place is used, not the day the booking is made | SQ-02 |
+| CD-06 | Does a relocated booking count again? | No. It stays the same booking and counts once | REQ-S-19 |
+| CD-07 | Which place types? | All: seats, individual rooms and group rooms together, at most 2 bookings a day | Q-02 |
+| CD-08 | What does the member see? | The reason only, for example "You can make at most 2 bookings for this day"; no other place or time is suggested | SQ-04 |
+
+Team decision (not asked, because it changes no outcome for the member): when a request
+breaks both limits, the hour limit is checked first and the reason is `DAILY_LIMIT`.
+
+**Old and new acceptance criteria.**
+
+| Requirement | Before (SRS v1.23) | After (SRS v1.24, requirement version raised by one) |
+|-------------|--------------------|------------------------------------------|
+| REQ-S-11 Daily limit | Counted hours above 3 on the day of use are rejected with `DAILY_LIMIT`; there is no limit on the number of bookings | As before, and a third counted booking on the day of use is rejected with `DAILY_BOOKING_COUNT` (counting as in CD-02 … CD-07). Example: with 09:00–10:00 and 12:00–13:00 booked, 15:00–16:00 is rejected |
+| REQ-S-12 Simultaneous requests of one member | Two concurrent 1-hour requests of a member with 2 hours booked: at most one succeeds | Also: two concurrent requests of a member with 1 booking: at most one succeeds, the other is rejected with `DAILY_BOOKING_COUNT` |
+| REQ-S-22 Rejection reason | Step 8 gives `DAILY_LIMIT` | Step 8 gives `DAILY_LIMIT`, then `DAILY_BOOKING_COUNT` |
+
+**Affected requirements.** Revised in SRS v1.24: REQ-S-11, REQ-S-12 and REQ-S-22 (version
+raised by one, source CR-11), FS-01 (post-condition, side effects, error outcomes) and DT-01
+(new condition C11a and column R11a; the other columns keep their numbers). Not changed:
+REQ-S-15, REQ-S-18 (staff already choose whether a cancelled booking counts; the choice now
+covers the booking as well as its hours), REQ-S-19, REQ-S-20, REQ-S-24 and REQ-S-25 (the usage
+report already counts bookings). The state diagram (`docs/03-uml.md`, Section 4) does not
+change, because no new booking state is needed.
+
+**Affected tests** (all in `lms-back/src/test/java/net/softwareengineering/lms_back`). No
+existing test gives a member a third booking on one day, so all of them stay valid:
+
+| Test | Effect |
+|------|--------|
+| `service/MemberBookingRulesIntegrationTest` | Stays: every test gives the member at most 2 bookings on one day. New tests (KAN-46): third booking rejected with `DAILY_BOOKING_COUNT`; cancelled booking counts; staff cancellation counts or not as staff chose; maintenance never counts; booking counts on the day of use; `DAILY_LIMIT` comes before `DAILY_BOOKING_COUNT` |
+| `service/GroupBookingIntegrationTest` | Stays: a group member has at most one group booking and one other booking on a day. New test: a group booking is rejected with `DAILY_BOOKING_COUNT` if one group member already has 2 bookings |
+| `service/MemberDailyLimitConcurrencyIntegrationTest` | Stays: the member has 1 booking (2 hours) and sends two 1-hour requests; the second one still breaks the hour limit first (`DAILY_LIMIT`). New test: two concurrent requests of a member with 1 booking and enough hours, exactly one succeeds |
+| `service/BookingServiceIntegrationTest`, `service/BookingConcurrencyIntegrationTest`, `controller/BookingControllerIntegrationTest`, `controller/FreePlaceSearchIntegrationTest` | Not affected: each member has at most 2 bookings on a day |
+| `service/BookingCancellationIntegrationTest` (KAN-41, KAN-47), `controller/BookingCancellationApiIntegrationTest` (KAN-41) | Not affected: through the booking service each member gets at most 2 bookings on one day; the other bookings are stored directly |
+| `controller/MyBookingsApiIntegrationTest` (KAN-41) | Not affected: its bookings are stored directly in the repository, so the booking checks do not run |
+| `controller/StaffBookingsApiIntegrationTest` (KAN-47), `controller/ClosedDaysApiIntegrationTest` (KAN-57), `controller/FreePlaceSearchIntegrationTest#noPlaceIsListedOnAClosedDay` (KAN-57) | Not affected: their bookings are stored directly in the repository, or no booking is made |
+| `service/ClosedDayBookingRulesIntegrationTest` (KAN-57) | Not affected: through the booking service a member gets at most 2 bookings on one day; `dailyLimitComesBeforeClosedDay` still expects `DAILY_LIMIT` (hours first) |
+| `nfr/PerformanceNfrIntegrationTest` | Not affected: every booked member holds one booking a day, and every measured request is sent by a different member |
+| `rules/BookingTimeRulesTest`, `rules/GroupMemberRulesTest` | Not affected (no stored bookings) |
+
+**Affected code** (`lms-back/src/main/java/net/softwareengineering/lms_back` and `lms-front`):
+
+| File | Effect |
+|------|--------|
+| `service/impl/BookingServiceImpl.java` | `ensureWithinDailyLimit` also counts the bookings of every participant on the day of use, after the hours; above 2 the request is rejected with `DAILY_BOOKING_COUNT` |
+| `entity/Booking.java` | `countsTowardLimit` already decides whether a cancelled booking counts; the same value decides whether it counts as a booking. A booking trimmed through maintenance stays Confirmed, so it counts once without a new field (CD-03, SQ-11) |
+| `exception/DailyLimitException.java` or a new exception | Carries the reason `DAILY_BOOKING_COUNT` |
+| `repository/BookingRepository.java` | `findByMemberStartingBetween` already returns the bookings of a member on a day; no new query is needed |
+| `exception/BookingRejectionReason.java` | New code `DAILY_BOOKING_COUNT` |
+| `lms-front/src/api/rejectionMessages.js` | Text for `DAILY_BOOKING_COUNT`: "You can make at most 2 bookings for this day" |
+| `lms-front/src/pages/SearchPage.jsx`, `lms-front/src/utils/format.js` | Since KAN-41 the search page shows "Your booked hours on <day>: n of 3" (UQ-01, `countedHoursOnDay`, `DAILY_LIMIT_HOURS`). It also shows the counted bookings of the day, for example "1 of 2 bookings", so that a member who still has hours left sees why a third booking is rejected; the count follows the same rules as REQ-S-11 |
+
+**Regression plan (KAN-46).** Before the change, all tests pass. The new tests for the
+booking limit are written first and fail (Red), then the code is changed (Green). At the end,
+all old tests pass without change, which shows that the hour limit, the group rules and the
+other booking rules behave as before. The results are linked here when KAN-46 is done.
+
+---
 ## 2. Risk Register
 
 Likelihood and impact use the scale of the proposal: Low, Medium, High.
@@ -124,3 +205,8 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | 2026-12-07 | R-04 mitigation and "Last reviewed" after the independent review; IR-05 added to R-03 "Related"; note in Section 1.4 | KAN-20 |
 | 2026-12-14 | R-01 mitigation implemented and verified: `IMMEDIATE` transactions (AD-07) and a multi-threaded integration test; "Last reviewed" set | KAN-31 |
 | 2026-12-14 | CR-09 (group members may cancel a group booking, UQ-04) and CR-10 (new messages marked, UQ-05) from the client review of the wireframes; note in Section 1.4 | KAN-33 |
+| 2026-12-16 | CR-11 (approval step for individual room bookings, change challenge 2) with impact analysis in the new Section 1.5; notes in Section 1.4 updated | KAN-42 |
+| 2026-12-18 | CR-11 rewritten after the meeting with the client on 2026-12-18: the client rejected challenge (2) and chose (1), at most 2 bookings per day; details CD-01 … CD-08 accepted; Sections 1.3, 1.4 and 1.5 corrected (no client session took place on 2026-12-16) | KAN-42 |
+| 2026-12-18 | CR-11 refers to SRS v1.24 (v1.20 is KAN-41, v1.21 is KAN-47, v1.22 is KAN-57, v1.23 is KAN-56); tests of KAN-41 added to the affected tests of Section 1.5 | KAN-42 |
+| 2026-12-18 | CD-03 corrected to the client's answer in the meeting of 2026-12-18: a booking trimmed through maintenance counts once, only a booking cancelled or ended through maintenance does not count (SQ-11); `entity/Booking.java` needs no mark for trimmed bookings, so KAN-46 does not depend on KAN-48; search page (`SearchPage.jsx`, `format.js`) added to the affected code | KAN-42 |
+| 2026-12-19 | Main merged (KAN-47 is SRS v1.21, KAN-57 v1.22, KAN-56 v1.23): CR-11 is now SRS v1.24 (CR-11 row, Section 1.5 table header and affected requirements; before the change: v1.23); tests of KAN-47 and KAN-57 added to the affected tests of Section 1.5, none affected | KAN-42 |

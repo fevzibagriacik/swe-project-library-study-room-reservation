@@ -30,8 +30,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.entity.ClosedDay;
+import net.softwareengineering.lms_back.entity.Closure;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.ClosedDayRepository;
+import net.softwareengineering.lms_back.repository.ClosureRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.seed.UserSeedLoader;
@@ -74,10 +76,14 @@ class FreePlaceSearchIntegrationTest {
     @Autowired
     private ClosedDayRepository closedDayRepository;
 
+    @Autowired
+    private ClosureRepository closureRepository;
+
     @BeforeEach
     void setUp() {
         bookingRepository.deleteAll();
         closedDayRepository.deleteAll();
+        closureRepository.deleteAll();
     }
 
     // Stored directly, so the test data does not depend on the booking rules.
@@ -218,5 +224,23 @@ class FreePlaceSearchIntegrationTest {
                         .param("start", "10:00").param("end", "12:00"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(324));
+    }
+
+    // REQ-S-03, REQ-S-19 (KAN-48): a place closed for maintenance in a part of the interval is not
+    // listed; after the closure it is listed again.
+    @Test
+    void aPlaceClosedInTheIntervalIsNotListed() throws Exception {
+        closureRepository.save(new Closure(null, placeRepository.findByCode("G-05").orElseThrow(),
+                LocalDateTime.of(DAY, LocalTime.of(10, 0)), LocalDateTime.of(DAY, LocalTime.of(14, 0)),
+                userRepository.findByEmail(UserSeedLoader.MANAGER_EMAIL).orElseThrow(),
+                LocalDateTime.of(2026, 12, 14, 8, 0)));
+
+        search("13:00", "15:00", "type", "GROUP_ROOM")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(15))
+                .andExpect(jsonPath("$[*].code", not(hasItem("G-05"))));
+        search("14:00", "16:00", "type", "GROUP_ROOM")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].code", hasItem("G-05")));
     }
 }

@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33 · Version: 1.0 · Date: 2026-12-14
+Jira: KAN-33, KAN-56, KAN-52 · Version: 1.2 · Date: 2026-12-19
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -216,7 +216,9 @@ usability task UT-11 was removed with it.
   of REQ-S-22, texts in Section 5). Only the reason is shown; no other place or time is
   suggested (SQ-04, REQ-S-22). Nothing is booked. A place that does not exist → HTTP 404
   (Section 5).
-- **API:** `POST /api/bookings` with place, date, start, end and group members (planned).
+- **API:** `POST /api/bookings` with place, start, end and, for a group room, `groupMembers`
+  (every person with name and email, the booker first; KAN-40, KAN-56).
+- **On a phone (screen 11):** one card per person, with the name above the email.
 
 ### 4.7 Screen 04 – My bookings
 
@@ -256,9 +258,10 @@ usability task UT-11 was removed with it.
   is a team decision, not the client's).
 - **Empty state:** "You have no messages. You get a message here when library staff or a
   closure change one of your bookings."
-- **Rejections:** another member's message → 403.
-- **API:** `GET /api/messages/mine` (planned; marks the messages as read) and
-  `GET /api/messages/mine/unread-count` (planned) for the number in the menu (SRS 8.2).
+- **Rejections:** none for the member: the box shows only their own messages and no request
+  opens a single message; staff get 403 (team decision 2026-12-19, KAN-52).
+- **API:** `GET /api/messages/mine` (marks the messages as read) and
+  `GET /api/messages/mine/unread-count` for the number in the menu (SRS 8.2), KAN-52.
 
 ### 4.9 Screen 06 – Staff: all bookings
 
@@ -348,7 +351,7 @@ usability task UT-11 was removed with it.
 - **Empty state:** days without bookings show 0.
 - **Rejections:** end before start → "The end date must not be before the start date." (no
   reason code in the SRS, UQ-08).
-- **API:** `GET /api/reports/usage?from=&to=` (planned).
+- **API:** `GET /api/reports/usage?from=&to=`.
 
 ### 4.14 Screen 11 – Phone layout
 
@@ -478,14 +481,14 @@ These are not client questions; they stay open for the team and are settled in l
 |--------|---------------------------|------------------------|--------------------------|------|
 | 01 Login | | | | |
 | 02d / 02 Find a place: list and floors (02b, 02c) | | | | |
-| 03 Create booking | | | | |
+| 03 Create booking | KAN-39, PR #30 (seats, individual rooms); KAN-56, PR #44 (group members) | Yes, with differences | (1) The confirmation is shown on the search page (02d) instead of My bookings (04) as in wireframe 03: behaviour since KAN-39, kept in KAN-56; the team decides whether to move it. (2) Date, From and To are the browser's own date and time fields, so their format follows the browser language: kept. (3) On a phone the menu is shown in rows, not behind ☰: belongs to screen 11, not changed in KAN-56. | 2026-12-19 |
 | 04 My bookings | | | | |
-| 05 Message box | | | | |
+| 05 Message box | KAN-52 | Yes, with differences | (1) The received time shows the year ("Sat, 19 Dec 2026, 12:52"), like the dates on 02d and 04; the wireframe shows "Mon 14 Dec, 09:05". (2) The message text is built on the server with the day as "2026-12-21" and is shorter than the examples (for example "Your booking I-05 on 2026-12-21, 10:00–12:00 was cancelled by the library. Its hours do not count toward your daily limit."). (3) "See booking" opens My bookings (04) without marking the booking. Kept for now; the team decides whether to change them | 2026-12-19 |
 | 06 Staff: all bookings | | | | |
 | 07 Staff: close a place | | | | |
 | 08 Staff: closed days | | | | |
 | 09 Staff: members | | | | |
-| 10 Staff: usage report | | | | |
+| 10 Staff: usage report | KAN-50 | Yes, with differences | (1) From and To are the browser's own date fields, so their format follows the browser language (as on 03). (2) The default range is the last 7 days including today; the wireframe shows one week without a rule. (3) The day has the year ("Sat, 19 Dec 2026"), as on 02d and 04. (4) On a phone the table stays a table instead of one card per row, and the menu is shown in rows (screen 11). Kept; the team decides whether to change them | 2026-12-19 |
 
 ## 10. Change history
 
@@ -499,3 +502,5 @@ These are not client questions; they stay open for the team and are settled in l
 | 0.6 | 2026-12-12 | Self-review: From list for today starts at the current hour (REQ-S-08); free-place count on 11 matches 02 | KAN-33 |
 | 0.7 | 2026-12-13 | Pull request review: screen 07 aligned with FS-02 (affected bookings shown in 06); HTTP 404 texts; usability tasks linked to NFR-03 (UT-07) and NFR-04 (new UT-12); booking window before `ENDED` in Section 5 (REQ-S-22, D-06); SRS v1.5; REQ-S-26 for screen 06 | KAN-33 |
 | 1.0 | 2026-12-14 | Client review of v0.7 (Section 7, `docs/04-client-reviews.md` Section 5): blue colour scheme and dark mode with a switch in the menu, dark PNG of every screen (UQ-12); list view 02d is the start page (UQ-10); booked hours "1 of 3" on 02d, 02 and 11 (UQ-01); quick booking, screen 02e and UT-11 removed (UQ-11); group bookings in every group member's list, any group member can cancel (UQ-04, CR-09); new messages marked and counted in the menu (UQ-05, CR-10); answers to UQ-02, UQ-03, UQ-06 and UQ-07 recorded; SRS v1.10 | KAN-33 |
+| 1.1 | 2026-12-19 | Screen 03 with group members implemented: API and phone layout in Section 4.6, first row of the UI review (Section 9) | KAN-56 |
+| 1.2 | 2026-12-19 | Screen 05 implemented: rejection for another member's message replaced (no request opens a single message; staff get 403), API no longer planned, row 05 of the UI review (Section 9) | KAN-52 |

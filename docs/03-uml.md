@@ -240,7 +240,8 @@ stateDiagram-v2
 - A Cancelled or Completed booking cannot be cancelled again (`NOT_CANCELLABLE`, REQ-S-17).
 
 **Not shown:** the state Requested. The proposal (Section 14) names an approval step as a
-possible change challenge; if the client chooses it, this diagram changes (Section 8).
+possible change challenge; the client did not choose it (meeting of 2026-12-18, CR-11 in
+`docs/08-change-and-risk-log.md`), so this diagram does not change.
 
 ## 5. Sequence Diagram A: Booking a Place
 

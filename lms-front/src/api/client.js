@@ -102,7 +102,9 @@ export async function fetchFreePlaces({ date, start, end, type, floor }) {
   return getJson(`/api/places/free?${params.toString()}`)
 }
 
-export async function createBooking({ placeId, date, start, end }) {
+// REQ-S-14 (KAN-56): groupMembers lists every person of a group room booking, the booker included;
+// for other places it is undefined and not sent.
+export async function createBooking({ placeId, date, start, end, groupMembers }) {
   const startIso = date && start ? `${date}T${start}:00` : null
   const endIso = date && end ? `${date}T${end}:00` : null
 
@@ -110,6 +112,7 @@ export async function createBooking({ placeId, date, start, end }) {
     placeId,
     start: startIso,
     end: endIso,
+    groupMembers,
   })
   return response.json()
 }
@@ -121,6 +124,16 @@ export async function fetchMyBookings() {
 }
 
 // REQ-S-15 ... REQ-S-17 (KAN-41): a member cancels without a body; the answer is the booking.
+// KAN-52, screen 05: the member's messages, newest first; opening them marks them as read.
+export async function fetchMyMessages() {
+  return getJson('/api/messages/mine')
+}
+
+// KAN-52, CR-10: {"count": n}, the number of new messages for the menu.
+export async function fetchUnreadCount() {
+  return getJson('/api/messages/mine/unread-count')
+}
+
 export async function cancelBooking(bookingId) {
   const response = await post(`/api/bookings/${bookingId}/cancel`)
   return response.json()
@@ -141,6 +154,11 @@ export async function fetchAllBookings({ date, place, member, state }) {
 export async function staffCancelBooking(bookingId, countsTowardLimit) {
   const response = await post(`/api/bookings/${bookingId}/cancel`, { countsTowardLimit })
   return response.json()
+}
+
+// REQ-S-25 (KAN-50): the number of bookings per day and place type for staff.
+export async function fetchUsageReport({ from, to }) {
+  return getJson(`/api/reports/usage?${new URLSearchParams({ from, to })}`)
 }
 
 // REQ-U-08, REQ-S-20 (KAN-57): the closed days, sorted by date; every logged-in user may read
