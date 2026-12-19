@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33, KAN-56, KAN-52 · Version: 1.2 · Date: 2026-12-19
+Jira: KAN-33, KAN-56, KAN-52, KAN-49 · Version: 1.3 · Date: 2026-12-19
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -336,8 +336,9 @@ usability task UT-11 was removed with it.
 - **Empty state:** "No member found for this search."
 - **Rejections:** empty reason → "Please enter a reason." (checked in the UI); HTTP 404 for a
   member that does not exist (Section 5).
-- **API:** `POST /api/members/{id}/warnings`, `/block`, `/unblock` (planned); member search
-  and the warning list have no endpoint yet (UQ-08).
+- **API:** `GET /api/members?search=`, `POST /api/members/{id}/block`, `/unblock`,
+  `POST` and `GET /api/members/{id}/warnings` (KAN-49, SRS Section 8.2). An empty reason sent
+  to the server is rejected with `MISSING_REASON`; a staff account is answered with 404.
 
 ### 4.13 Screen 10 – Staff: usage report
 
@@ -487,7 +488,7 @@ These are not client questions; they stay open for the team and are settled in l
 | 06 Staff: all bookings | | | | |
 | 07 Staff: close a place | | | | |
 | 08 Staff: closed days | | | | |
-| 09 Staff: members | | | | |
+| 09 Staff: members | KAN-49 | Yes, with differences | (1) The warnings of a member open in a panel below the table with the button *Warnings…* in each row, instead of a panel beside the table for the selected row. (2) The reason is a field in that panel with the button *Add warning*, not a separate dialog with *Save warning* and *Back*. (3) The state has no date ("Blocked since Fri 11 Dec"): the block is stored as a state only (KAN-49 decision). (4) The email is a column of its own instead of a line under the name. (5) The note that future bookings stay is shown in the message after blocking. Kept; the team decides whether to change them | 2026-12-19 |
 | 10 Staff: usage report | KAN-50 | Yes, with differences | (1) From and To are the browser's own date fields, so their format follows the browser language (as on 03). (2) The default range is the last 7 days including today; the wireframe shows one week without a rule. (3) The day has the year ("Sat, 19 Dec 2026"), as on 02d and 04. (4) On a phone the table stays a table instead of one card per row, and the menu is shown in rows (screen 11). Kept; the team decides whether to change them | 2026-12-19 |
 
 ## 10. Change history
@@ -504,3 +505,4 @@ These are not client questions; they stay open for the team and are settled in l
 | 1.0 | 2026-12-14 | Client review of v0.7 (Section 7, `docs/04-client-reviews.md` Section 5): blue colour scheme and dark mode with a switch in the menu, dark PNG of every screen (UQ-12); list view 02d is the start page (UQ-10); booked hours "1 of 3" on 02d, 02 and 11 (UQ-01); quick booking, screen 02e and UT-11 removed (UQ-11); group bookings in every group member's list, any group member can cancel (UQ-04, CR-09); new messages marked and counted in the menu (UQ-05, CR-10); answers to UQ-02, UQ-03, UQ-06 and UQ-07 recorded; SRS v1.10 | KAN-33 |
 | 1.1 | 2026-12-19 | Screen 03 with group members implemented: API and phone layout in Section 4.6, first row of the UI review (Section 9) | KAN-56 |
 | 1.2 | 2026-12-19 | Screen 05 implemented: rejection for another member's message replaced (no request opens a single message; staff get 403), API no longer planned, row 05 of the UI review (Section 9) | KAN-52 |
+| 1.3 | 2026-12-19 | Screen 09 implemented: API no longer planned (Section 4.12), row 09 of the UI review (Section 9) | KAN-49 |
