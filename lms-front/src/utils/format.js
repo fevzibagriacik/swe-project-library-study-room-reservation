@@ -133,8 +133,20 @@ export function timePart(dateTime) {
 export const DAILY_LIMIT_HOURS = 3
 
 export function countedHoursOnDay(myBookings, isoDate) {
-  if (!myBookings) return 0
-  return [...myBookings.upcoming, ...myBookings.past]
-    .filter((booking) => isoDatePart(booking.start) === isoDate)
-    .reduce((sum, booking) => sum + booking.countedHours, 0)
+  return countedOnDay(myBookings, isoDate).reduce((sum, booking) => sum + booking.countedHours, 0)
+}
+
+// REQ-S-11 (CR-11): at most 2 bookings count toward one day. A booking counts as a booking
+// exactly when its hours count; a counted booking lasts at least 1 hour.
+export const DAILY_BOOKING_LIMIT = 2
+
+export function countedBookingsOnDay(myBookings, isoDate) {
+  return countedOnDay(myBookings, isoDate).length
+}
+
+function countedOnDay(myBookings, isoDate) {
+  if (!myBookings) return []
+  return [...myBookings.upcoming, ...myBookings.past].filter(
+    (booking) => isoDatePart(booking.start) === isoDate && booking.countedHours > 0,
+  )
 }

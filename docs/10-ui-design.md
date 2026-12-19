@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58 · Version: 1.4 · Date: 2026-12-19
+Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46 · Version: 1.5 · Date: 2026-12-19
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -181,7 +181,8 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 - **Requirements:** REQ-U-01, REQ-S-01 … REQ-S-03, REQ-S-20.
 - **Data:** same filters as 02 plus floor. The member's booked hours on the chosen day:
   "Your booked hours on Tue 15 Dec: 1 of 3" (UQ-01; computed in the browser from
-  `GET /api/bookings/mine`, no new endpoint). Result per place: code, type, floor, capacity,
+  `GET /api/bookings/mine`, no new endpoint), followed by the counted bookings of the day,
+  "1 of 2 bookings" (CR-11, KAN-46; not in the wireframe image). Result per place: code, type, floor, capacity,
   accessibility mark for seats S-095 … S-100 (REQ-S-02; anyone can book them, UQ-11). 20 rows
   per page.
 - **Actions:** Search; Book → 03 with place, date and hours filled in; switch to the floor
@@ -388,6 +389,7 @@ REQ-S-22: the booking window (step 5) comes before `ENDED` (step 6, D-06).
 | `DUPLICATE_GROUP_MEMBER` | Each email can be listed only once. | 03 |
 | `NOT_A_MEMBER` | Every group member must be a registered library member. One of the emails is not. | 03 |
 | `DAILY_LIMIT` | Seat or individual room: You can book at most 3 hours per day. With this booking you would have more than 3 hours on {date}. Group room: Each person can book at most 3 hours per day. With this booking you or a group member would have more than 3 hours on {date}. | 03 |
+| `DAILY_BOOKING_COUNT` | Seat or individual room: You can make at most 2 bookings for this day. Group room: Each person can make at most 2 bookings for this day. You or a group member already has 2 bookings. | 03 |
 | `MEMBER_BLOCKED` | Your account is blocked, or the account of a group member is blocked. Please ask at the front desk. | 03 |
 | `CLOSED_DAY` | The library is closed on {date}. | 02, 03 |
 | `PLACE_CLOSED` | {place} is closed for maintenance at this time. | 03 |
@@ -508,3 +510,4 @@ These are not client questions; they stay open for the team and are settled in l
 | 1.2 | 2026-12-19 | Screen 05 implemented: rejection for another member's message replaced (no request opens a single message; staff get 403), API no longer planned, row 05 of the UI review (Section 9) | KAN-52 |
 | 1.3 | 2026-12-19 | Screen 09 implemented: API no longer planned (Section 4.12), row 09 of the UI review (Section 9) | KAN-49 |
 | 1.4 | 2026-12-19 | Screen 07 implemented: API in Section 4.10, UQ-08 updated, row 07 of the UI review (Section 9) | KAN-58 |
+| 1.5 | 2026-12-19 | CR-11: text for `DAILY_BOOKING_COUNT` (Section 5); counted bookings of the day, "1 of 2 bookings", on the list view 02d (Section 4.4) | KAN-46 |

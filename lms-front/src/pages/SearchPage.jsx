@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { ApiError, fetchClosedDays, fetchFreePlaces, fetchMyBookings } from '../api/client'
 import { formatRejectionReason } from '../api/rejectionMessages'
 import {
+  countedBookingsOnDay,
   countedHoursOnDay,
+  DAILY_BOOKING_LIMIT,
   DAILY_LIMIT_HOURS,
   formatFloor,
   formatHour,
@@ -44,7 +46,8 @@ export default function SearchPage({
   const [error, setError] = useState('')
   const [searchedQuery, setSearchedQuery] = useState(null)
   const [page, setPage] = useState(1)
-  // UQ-01 (KAN-41): the member's bookings, for "Your booked hours on <day>: 1 of 3".
+  // UQ-01 (KAN-41): the member's bookings, for "Your booked hours on <day>: 1 of 3"
+  // and the number of counted bookings, "1 of 2 bookings" (CR-11, KAN-46).
   const [myBookings, setMyBookings] = useState(null)
   const isMember = user?.role === 'MEMBER'
   // REQ-S-03, REQ-S-20 (KAN-57): the closed days, so an empty list on a closed day says why.
@@ -303,6 +306,10 @@ export default function SearchPage({
             Your booked hours on {formatReadableDate(filters.date)}:{' '}
             <b>
               {countedHoursOnDay(myBookings, filters.date)} of {DAILY_LIMIT_HOURS}
+            </b>
+            {', '}
+            <b>
+              {countedBookingsOnDay(myBookings, filters.date)} of {DAILY_BOOKING_LIMIT} bookings
             </b>
           </p>
         )}
