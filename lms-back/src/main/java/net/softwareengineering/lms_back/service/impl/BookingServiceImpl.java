@@ -84,9 +84,7 @@ public class BookingServiceImpl implements BookingService {
 
         // REQ-S-22: daily limit (step 8), closed day (step 10), place closed for maintenance
         // (step 11), place overlap (step 12), member overlap (step 13). The daily limit and the member overlap look at every participant.
-        for (User participant : participants) {
-            ensureWithinDailyLimit(participant.getId(), start, end);
-        }
+        ensureWithinDailyLimit(participants, start, end);
         ensureNotClosedDay(start);
         ensureNotClosedForMaintenance(placeId, start, end);
         ensureNoOverlap(placeId, start, end);
@@ -275,20 +273,33 @@ public class BookingServiceImpl implements BookingService {
         }
     }
 
-    // REQ-S-11: the day of use counts (the day of start), not the day of the request (SQ-02).
-    private void ensureWithinDailyLimit(Long memberId, LocalDateTime start, LocalDateTime end) {
-        LocalDate day = start.toLocalDate();
-        List<Booking> bookingsOfTheDay = bookingRepository
-                .findByMemberStartingBetween(memberId, day.atStartOfDay(), day.plusDays(1).atStartOfDay());
-        long countedHours = bookingsOfTheDay.stream().mapToLong(Booking::countedHours).sum();
+    // REQ-S-11 (CR-11): first the hours of every participant, then the number of bookings of every
+    // participant, so a request that breaks both limits is rejected with DAILY_LIMIT (DT-01).
+    private void ensureWithinDailyLimit(List<User> participants, LocalDateTime start, LocalDateTime end) {
+        List<List<Booking>> countedBookings = participants.stream()
+                .map(participant -> countedBookingsOfTheDay(participant.getId(), start.toLocalDate()))
+                .toList();
         long newHours = Duration.between(start, end).toHours();
-        if (countedHours + newHours > DAILY_LIMIT_HOURS) {
-            throw new DailyLimitException("A member can book at most 3 hours on one day.");
+        for (List<Booking> bookings : countedBookings) {
+            long countedHours = bookings.stream().mapToLong(Booking::countedHours).sum();
+            if (countedHours + newHours > DAILY_LIMIT_HOURS) {
+                throw new DailyLimitException("A member can book at most 3 hours on one day.");
+            }
         }
-        long countedBookings = bookingsOfTheDay.stream().filter(Booking::isCounted).count();
-        if (countedBookings >= DAILY_BOOKING_LIMIT) {
-            throw new DailyBookingCountException("A member can make at most 2 bookings for one day.");
+        for (List<Booking> bookings : countedBookings) {
+            if (bookings.size() >= DAILY_BOOKING_LIMIT) {
+                throw new DailyBookingCountException("A member can make at most 2 bookings for one day.");
+            }
         }
+    }
+
+    // REQ-S-11: the day of use counts (the day of start), not the day of the request (SQ-02).
+    private List<Booking> countedBookingsOfTheDay(Long memberId, LocalDate day) {
+        return bookingRepository
+                .findByMemberStartingBetween(memberId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
+                .stream()
+                .filter(Booking::isCounted)
+                .toList();
     }
 
     // REQ-S-13: a member holds one place at a time, also across different places. A listed group
