@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +50,9 @@ import net.softwareengineering.lms_back.service.MessageService;
 @Service
 @AllArgsConstructor
 public class BookingServiceImpl implements BookingService {
+
+    // KAN-60: operational log lines hold user numbers only, never email addresses.
+    private static final Logger log = LoggerFactory.getLogger(BookingServiceImpl.class);
 
     // REQ-S-11 (CR-01): at most 3 counted hours per member and day.
     private static final long DAILY_LIMIT_HOURS = 3;
@@ -122,6 +127,8 @@ public class BookingServiceImpl implements BookingService {
         booking.cancel(byStaff ? CancelReason.STAFF : CancelReason.MEMBER,
                 byStaff ? countsTowardLimit : Boolean.TRUE);
         Booking saved = bookingRepository.save(booking);
+        log.info("Booking cancelled: booking={} user={} by={} countsTowardLimit={}", saved.getId(), actor.getId(),
+                actor.getRole(), saved.getCountsTowardLimit());
         // REQ-S-26: a staff cancellation puts a message in the message box of every listed person;
         // a member's cancellation in the message box of every other listed person (CR-09).
         if (byStaff) {
