@@ -30,11 +30,7 @@ public class MessageServiceImpl implements MessageService {
     @Override
     @Transactional
     public void bookingCancelledByStaff(Booking booking) {
-        String text = "Your booking " + describe(booking) + " was cancelled by the library. "
-                + hoursSentence(Boolean.TRUE.equals(booking.getCountsTowardLimit()));
-        for (User person : booking.getParticipants()) {
-            send(person, booking, text);
-        }
+        sendToParticipants(booking, null, "was cancelled by the library.");
     }
 
     // REQ-S-15, CR-09, REQ-S-26: the member who cancelled gets no message; the text does not name
@@ -42,13 +38,7 @@ public class MessageServiceImpl implements MessageService {
     @Override
     @Transactional
     public void bookingCancelledByMember(Booking booking, Long cancellerId) {
-        String text = "Your booking " + describe(booking) + " was cancelled by another member of the group. "
-                + hoursSentence(Boolean.TRUE.equals(booking.getCountsTowardLimit()));
-        for (User person : booking.getParticipants()) {
-            if (!person.getId().equals(cancellerId)) {
-                send(person, booking, text);
-            }
-        }
+        sendToParticipants(booking, cancellerId, "was cancelled by another member of the group.");
     }
 
     // CR-10 (team decision, 2026-12-14): opening the message box marks all messages as read;
@@ -72,8 +62,18 @@ public class MessageServiceImpl implements MessageService {
         return messageRepository.countByRecipientIdAndReadFalse(memberId);
     }
 
-    private void send(User recipient, Booking booking, String text) {
-        messageRepository.save(new Message(null, recipient, booking, text, LocalDateTime.now(clock), false));
+    // REQ-S-26: one message "Your booking <place, day, hours> <what happened> <whether the hours
+    // count>" for every listed person of the booking except the one who caused the change (null:
+    // nobody is left out).
+    private void sendToParticipants(Booking booking, Long leftOutId, String whatHappened) {
+        String text = "Your booking " + describe(booking) + " " + whatHappened + " "
+                + hoursSentence(Boolean.TRUE.equals(booking.getCountsTowardLimit()));
+        LocalDateTime now = LocalDateTime.now(clock);
+        for (User person : booking.getParticipants()) {
+            if (!person.getId().equals(leftOutId)) {
+                messageRepository.save(new Message(null, person, booking, text, now, false));
+            }
+        }
     }
 
     // "I-05 on 2026-12-15, 10:00–12:00"
