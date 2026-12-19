@@ -33,6 +33,10 @@ export function formatRejectionReason(reason, context = {}) {
       return isGroupRoom
         ? `Each person can book at most 3 hours per day. With this booking you or a group member would have more than 3 hours on ${date}.`
         : `You can book at most 3 hours per day. With this booking you would have more than 3 hours on ${date}.`
+    case 'DAILY_BOOKING_COUNT':
+      return isGroupRoom
+        ? 'Each person can make at most 2 bookings for this day. You or a group member already has 2 bookings.'
+        : 'You can make at most 2 bookings for this day.'
     case 'MEMBER_BLOCKED':
       return 'Your account is blocked, or the account of a group member is blocked. Please ask at the front desk.'
     case 'CLOSED_DAY':
