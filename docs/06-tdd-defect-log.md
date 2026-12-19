@@ -431,3 +431,22 @@ The Red runs are local runs of `./mvnw test -Dtest=MessagesApiIntegrationTest` o
 - **Test defect, cycle 3:** the first Red run expected 200 from `POST /api/closed-days`, which answers 201; the helper was fixed before the Red commit.
 
 **Not in this item:** opening one message, replying and deleting (screen 05: no reply, no delete).
+
+## KAN-50 Usage report (Hasan)
+
+**Rules:** REQ-S-25, REQ-U-10, IR-08 (screen 10): staff get the number of bookings per day and place type for a date range (`GET /api/reports/usage?from=&to=`), one entry per day, also without bookings, and the totals; members get 403, without login 401. Only Confirmed bookings are counted (an ended Confirmed booking is shown as Completed and is stored as Confirmed). A group booking and a relocated booking are one stored booking and count once. A booking belongs to the day on which it starts. An end date before the start date is rejected with 400 without a reason code, as for an unknown state of `GET /api/bookings`. The criterion "`Requested` bookings are not counted" of the Jira item needs no code: bookings need no staff approval (client, 2026-12-18), so the state does not exist.
+**Code:** `controller/ReportController.java`, `service/UsageReportService.java`, `service/impl/UsageReportServiceImpl.java`, `dto/UsageReportDto.java`, `dto/UsageCountDto.java` (all new), `repository/BookingRepository.java` (`findByStateAndStartGreaterThanEqualAndStartBefore`) - **Tests:** `controller/UsageReportApiIntegrationTest.java` (8 tests, fixed `Clock` `2026-12-14 09:00`, `Europe/Istanbul`)
+
+### Cycles
+
+The Red runs are local runs of `./mvnw test -Dtest=UsageReportApiIntegrationTest` on 2026-12-19; the Green and Refactor runs are local runs of `./mvnw verify` without `PerformanceNfrIntegrationTest` (NFR-01 finding of KAN-48), with the JaCoCo check. Every Red commit compiled cleanly. Before the cycles: `./mvnw test` without the NFR tests, 261 run, 0 failed.
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 | Staff see the bookings per day and place type with totals; a range without bookings shows zero counts; a member gets 403 | `staffSeeTheBookingsPerDayAndPlaceType`, `aRangeWithoutBookingsShowsZeroCounts`, `membersGet403`. 4 run, 3 failed: `Status expected:<200> but was:<404>` (twice) and `expected:<403> but was:<404>` (no endpoint). `withoutLoginGets401` passed on this run and is not counted as Red | `ReportController` (`hasRole('STAFF')`), `UsageReportServiceImpl` (the bookings that start in the range, counted per day and place type), `UsageReportDto`, `UsageCountDto`. 265 run, 0 failed | Left to cycle 2, which changes the same query | `36e2338` / `f89dbc0` / - |
+| 2 | IR-08: 10 seat bookings on one day, 4 of them cancelled, show 6 | `cancelledBookingsAreNotCounted`. 5 run, 1 failed: `JSON path "$.days[0].seats" expected:<6> but was:<10>` | Only bookings in the state Confirmed are counted. 266 run, 0 failed | The state moved into the repository query; the bookings are grouped by day once instead of filtered for every day. 266 run, 0 failed | `787f4c0` / `1deb6f1` / `e265126` |
+| 3 | An end date before the start date is rejected | `anEndDateBeforeTheStartDateIsRejected`. 6 run, 1 failed: `Status expected:<400> but was:<200>` | The service rejects the range with 400. 267 run, 0 failed | No useful refactoring: one check | `025553b` / `82e9de2` / - |
+
+**Not a TDD cycle:** `aGroupBookingCountsOnce` and `aRelocatedBookingCountsOnce` (`61934f0`, acceptance criteria of the item) passed when they were added, because a group booking and a relocated booking are one stored booking. The relocated booking is moved with `POST /api/places/{id}/closures`. 269 run, 0 failed.
+
+**Not TDD:** the staff screen in `lms-front` (screen 10: "Usage report" in the staff menu, From and To with the last 7 days as default, the table with a total row, the message for an end date before the start date), commit `0457577`. Checked by `npm run lint` and `npm run build` and by hand in the browser on 2026-12-19 (backend with `./mvnw spring-boot:run` and a temporary database, frontend with `vite`): two bookings for the next day appeared as 1 seat, 1 individual room, 2 in total; an end date before the start date showed the message; the page was also looked at with a phone width.
