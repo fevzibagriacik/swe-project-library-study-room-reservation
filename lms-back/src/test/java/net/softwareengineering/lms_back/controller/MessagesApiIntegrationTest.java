@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.MessageRepository;
@@ -43,6 +45,8 @@ class MessagesApiIntegrationTest {
 
     private static final String MEMBER = "ayse.yilmaz@library.test";
     private static final String OTHER_MEMBER = "ali.demir@library.test";
+    private static final String THIRD_MEMBER = "zeynep.kaya@library.test";
+    private static final String FOURTH_MEMBER = "emre.celik@library.test";
     private static final String STAFF = UserSeedLoader.MANAGER_EMAIL;
     private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
 
@@ -193,5 +197,70 @@ class MessagesApiIntegrationTest {
     void withoutLoginGets401() throws Exception {
         mockMvc.perform(get("/api/messages/mine")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/messages/mine/unread-count")).andExpect(status().isUnauthorized());
+    }
+
+    // A group booking of MEMBER for G-03 (4 people) with OTHER_MEMBER, THIRD_MEMBER and
+    // FOURTH_MEMBER on 2026-12-16 10:00-12:00.
+    private Booking groupBooking() {
+        Long g03 = placeRepository.findByCode("G-03").orElseThrow().getId();
+        Long member = userRepository.findByEmail(MEMBER).orElseThrow().getId();
+        return bookingService.create(g03, member, LocalDateTime.of(2026, 12, 16, 10, 0),
+                LocalDateTime.of(2026, 12, 16, 12, 0), List.of(
+                        new GroupMemberRequest("Ayşe Yılmaz", MEMBER),
+                        new GroupMemberRequest("Ali Demir", OTHER_MEMBER),
+                        new GroupMemberRequest("Zeynep Kaya", THIRD_MEMBER),
+                        new GroupMemberRequest("Emre Çelik", FOURTH_MEMBER)));
+    }
+
+    private void expectUnreadCount(String email, int count) throws Exception {
+        mockMvc.perform(get("/api/messages/mine/unread-count").session(login(email, UserSeedLoader.MEMBER_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(count));
+    }
+
+    // REQ-S-15, CR-09, REQ-S-26: when a group member cancels, the booker and the other group
+    // members get a message; the member who cancelled gets none.
+    @Test
+    void aGroupMembersCancellationCreatesAMessageForTheOthersButNotForTheCanceller() throws Exception {
+        Booking group = groupBooking();
+        mockMvc.perform(post("/api/bookings/" + group.getId() + "/cancel").with(csrf())
+                        .session(login(OTHER_MEMBER, UserSeedLoader.MEMBER_PASSWORD)))
+                .andExpect(status().isOk());
+        expectUnreadCount(MEMBER, 1);
+        expectUnreadCount(THIRD_MEMBER, 1);
+        expectUnreadCount(FOURTH_MEMBER, 1);
+        expectUnreadCount(OTHER_MEMBER, 0);
+    }
+
+    // CR-09, REQ-S-11 (Q-04): the message names the group booking, says that another member of
+    // the group cancelled it (without naming the person, UQ-03) and that its hours count.
+    @Test
+    void theMessageOfAGroupMembersCancellationSaysThatTheHoursCount() throws Exception {
+        Booking group = groupBooking();
+        mockMvc.perform(post("/api/bookings/" + group.getId() + "/cancel").with(csrf())
+                        .session(login(OTHER_MEMBER, UserSeedLoader.MEMBER_PASSWORD)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/messages/mine").session(member()))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].bookingId").value(group.getId()))
+                .andExpect(jsonPath("$[0].text").value(containsString("G-03 on 2026-12-16, 10:00–12:00")))
+                .andExpect(jsonPath("$[0].text").value(containsString("another member of the group")))
+                .andExpect(jsonPath("$[0].text").value(not(containsString("Ali"))))
+                .andExpect(jsonPath("$[0].text").value(containsString("count toward")))
+                .andExpect(jsonPath("$[0].text").value(not(containsString("do not count"))));
+    }
+
+    // REQ-S-18, REQ-S-26: when staff cancel a group booking, every group member gets the message.
+    @Test
+    void aStaffCancellationOfAGroupBookingReachesEveryGroupMember() throws Exception {
+        Booking group = groupBooking();
+        mockMvc.perform(post("/api/bookings/" + group.getId() + "/cancel").with(csrf())
+                        .session(login(STAFF, UserSeedLoader.STAFF_PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"countsTowardLimit\": false}"))
+                .andExpect(status().isOk());
+        expectUnreadCount(MEMBER, 1);
+        expectUnreadCount(OTHER_MEMBER, 1);
+        expectUnreadCount(THIRD_MEMBER, 1);
+        expectUnreadCount(FOURTH_MEMBER, 1);
     }
 }
