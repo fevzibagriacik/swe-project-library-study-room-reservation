@@ -16,6 +16,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     boolean existsByPlaceIdAndStateAndStartBeforeAndEndAfter(
             Long placeId, BookingState state, LocalDateTime end, LocalDateTime start);
 
+    // REQ-S-19, FS-02: the bookings of a place in the given state that overlap [start, end).
+    List<Booking> findByPlaceIdAndStateAndStartBeforeAndEndAfterOrderByStartAsc(
+            Long placeId, BookingState state, LocalDateTime end, LocalDateTime start);
+
     // REQ-S-11: the member's bookings that start on one day (from <= start < to), in any state.
     // A member takes part as the booker or as a listed group member (REQ-S-14). The booker is
     // checked too, because bookings stored before KAN-40 have no participants.

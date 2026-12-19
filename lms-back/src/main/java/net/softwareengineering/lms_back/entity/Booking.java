@@ -92,12 +92,33 @@ public class Booking {
         return state == BookingState.CONFIRMED && end.isAfter(now);
     }
 
+    // SQ-13, FS-02 step 2a: the booking has started and has not ended.
+    public boolean isInUseAt(LocalDateTime now) {
+        return !start.isAfter(now) && end.isAfter(now);
+    }
+
     // REQ-S-16, REQ-S-18, REQ-S-20: the booking becomes Cancelled and keeps its interval; the
     // overlap check looks only at Confirmed bookings, so its hours are free at once.
     public void cancel(CancelReason reason, Boolean countsTowardLimit) {
         this.state = BookingState.CANCELLED;
         this.cancelReason = reason;
         this.countsTowardLimit = countsTowardLimit;
+    }
+
+    // REQ-S-19 (SQ-11, IR-02, client review 2026-12-06): without a free place the booking keeps
+    // its hours before the closure, else its hours after it; it is never split into two parts.
+    // Returns false if no hour is left outside the closure. The lost hours do not count, because
+    // a Confirmed booking counts only its own interval (CR-08, CD-03 of CR-11).
+    public boolean keepHoursOutside(LocalDateTime closureStart, LocalDateTime closureEnd) {
+        if (start.isBefore(closureStart)) {
+            end = closureStart;
+            return true;
+        }
+        if (end.isAfter(closureEnd)) {
+            start = closureEnd;
+            return true;
+        }
+        return false;
     }
 
     // REQ-S-11: hours of this booking that count toward the booker's daily limit.
