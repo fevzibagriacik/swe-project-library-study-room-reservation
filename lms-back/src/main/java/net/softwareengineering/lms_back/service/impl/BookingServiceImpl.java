@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +31,7 @@ import net.softwareengineering.lms_back.exception.ClosedDayException;
 import net.softwareengineering.lms_back.exception.DailyBookingCountException;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
+import net.softwareengineering.lms_back.exception.MemberBlockedException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
 import net.softwareengineering.lms_back.exception.PlaceClosedException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
@@ -82,9 +82,14 @@ public class BookingServiceImpl implements BookingService {
         // REQ-S-22 step 7: the group list of a group room (REQ-S-14).
         List<User> participants = participantsOf(place, booker, groupMembers);
 
-        // REQ-S-22: daily limit (step 8), closed day (step 10), place closed for maintenance
-        // (step 11), place overlap (step 12), member overlap (step 13). The daily limit and the member overlap look at every participant.
+        // REQ-S-22: daily limit (step 8), blocked (step 9), closed day (step 10), place closed for
+        // maintenance (step 11), place overlap (step 12), member overlap (step 13). The daily limit,
+        // the block and the member overlap look at every participant; the booker is one of them
+        // (IR-04, IR-09).
         ensureWithinDailyLimit(participants, start, end);
+        for (User participant : participants) {
+            ensureNotBlocked(participant);
+        }
         ensureNotClosedDay(start);
         ensureNotClosedForMaintenance(placeId, start, end);
         ensureNoOverlap(placeId, start, end);
@@ -151,12 +156,9 @@ public class BookingServiceImpl implements BookingService {
     // KAN-47 decision (CR-09): the booker or a listed group member whose name or email contains
     // the text, case ignored.
     private boolean matchesMember(Booking booking, String member) {
-        String text = member.trim().toLowerCase(Locale.ROOT);
         List<User> people = new ArrayList<>(booking.getParticipants());
         people.add(booking.getBooker());
-        return people.stream().anyMatch(person ->
-                person.fullName().toLowerCase(Locale.ROOT).contains(text)
-                        || person.getEmail().toLowerCase(Locale.ROOT).contains(text));
+        return people.stream().anyMatch(person -> person.matches(member));
     }
 
     private MyBookingDto toMyBookingDto(Booking booking, Long memberId, LocalDateTime now) {
@@ -252,6 +254,13 @@ public class BookingServiceImpl implements BookingService {
 
     // REQ-S-09: [start, end) must not overlap a Confirmed booking of the same place.
     // A Cancelled booking does not block the place (S-02 E6).
+    // REQ-S-21, IR-04: a blocked member cannot book or be listed in a group booking.
+    private void ensureNotBlocked(User member) {
+        if (member.isBlocked()) {
+            throw new MemberBlockedException("A blocked member cannot book.");
+        }
+    }
+
     // REQ-S-20: no booking on a closed day (a booking lies on one day, REQ-S-06).
     private void ensureNotClosedDay(LocalDateTime start) {
         if (closedDayRepository.existsByDay(start.toLocalDate())) {

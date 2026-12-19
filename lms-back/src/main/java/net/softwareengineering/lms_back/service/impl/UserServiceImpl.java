@@ -36,7 +36,7 @@ public class UserServiceImpl implements UserService{
 
     @Override
     public UserDto createAccount(String firstName, String lastName, String email, String rawPassword, Role role) {
-        User user = new User(null, firstName, lastName, email, passwordEncoder.encode(rawPassword), role);
+        User user = new User(null, firstName, lastName, email, passwordEncoder.encode(rawPassword), role, false);
         return UserMapper.mapToUserDto(userRepository.save(user));
     }
 }
