@@ -42,7 +42,6 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 // they are not TDD cycles. Every step of a scenario is an HTTP request; the repositories are
 // used only to empty the tables before each test, so that the tests do not depend on each other.
 // "Today" is Monday 2026-12-14, 09:00, as in Section 3.
-// S-01 with the daily limit of 2 bookings (CR-11) follows after KAN-46.
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "spring.datasource.url=jdbc:sqlite:./target/test-acceptance.db?busy_timeout=10000")
@@ -198,6 +197,48 @@ class AcceptanceScenariosIntegrationTest {
         searchFree(ali, TUESDAY, "10:00", "12:00", "INDIVIDUAL_ROOM")
                 .andExpect(jsonPath("$[*].code", hasItem("I-05")));
         book(ali, i05, TUESDAY, "11:00", "13:00", null).andExpect(status().isCreated());
+    }
+
+    // ---- S-01 Normal booking -------------------------------------------------------------
+
+    // S-01 main flow (Section 3.1): Ayşe searches the individual rooms on the ground floor for
+    // Tuesday 10:00-12:00, books I-05 and gets a Confirmed booking. I-05 is no longer free then,
+    // and her list shows the booking with 2 counted hours.
+    @Test
+    @DisplayName("S-01 main flow: a free individual room is found and booked")
+    void S01_freeIndividualRoomIsFoundAndBooked() throws Exception {
+        MockHttpSession ayse = member(AYSE);
+        mockMvc.perform(get("/api/places/free").session(ayse).param("date", TUESDAY)
+                        .param("start", "10:00").param("end", "12:00")
+                        .param("type", "INDIVIDUAL_ROOM").param("floor", "GROUND"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].code", hasItem("I-05")));
+
+        long booking = bookAndGetId(ayse, placeId(ayse, "I-05"), TUESDAY, "10:00", "12:00", null);
+
+        searchFree(member(CAN), TUESDAY, "10:00", "12:00", "INDIVIDUAL_ROOM")
+                .andExpect(jsonPath("$[*].code", not(hasItem("I-05"))));
+        myBookings(ayse)
+                .andExpect(jsonPath(field(booking, "placeCode"), hasItem("I-05")))
+                .andExpect(jsonPath(field(booking, "state"), hasItem("CONFIRMED")))
+                .andExpect(jsonPath(field(booking, "countedHours"), hasItem(2)));
+    }
+
+    // S-01 with CR-11 (REQ-S-11, docs/08-change-and-risk-log.md Section 1.5): with 09:00-10:00
+    // and 12:00-13:00 booked on Tuesday, a third booking on that day is rejected, although the
+    // hours (3) would stay within the hour limit. No third booking is created.
+    @Test
+    @DisplayName("S-01 CR-11: a third booking of the same day is rejected")
+    void S01_CR11_thirdBookingOfTheDayIsRejected() throws Exception {
+        MockHttpSession ayse = member(AYSE);
+        bookAndGetId(ayse, placeId(ayse, "I-05"), TUESDAY, "09:00", "10:00", null);
+        bookAndGetId(ayse, placeId(ayse, "S-010"), TUESDAY, "12:00", "13:00", null);
+
+        book(ayse, placeId(ayse, "S-011"), TUESDAY, "15:00", "16:00", null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("DAILY_BOOKING_COUNT"));
+
+        myBookings(ayse).andExpect(jsonPath("$.upcoming.length()").value(2));
     }
 
     // ---- S-02 Conflicting requests -------------------------------------------------------
