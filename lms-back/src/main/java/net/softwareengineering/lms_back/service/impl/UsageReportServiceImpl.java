@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import lombok.AllArgsConstructor;
 import net.softwareengineering.lms_back.dto.UsageCountDto;
@@ -26,6 +28,10 @@ public class UsageReportServiceImpl implements UsageReportService {
     @Override
     @Transactional(readOnly = true)
     public UsageReportDto usage(LocalDate from, LocalDate to) {
+        // Screen 10: no reason code, as for an unknown state of GET /api/bookings (Section 8.2).
+        if (to.isBefore(from)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The end date is before the start date");
+        }
         // IR-08: only Confirmed bookings count; a Completed booking is a stored Confirmed one that has
         // ended. A group booking and a relocated booking are one stored booking, so they count once.
         List<Booking> bookings = bookingRepository.findByStateAndStartGreaterThanEqualAndStartBefore(
