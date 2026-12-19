@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchCurrentUser, logout } from './api/client'
+import { fetchCurrentUser, fetchUnreadCount, logout } from './api/client'
 import AppBar from './components/AppBar'
 import BookingPage from './pages/BookingPage'
 import LoginPage from './pages/LoginPage'
@@ -7,6 +7,7 @@ import MyBookingsPage from './pages/MyBookingsPage'
 import SearchPage from './pages/SearchPage'
 import StaffBookingsPage from './pages/StaffBookingsPage'
 import ClosedDaysPage from './pages/ClosedDaysPage'
+import MessagesPage from './pages/MessagesPage'
 import { getTomorrowIsoDate } from './utils/format'
 
 const THEME_KEY = 'lms_theme'
@@ -37,6 +38,8 @@ export default function App() {
   // KAN-41: 'search' (screen 02d) or 'myBookings' (screen 04).
   const [page, setPage] = useState('search')
   const [confirmationMessage, setConfirmationMessage] = useState('')
+  // KAN-52, CR-10: the number of new messages in the member menu.
+  const [unreadCount, setUnreadCount] = useState(0)
 
   // After a page reload the session cookie may still be valid: ask the server who is logged in.
   useEffect(() => {
@@ -64,6 +67,29 @@ export default function App() {
       // Ignore storage errors.
     }
   }, [darkMode])
+
+  // CR-10: the number is loaded again whenever a member opens a page, so a message created
+  // meanwhile (for example a staff cancellation) shows up on the next page.
+  useEffect(() => {
+    if (user?.role !== 'MEMBER' || page === 'messages') return
+    let cancelled = false
+    fetchUnreadCount()
+      .then((result) => {
+        if (!cancelled) setUnreadCount(result.count)
+      })
+      .catch(() => {
+        // The number is a hint only; the pages show their own errors.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user, page, selectedBooking])
+
+  function showMessages() {
+    setSelectedBooking(null)
+    setConfirmationMessage('')
+    setPage('messages')
+  }
 
   function showSearch() {
     setSelectedBooking(null)
@@ -98,6 +124,7 @@ export default function App() {
     setSelectedBooking(null)
     setConfirmationMessage('')
     setLoginError('')
+    setUnreadCount(0)
   }
 
   function handleUnauthorized() {
@@ -138,6 +165,8 @@ export default function App() {
         onNavigateSearch={showSearch}
         onNavigateMyBookings={showMyBookings}
         onNavigateClosures={showClosures}
+        onNavigateMessages={showMessages}
+        unreadCount={unreadCount}
         onLogout={handleLogout}
       />
 
@@ -153,6 +182,13 @@ export default function App() {
       ) : user.role === 'STAFF' ? (
         // KAN-47, screen 06: All bookings is the staff start page.
         <StaffBookingsPage onUnauthorized={handleUnauthorized} />
+      ) : page === 'messages' ? (
+        // KAN-52, screen 05: opening the message box marks all messages as read (CR-10).
+        <MessagesPage
+          onOpened={() => setUnreadCount(0)}
+          onNavigateMyBookings={showMyBookings}
+          onUnauthorized={handleUnauthorized}
+        />
       ) : page === 'myBookings' && user.role === 'MEMBER' ? (
         <MyBookingsPage onNavigateSearch={showSearch} onUnauthorized={handleUnauthorized} />
       ) : selectedBooking ? (

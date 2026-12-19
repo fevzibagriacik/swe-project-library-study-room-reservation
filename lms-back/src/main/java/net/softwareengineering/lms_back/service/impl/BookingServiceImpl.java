@@ -43,6 +43,7 @@ import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.rules.BookingTimeRules;
 import net.softwareengineering.lms_back.rules.GroupMemberRules;
 import net.softwareengineering.lms_back.service.BookingService;
+import net.softwareengineering.lms_back.service.MessageService;
 
 @Service
 @AllArgsConstructor
@@ -57,6 +58,7 @@ public class BookingServiceImpl implements BookingService {
     private final ClosedDayRepository closedDayRepository;
     private final ClosureRepository closureRepository;
     private final BookingTimeRules bookingTimeRules;
+    private final MessageService messageService;
     // "Now" in the library's local time (A-01); TimeConfig provides it, tests fix it.
     private final Clock clock;
     private final GroupMemberRules groupMemberRules = new GroupMemberRules();
@@ -114,7 +116,15 @@ public class BookingServiceImpl implements BookingService {
         boolean byStaff = actor.getRole() == Role.STAFF;
         booking.cancel(byStaff ? CancelReason.STAFF : CancelReason.MEMBER,
                 byStaff ? countsTowardLimit : Boolean.TRUE);
-        return bookingRepository.save(booking);
+        Booking saved = bookingRepository.save(booking);
+        // REQ-S-26: a staff cancellation puts a message in the message box of every listed person;
+        // a member's cancellation in the message box of every other listed person (CR-09).
+        if (byStaff) {
+            messageService.bookingCancelledByStaff(saved);
+        } else {
+            messageService.bookingCancelledByMember(saved, actor.getId());
+        }
+        return saved;
     }
 
     // REQ-S-24: a booking is upcoming until its end time has passed (a booking in use is
