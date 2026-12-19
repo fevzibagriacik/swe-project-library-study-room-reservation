@@ -28,8 +28,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import net.softwareengineering.lms_back.dto.GroupMemberRequest;
 import net.softwareengineering.lms_back.entity.Booking;
+import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.ClosedDayRepository;
+import net.softwareengineering.lms_back.repository.ClosureRepository;
 import net.softwareengineering.lms_back.repository.MessageRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
@@ -78,6 +80,9 @@ class MessagesApiIntegrationTest {
     private ClosedDayRepository closedDayRepository;
 
     @Autowired
+    private ClosureRepository closureRepository;
+
+    @Autowired
     private PlaceRepository placeRepository;
 
     @Autowired
@@ -90,6 +95,7 @@ class MessagesApiIntegrationTest {
     void setUp() {
         messageRepository.deleteAll();
         closedDayRepository.deleteAll();
+        closureRepository.deleteAll();
         bookingRepository.deleteAll();
         Long i05 = placeRepository.findByCode("I-05").orElseThrow().getId();
         Long member = userRepository.findByEmail(MEMBER).orElseThrow().getId();
@@ -299,5 +305,71 @@ class MessagesApiIntegrationTest {
     void aClosedDayCreatesNoMessageForBookingsOnOtherDays() throws Exception {
         staffClosesTheDay("2026-12-17");
         expectUnreadCount(MEMBER, 0);
+    }
+
+    // Stored directly: the booking rules are not under test when the data is made.
+    private Booking store(String placeCode, String bookerEmail, String day, String start, String end) {
+        return bookingRepository.save(new Booking(null, placeRepository.findByCode(placeCode).orElseThrow(),
+                userRepository.findByEmail(bookerEmail).orElseThrow(),
+                LocalDateTime.parse(day + "T" + start), LocalDateTime.parse(day + "T" + end),
+                BookingState.CONFIRMED));
+    }
+
+    private void staffClosesThePlace(String placeCode, String start, String end) throws Exception {
+        Long placeId = placeRepository.findByCode(placeCode).orElseThrow().getId();
+        mockMvc.perform(post("/api/places/" + placeId + "/closures").with(csrf())
+                        .session(login(STAFF, UserSeedLoader.STAFF_PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"start\":\"" + start + "\",\"end\":\"" + end + "\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    private void expectOneMessage(String email, String... parts) throws Exception {
+        var result = mockMvc.perform(get("/api/messages/mine").session(login(email, UserSeedLoader.MEMBER_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        for (String part : parts) {
+            result.andExpect(jsonPath("$[0].text").value(containsString(part)));
+        }
+    }
+
+    // REQ-S-19, REQ-S-26: a booking moved to another place because of a closure; the message
+    // names the old place and the new one, and the hours still count.
+    @Test
+    void aMovedBookingCreatesAMessageWithTheNewPlace() throws Exception {
+        staffClosesThePlace("I-05", "2026-12-15T10:00", "2026-12-15T12:00");
+        expectOneMessage(MEMBER, "I-05 on 2026-12-15, 10:00–12:00", "moved to I-01", "maintenance",
+                "Its hours count toward");
+    }
+
+    // REQ-S-19 (SQ-11), REQ-S-26: a trimmed booking; the message names the kept hours, and only
+    // they count. G-16, the only other 8-person room, is booked, so G-01 cannot be moved.
+    @Test
+    void aTrimmedBookingCreatesAMessageWithTheKeptHours() throws Exception {
+        store("G-16", OTHER_MEMBER, "2026-12-16", "09:00", "11:00");
+        store("G-01", MEMBER, "2026-12-16", "09:00", "11:00");
+        staffClosesThePlace("G-01", "2026-12-16T10:00", "2026-12-16T14:00");
+        expectOneMessage(MEMBER, "G-01 on 2026-12-16, 09:00–11:00", "shortened to 09:00–10:00",
+                "maintenance", "Only the kept hours count");
+    }
+
+    // REQ-S-19, CR-08, REQ-S-26: a booking cancelled because of a closure; its hours do not count.
+    @Test
+    void aBookingCancelledByAClosureCreatesAMessage() throws Exception {
+        store("G-16", OTHER_MEMBER, "2026-12-16", "10:00", "12:00");
+        store("G-01", MEMBER, "2026-12-16", "10:00", "12:00");
+        staffClosesThePlace("G-01", "2026-12-16T10:00", "2026-12-16T14:00");
+        expectOneMessage(MEMBER, "G-01 on 2026-12-16, 10:00–12:00", "was cancelled", "maintenance",
+                "do not count");
+    }
+
+    // REQ-S-19 (SQ-13), REQ-S-26: a booking in use when the closure starts ends at once; none of
+    // its hours count.
+    @Test
+    void aBookingEndedByAClosureCreatesAMessage() throws Exception {
+        store("S-010", MEMBER, "2026-12-14", "09:00", "11:00");
+        staffClosesThePlace("S-010", "2026-12-14T09:00", "2026-12-14T11:00");
+        expectOneMessage(MEMBER, "S-010 on 2026-12-14, 09:00–11:00", "was ended", "maintenance",
+                "do not count");
     }
 }
