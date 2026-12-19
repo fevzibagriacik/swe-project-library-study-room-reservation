@@ -26,6 +26,7 @@ import net.softwareengineering.lms_back.repository.ClosureRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.service.ClosureService;
+import net.softwareengineering.lms_back.service.MessageService;
 
 // REQ-S-19, REQ-U-07, FS-02 (KAN-48): staff close a place for maintenance.
 @Service
@@ -36,6 +37,7 @@ public class ClosureServiceImpl implements ClosureService {
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
+    private final MessageService messageService;
     private final Clock clock;
 
     @Override
@@ -70,18 +72,27 @@ public class ClosureServiceImpl implements ClosureService {
     }
 
     // FS-02 step 2: a. a booking in use ends at once; b. move as a whole; c. keep the hours
-    // outside the closure; d. cancel.
+    // outside the closure; d. cancel. FS-02 side effects, REQ-S-26: every listed person of the
+    // booking gets a message about what happened.
     private void handle(Booking booking, Closure closure, LocalDateTime now) {
         if (booking.isInUseAt(now) && closure.covers(now)) {
             // SQ-13: not moved, none of its hours count.
             booking.cancel(CancelReason.MAINTENANCE, false);
+            messageService.bookingCancelledByClosure(booking, true);
             return;
         }
         Optional<Place> target = freePlaceFor(booking);
+        String fromPlaceCode = booking.getPlace().getCode();
+        LocalDateTime oldStart = booking.getStart();
+        LocalDateTime oldEnd = booking.getEnd();
         if (target.isPresent()) {
             booking.setPlace(target.get());
-        } else if (!booking.keepHoursOutside(closure.getStart(), closure.getEnd())) {
+            messageService.bookingMovedByClosure(booking, fromPlaceCode);
+        } else if (booking.keepHoursOutside(closure.getStart(), closure.getEnd())) {
+            messageService.bookingTrimmedByClosure(booking, oldStart, oldEnd);
+        } else {
             booking.cancel(CancelReason.MAINTENANCE, false);
+            messageService.bookingCancelledByClosure(booking, false);
         }
     }
 
