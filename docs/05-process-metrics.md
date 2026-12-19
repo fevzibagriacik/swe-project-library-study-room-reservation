@@ -24,7 +24,7 @@ Weekly flow metrics of the Kanban board. Fevzi records them after each project w
 |------|-------|------------|-----------:|-----------------------------------:|---------------------------------|--------------|-------|
 | 1 | 2026-11-28 – 2026-12-04 | KAN-2, 8, 9, 10, 11, 13, 15, 18, 19 | 9 | 0.80 / 1.42 | none (KAN-13 reached 2.46 during the week) | 1 (Review, under 1 minute) | 6 of 9 items returned from Review |
 | 2 | 2026-12-05 – 2026-12-11 | KAN-17, 20, 22, 25, 26, 27, 28, 32 | 8 | 0.78 / 0.90 | KAN-33 (5.19 days) | 1 (Ready, about 2 minutes) | 2 of 8 items returned from Review; no item done after 12-08 |
-| 3 (partial) | 2026-12-12 – 2026-12-18, data until 12-15 20:26 | KAN-24, 29, 30, 31, 33, 34, 35, 37, 38, 43 | 10 so far | 1.50 / 2.08 | KAN-36 (1.20 days on 12-15) | 2 (In Progress, 25 minutes; Review, 40 minutes) | 4 of 10 items returned from Review; completed after the week ends |
+| 3 | 2026-12-12 – 2026-12-18 | KAN-24, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 47, 51, 53, 54, 55, 57 | 22 | 0.96 / 1.39 | KAN-42 (2.18 days) | 3 (In Progress, 25 minutes; Review, 40 minutes; Ready, 12 seconds) | 7 of 22 items returned from Review; 7 items done on 12-18 |
 
 ## 3. Week 1 (2026-11-28 – 2026-12-04)
 
@@ -114,9 +114,7 @@ Review, against 6 of 9 in week 1. The average cycle time fell from 1.42 to 0.90 
 median stayed almost the same (0.80 and 0.78 days). With 8 and 9 items the numbers are small,
 so the share is measured again in week 3.
 
-## 5. Week 3 (2026-12-12 – 2026-12-18), partial
-
-Data until 2026-12-15 20:26. The section is completed after the week ends.
+## 5. Week 3 (2026-12-12 – 2026-12-18)
 
 ### 5.1 Items done
 
@@ -129,26 +127,44 @@ Data until 2026-12-15 20:26. The section is completed after the week ends.
 | KAN-33 | 12-06 19:33 | 12-14 22:52 | 8.14 | 1 |
 | KAN-34 | 12-12 23:10 | 12-14 15:30 | 1.68 | 0 |
 | KAN-35 | 12-13 01:10 | 12-14 23:43 | 1.94 | 0 |
+| KAN-36 | 12-14 15:32 | 12-17 12:18 | 2.86 | 1 |
 | KAN-37 | 12-14 15:37 | 12-14 23:43 | 0.34 | 0 |
 | KAN-38 | 12-14 23:44 | 12-15 00:31 | 0.03 | 0 |
+| KAN-39 | 12-15 11:28 | 12-16 19:13 | 1.32 | 2 |
+| KAN-40 | 12-15 12:02 | 12-17 16:00 | 2.17 | 0 |
+| KAN-41 | 12-18 18:24 | 12-18 20:15 | 0.08 | 0 |
 | KAN-43 | 12-15 11:56 | 12-15 15:26 | 0.15 | 1 |
+| KAN-44 | 12-15 19:44 | 12-16 22:24 | 1.11 | 0 |
+| KAN-45 | 12-15 15:30 | 12-16 00:13 | 0.36 | 1 |
+| KAN-47 | 12-18 20:16 | 12-18 21:57 | 0.07 | 0 |
+| KAN-51 | 12-18 19:15 | 12-18 22:00 | 0.11 | 0 |
+| KAN-53 | 12-18 00:49 | 12-18 14:40 | 0.58 | 0 |
+| KAN-54 | 12-17 13:57 | 12-18 12:37 | 0.94 | 0 |
+| KAN-55 | 12-18 21:57 | 12-18 23:43 | 0.07 | 0 |
+| KAN-57 | 12-18 22:01 | 12-18 23:59 | 0.08 | 0 |
+
+KAN-36 and KAN-40 were moved back to Ready on 12-15 from 19:54 to 22:22; their cycle time is
+counted from the first start.
 
 ### 5.2 WIP
 
-| Column | Limit | Highest count so far | Notes |
-|--------|------:|---------------------:|-------|
-| Ready | 5 | 5 (12-12 19:41) | At the limit |
+| Column | Limit | Highest count in week 3 | Notes |
+|--------|------:|------------------------:|-------|
+| Ready | 5 | 6 (12-18 23:54) | KAN-56 was moved back to a full Ready column; the breach ended after 12 seconds, when it was started again |
 | In Progress | 4 | 5 (12-14 15:37) | KAN-37 was started as the fifth item; the breach ended at 16:02, when KAN-31 moved to Review |
 | Review | 2 | 3 (12-14 22:11) | KAN-33 entered a full Review column; the breach ended at 22:52, when it was done |
 
-Started but not done on 12-15 20:26: KAN-36 (1.20 days) and KAN-40 (0.35 days), both moved
-back to Ready at 19:54; KAN-39 (0.37 days), KAN-45 (0.21 days) and KAN-44 (0.03 days) in
-In Progress.
+Started but not done at the end of the week: KAN-42 (2.18 days), KAN-46 (0.08 days) and
+KAN-56 (0.01 days).
 
-### 5.3 Bottleneck so far
+### 5.3 Bottleneck
 
-**Observation:** KAN-24 and KAN-33, the two large document items started in week 2, took 4.21
-and 8.14 days. Without them the average cycle time is 1.05 days instead of 2.08.
+**Observation:** In Progress. The 22 done items spent 80% of their total cycle time in In
+Progress, 19% in Review and 1% back in Ready. Four items took more than 2 days: KAN-24 (4.21),
+KAN-33 (8.14), KAN-36 (2.86) and KAN-40 (2.17). KAN-24 and KAN-33, the two large document items
+started in week 2, hold 40% of the total; without them the average cycle time is 0.91 days
+instead of 1.39. In the data until 12-15 20:26, on which the action below is based, these two
+were the only done items of the week above 2 days.
 
 **Action:** large items are split into smaller items before they start. Each part is a
 behaviour that can be tested and merged alone, and the new item names the item it was split
@@ -164,12 +180,13 @@ than 2 days for the items started after 2026-12-16 23:32 with the week 3 items d
 2026-12-15 20:26 (§5.1: 2.08 days; 2 of 10 items, KAN-24 and KAN-33).
 The measurement is done in KAN-70 (split from KAN-51).
 
-**Returns from Review:** 4 of 10 items, more than in week 2 (2 of 8) and fewer than in week 1
-(6 of 9). Two of the four are KAN-24 and KAN-33.
+**Returns from Review:** 7 of 22 items (KAN-24, 29, 33, 36, 39, 43 and 45), 9 returns in total.
+The share is 32%, against 25% in week 2 (2 of 8) and 67% in week 1 (6 of 9). Items with a return
+took 2.62 days on average, items without a return 0.81 days.
 
 ## 6. Process improvements
 
 | # | Problem (evidence) | Action | Start | Before | After | Result |
 |---|--------------------|--------|-------|--------|-------|--------|
-| 1 | Rework after review (§3.3) | PR template with self-review checklist | Merge of KAN-17 | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8 items returned from Review; average cycle time 0.90 days. Week 3 so far: 4 of 10 items; 2.08 days | Better than week 1 in both weeks for the share of returns; the cycle time improved only in week 2 |
+| 1 | Rework after review (§3.3) | PR template with self-review checklist | Merge of KAN-17 | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8 items returned from Review; average cycle time 0.90 days. Week 3: 7 of 22 items; 1.39 days | Better than week 1 in both weeks for the share of returns; the average cycle time was clearly lower only in week 2 (week 3: 1.39 against 1.42 days) |
 | 2 | Long cycle times of large items (§5.3) | Large items split into smaller items before they start: KAN-47 → KAN-47 and KAN-57, KAN-48 → KAN-48 and KAN-58 | 2026-12-16 23:32 | Week 3 items done until 12-15 20:26: average cycle time 2.08 days (median 1.50); 2 of 10 items took more than 2 days (KAN-24 4.21, KAN-33 8.14) | Measured in KAN-70 when the items started after 2026-12-16 23:32 are done, among them KAN-47, 48, 57 and 58 | Open |
