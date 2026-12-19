@@ -2,6 +2,7 @@ package net.softwareengineering.lms_back.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,6 +34,7 @@ import net.softwareengineering.lms_back.entity.User;
 import net.softwareengineering.lms_back.repository.BookingRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
+import net.softwareengineering.lms_back.repository.WarningRepository;
 import net.softwareengineering.lms_back.seed.UserSeedLoader;
 
 // REQ-S-21, REQ-U-09, SRS Section 8.2, screen 09, KAN-49: staff block and unblock members.
@@ -69,8 +71,12 @@ class MembersApiIntegrationTest {
     @Autowired
     private PlaceRepository placeRepository;
 
+    @Autowired
+    private WarningRepository warningRepository;
+
     @BeforeEach
     void setUp() {
+        warningRepository.deleteAll();
         bookingRepository.deleteAll();
     }
 
@@ -97,6 +103,11 @@ class MembersApiIntegrationTest {
 
     private MockHttpSession staff() throws Exception {
         return login(UserSeedLoader.MANAGER_EMAIL, UserSeedLoader.STAFF_PASSWORD);
+    }
+
+    private ResultActions search(MockHttpSession session, String text) throws Exception {
+        return mockMvc.perform(text == null ? get("/api/members").session(session)
+                : get("/api/members").param("search", text).session(session));
     }
 
     private ResultActions action(MockHttpSession session, Long memberId, String action) throws Exception {
@@ -162,5 +173,64 @@ class MembersApiIntegrationTest {
 
         action(staff, 999_999L, "block").andExpect(status().isNotFound());
         action(staff, user(UserSeedLoader.MANAGER_EMAIL).getId(), "block").andExpect(status().isNotFound());
+    }
+
+    // Screen 09: staff find members by a part of the name or the email, case ignored; the list is
+    // sorted by name.
+    @Test
+    void staffFindMembersByPartOfNameOrEmail() throws Exception {
+        MockHttpSession staff = staff();
+
+        search(staff, "DEMIR")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].name").value("Ali Demir"))
+                .andExpect(jsonPath("$[1].name").value("Gizem Özdemir"));
+        search(staff, "ece.kilic")
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].email").value("ece.kilic@library.test"));
+    }
+
+    // Only members are listed: staff accounts never appear; without a search text every member is
+    // listed.
+    @Test
+    void staffAccountsAreNotListed() throws Exception {
+        MockHttpSession staff = staff();
+
+        search(staff, "manager").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        search(staff, "Tolga").andExpect(jsonPath("$.length()").value(0));
+        search(staff, null).andExpect(jsonPath("$.length()").value(20));
+        search(staff, "library.test").andExpect(jsonPath("$.length()").value(20));
+    }
+
+    // Screen 09 rows: state (Active / Blocked) and number of warnings.
+    @Test
+    void aRowShowsTheBlockAndTheNumberOfWarnings() throws Exception {
+        MockHttpSession staff = staff();
+        Long ali = user(ALI).getId();
+        action(staff, ali, "block").andExpect(status().isOk());
+        for (String reason : new String[] {"Noise", "Food"}) {
+            mockMvc.perform(post("/api/members/" + ali + "/warnings").session(staff).with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"" + reason + "\"}"))
+                    .andExpect(status().isCreated());
+        }
+
+        search(staff, "ali.demir")
+                .andExpect(jsonPath("$[0].blocked").value(true))
+                .andExpect(jsonPath("$[0].warningCount").value(2));
+        search(staff, "zeynep.kaya")
+                .andExpect(jsonPath("$[0].blocked").value(false))
+                .andExpect(jsonPath("$[0].warningCount").value(0));
+    }
+
+    // Screen 09 empty state: no member matches.
+    @Test
+    void noMatchGivesAnEmptyList() throws Exception {
+        search(staff(), "zzz").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void memberCannotSearchMembers() throws Exception {
+        search(login(MEMBER, UserSeedLoader.MEMBER_PASSWORD), "ali").andExpect(status().isForbidden());
     }
 }
