@@ -114,6 +114,21 @@ class UsageReportApiIntegrationTest {
                 .andExpect(jsonPath("$.totals.total").value(0));
     }
 
+    // IR-08: 10 seat bookings on one day, 4 of them cancelled: the report shows 6.
+    @Test
+    void cancelledBookingsAreNotCounted() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            store(String.format("S-%03d", i + 1), MONDAY, 10,
+                    i < 4 ? BookingState.CANCELLED : BookingState.CONFIRMED);
+        }
+
+        report(MONDAY, MONDAY)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[0].seats").value(6))
+                .andExpect(jsonPath("$.days[0].total").value(6))
+                .andExpect(jsonPath("$.totals.total").value(6));
+    }
+
     @Test
     void membersGet403() throws Exception {
         MockHttpSession member = login(MEMBER, UserSeedLoader.MEMBER_PASSWORD);
