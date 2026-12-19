@@ -37,6 +37,20 @@ public class MessageServiceImpl implements MessageService {
         }
     }
 
+    // REQ-S-15, CR-09, REQ-S-26: the member who cancelled gets no message; the text does not name
+    // them (UQ-03). A member's cancellation counts for every listed person (REQ-S-11, Q-04).
+    @Override
+    @Transactional
+    public void bookingCancelledByMember(Booking booking, Long cancellerId) {
+        String text = "Your booking " + describe(booking) + " was cancelled by another member of the group. "
+                + hoursSentence(Boolean.TRUE.equals(booking.getCountsTowardLimit()));
+        for (User person : booking.getParticipants()) {
+            if (!person.getId().equals(cancellerId)) {
+                send(person, booking, text);
+            }
+        }
+    }
+
     // CR-10 (team decision, 2026-12-14): opening the message box marks all messages as read;
     // the answer still shows which of them were new.
     @Override

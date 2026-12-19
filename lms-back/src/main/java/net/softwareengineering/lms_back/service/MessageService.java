@@ -11,6 +11,9 @@ public interface MessageService {
     // A booking was cancelled by staff: every listed person of the booking gets a message.
     void bookingCancelledByStaff(Booking booking);
 
+    // A member listed in a booking cancelled it (CR-09): every other listed person gets a message.
+    void bookingCancelledByMember(Booking booking, Long cancellerId);
+
     // Screen 05: the member's messages, newest first; all of them are marked as read (CR-10).
     List<MessageDto> openMessageBox(Long memberId);
 

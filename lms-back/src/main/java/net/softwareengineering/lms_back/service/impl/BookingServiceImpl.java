@@ -117,9 +117,12 @@ public class BookingServiceImpl implements BookingService {
         booking.cancel(byStaff ? CancelReason.STAFF : CancelReason.MEMBER,
                 byStaff ? countsTowardLimit : Boolean.TRUE);
         Booking saved = bookingRepository.save(booking);
-        // REQ-S-26: a staff cancellation puts a message in the message box of every listed person.
+        // REQ-S-26: a staff cancellation puts a message in the message box of every listed person;
+        // a member's cancellation in the message box of every other listed person (CR-09).
         if (byStaff) {
             messageService.bookingCancelledByStaff(saved);
+        } else {
+            messageService.bookingCancelledByMember(saved, actor.getId());
         }
         return saved;
     }
