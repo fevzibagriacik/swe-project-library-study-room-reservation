@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.AllArgsConstructor;
@@ -28,6 +29,12 @@ import net.softwareengineering.lms_back.service.MemberService;
 public class MemberController {
 
     private final MemberService memberService;
+
+    // Screen 09: find members by a part of the name or the email.
+    @GetMapping
+    public ResponseEntity<List<MemberDto>> search(@RequestParam(name = "search", required = false) String text) {
+        return ResponseEntity.ok(memberService.search(text));
+    }
 
     @PostMapping("/{id}/block")
     public ResponseEntity<MemberDto> block(@PathVariable("id") Long memberId) {

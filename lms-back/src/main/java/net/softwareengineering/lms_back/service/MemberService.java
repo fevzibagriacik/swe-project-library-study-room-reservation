@@ -7,6 +7,8 @@ import net.softwareengineering.lms_back.dto.WarningDto;
 
 public interface MemberService {
 
+    List<MemberDto> search(String text);
+
     MemberDto block(Long memberId);
 
     MemberDto unblock(Long memberId);

@@ -2,7 +2,9 @@ package net.softwareengineering.lms_back.service.impl;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,20 @@ public class MemberServiceImpl implements MemberService {
     private final UserRepository userRepository;
     private final WarningRepository warningRepository;
     private final Clock clock;
+
+    // Screen 09: members only, by a part of the name or the email, case ignored, sorted by name.
+    // Without a search text every member is listed.
+    @Override
+    @Transactional(readOnly = true)
+    public List<MemberDto> search(String text) {
+        String part = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
+        return userRepository.findByRole(Role.MEMBER).stream()
+                .filter(member -> member.fullName().toLowerCase(Locale.ROOT).contains(part)
+                        || member.getEmail().toLowerCase(Locale.ROOT).contains(part))
+                .sorted(Comparator.comparing(User::fullName))
+                .map(this::toDto)
+                .toList();
+    }
 
     @Override
     @Transactional
@@ -80,8 +96,9 @@ public class MemberServiceImpl implements MemberService {
                 .orElseThrow(() -> new ResourceNotFoundException("Member not found: " + memberId));
     }
 
-    private static MemberDto toDto(User member) {
-        return new MemberDto(member.getId(), member.fullName(), member.getEmail(), member.isBlocked());
+    private MemberDto toDto(User member) {
+        return new MemberDto(member.getId(), member.fullName(), member.getEmail(), member.isBlocked(),
+                warningRepository.countByMemberId(member.getId()));
     }
 
     private static WarningDto toDto(Warning warning) {
