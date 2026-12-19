@@ -6,6 +6,7 @@ export default function AppBar({
   onNavigateSearch,
   onNavigateMyBookings,
   onNavigateClosures,
+  onNavigateUsageReport,
   onNavigateMessages,
   unreadCount = 0,
   onLogout,
@@ -25,11 +26,11 @@ export default function AppBar({
 
       {isStaff && (
         // KAN-47, screen 06: the staff menu is shown only to staff. Closures (closed days,
-        // KAN-57) is here; members and the usage report follow in KAN-49 and KAN-50.
+        // KAN-57) and the usage report (KAN-50) are here; members follow in KAN-49.
         <nav className="appbar-nav" aria-label="Staff navigation">
           <button
             type="button"
-            className={`nav-link${page !== 'closures' ? ' active' : ''}`}
+            className={`nav-link${page !== 'closures' && page !== 'report' ? ' active' : ''}`}
             onClick={onNavigateSearch}
           >
             All bookings
@@ -44,9 +45,13 @@ export default function AppBar({
           <span className="nav-link disabled" title="Planned in a later work item">
             Members
           </span>
-          <span className="nav-link disabled" title="Planned in a later work item">
+          <button
+            type="button"
+            className={`nav-link${page === 'report' ? ' active' : ''}`}
+            onClick={onNavigateUsageReport}
+          >
             Usage report
-          </span>
+          </button>
         </nav>
       )}
 

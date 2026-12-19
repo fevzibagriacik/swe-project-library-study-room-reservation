@@ -8,6 +8,7 @@ import SearchPage from './pages/SearchPage'
 import StaffBookingsPage from './pages/StaffBookingsPage'
 import ClosedDaysPage from './pages/ClosedDaysPage'
 import MessagesPage from './pages/MessagesPage'
+import UsageReportPage from './pages/UsageReportPage'
 import { getTomorrowIsoDate } from './utils/format'
 
 const THEME_KEY = 'lms_theme'
@@ -100,6 +101,10 @@ export default function App() {
     setPage('closures')
   }
 
+  function showUsageReport() {
+    setPage('report')
+  }
+
   function showMyBookings() {
     setSelectedBooking(null)
     setConfirmationMessage('')
@@ -165,6 +170,7 @@ export default function App() {
         onNavigateSearch={showSearch}
         onNavigateMyBookings={showMyBookings}
         onNavigateClosures={showClosures}
+        onNavigateUsageReport={showUsageReport}
         onNavigateMessages={showMessages}
         unreadCount={unreadCount}
         onLogout={handleLogout}
@@ -179,6 +185,9 @@ export default function App() {
       ) : user.role === 'STAFF' && page === 'closures' ? (
         // KAN-57, screen 08.
         <ClosedDaysPage onUnauthorized={handleUnauthorized} />
+      ) : user.role === 'STAFF' && page === 'report' ? (
+        // KAN-50, screen 10.
+        <UsageReportPage onUnauthorized={handleUnauthorized} />
       ) : user.role === 'STAFF' ? (
         // KAN-47, screen 06: All bookings is the staff start page.
         <StaffBookingsPage onUnauthorized={handleUnauthorized} />

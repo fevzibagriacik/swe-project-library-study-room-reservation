@@ -156,6 +156,11 @@ export async function staffCancelBooking(bookingId, countsTowardLimit) {
   return response.json()
 }
 
+// REQ-S-25 (KAN-50): the number of bookings per day and place type for staff.
+export async function fetchUsageReport({ from, to }) {
+  return getJson(`/api/reports/usage?${new URLSearchParams({ from, to })}`)
+}
+
 // REQ-U-08, REQ-S-20 (KAN-57): the closed days, sorted by date; every logged-in user may read
 // them (the search page says that the library is closed).
 export async function fetchClosedDays() {
