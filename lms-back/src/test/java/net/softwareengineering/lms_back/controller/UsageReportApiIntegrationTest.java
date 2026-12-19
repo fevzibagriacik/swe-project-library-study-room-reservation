@@ -1,18 +1,26 @@
 package net.softwareengineering.lms_back.controller;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.TestPropertySource;
@@ -22,6 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import net.softwareengineering.lms_back.entity.Booking;
 import net.softwareengineering.lms_back.entity.BookingState;
 import net.softwareengineering.lms_back.repository.BookingRepository;
+import net.softwareengineering.lms_back.repository.ClosureRepository;
 import net.softwareengineering.lms_back.repository.PlaceRepository;
 import net.softwareengineering.lms_back.repository.UserRepository;
 import net.softwareengineering.lms_back.seed.UserSeedLoader;
@@ -37,7 +46,21 @@ class UsageReportApiIntegrationTest {
     private static final LocalDate TUESDAY = MONDAY.plusDays(1);
     private static final LocalDate WEDNESDAY = MONDAY.plusDays(2);
 
+    private static final ZoneId LIBRARY_ZONE = ZoneId.of("Europe/Istanbul");
     private static final String MEMBER = "ayse.yilmaz@library.test";
+
+    @TestConfiguration
+    static class FixedClockConfig {
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(LocalDateTime.of(2026, 12, 14, 9, 0).atZone(LIBRARY_ZONE).toInstant(),
+                    LIBRARY_ZONE);
+        }
+    }
+
+    @Autowired
+    private ClosureRepository closureRepository;
 
     @Autowired
     private MockMvc mockMvc;
@@ -54,6 +77,7 @@ class UsageReportApiIntegrationTest {
     @BeforeEach
     void setUp() {
         bookingRepository.deleteAll();
+        closureRepository.deleteAll();
     }
 
     // Stored directly: the booking rules would reject past days and more than one booking per hour.
@@ -127,6 +151,41 @@ class UsageReportApiIntegrationTest {
                 .andExpect(jsonPath("$.days[0].seats").value(6))
                 .andExpect(jsonPath("$.days[0].total").value(6))
                 .andExpect(jsonPath("$.totals.total").value(6));
+    }
+
+    @Test
+    void aGroupBookingCountsOnce() throws Exception {
+        Booking group = store("G-03", MONDAY, 10, BookingState.CONFIRMED);
+        for (String email : List.of("ali.demir@library.test", "zeynep.kaya@library.test",
+                "emre.celik@library.test")) {
+            group.getParticipants().add(userRepository.findByEmail(email).orElseThrow());
+        }
+        bookingRepository.save(group);
+
+        report(MONDAY, MONDAY)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[0].groupRooms").value(1))
+                .andExpect(jsonPath("$.days[0].total").value(1));
+    }
+
+    @Test
+    void aRelocatedBookingCountsOnce() throws Exception {
+        // "Now" is Monday 2026-12-14 09:00; the closure moves the booking of Tuesday to another room.
+        LocalDate day = LocalDate.of(2026, 12, 15);
+        Booking booking = store("I-05", day, 10, BookingState.CONFIRMED);
+        Long closedPlaceId = placeRepository.findByCode("I-05").orElseThrow().getId();
+        mockMvc.perform(post("/api/places/{id}/closures", closedPlaceId)
+                        .session(login(UserSeedLoader.MANAGER_EMAIL, UserSeedLoader.STAFF_PASSWORD)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"start\":\"2026-12-15T10:00:00\",\"end\":\"2026-12-15T14:00:00\"}"))
+                .andExpect(status().isCreated());
+        assertNotEquals(closedPlaceId,
+                bookingRepository.findById(booking.getId()).orElseThrow().getPlace().getId());
+
+        report(day, day)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[0].individualRooms").value(1))
+                .andExpect(jsonPath("$.days[0].total").value(1));
     }
 
     @Test
