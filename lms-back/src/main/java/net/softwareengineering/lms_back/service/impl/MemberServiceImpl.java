@@ -22,16 +22,18 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional
     public MemberDto block(Long memberId) {
-        User member = member(memberId);
-        member.setBlocked(true);
-        return toDto(userRepository.save(member));
+        return setBlocked(memberId, true);
     }
 
     @Override
     @Transactional
     public MemberDto unblock(Long memberId) {
+        return setBlocked(memberId, false);
+    }
+
+    private MemberDto setBlocked(Long memberId, boolean blocked) {
         User member = member(memberId);
-        member.setBlocked(false);
+        member.setBlocked(blocked);
         return toDto(userRepository.save(member));
     }
 
