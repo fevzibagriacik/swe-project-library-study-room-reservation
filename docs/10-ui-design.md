@@ -351,7 +351,7 @@ usability task UT-11 was removed with it.
 - **Empty state:** days without bookings show 0.
 - **Rejections:** end before start → "The end date must not be before the start date." (no
   reason code in the SRS, UQ-08).
-- **API:** `GET /api/reports/usage?from=&to=` (planned).
+- **API:** `GET /api/reports/usage?from=&to=`.
 
 ### 4.14 Screen 11 – Phone layout
 
@@ -488,7 +488,7 @@ These are not client questions; they stay open for the team and are settled in l
 | 07 Staff: close a place | | | | |
 | 08 Staff: closed days | | | | |
 | 09 Staff: members | | | | |
-| 10 Staff: usage report | | | | |
+| 10 Staff: usage report | KAN-50 | Yes, with differences | (1) From and To are the browser's own date fields, so their format follows the browser language (as on 03). (2) The default range is the last 7 days including today; the wireframe shows one week without a rule. (3) The day has the year ("Sat, 19 Dec 2026"), as on 02d and 04. (4) On a phone the table stays a table instead of one card per row, and the menu is shown in rows (screen 11). Kept; the team decides whether to change them | 2026-12-19 |
 
 ## 10. Change history
 

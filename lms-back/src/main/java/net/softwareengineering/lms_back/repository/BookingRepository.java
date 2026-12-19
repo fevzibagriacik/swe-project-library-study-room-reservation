@@ -37,6 +37,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     // REQ-U-06: every booking that starts on one day (from <= start < to), in any state.
     List<Booking> findByStartGreaterThanEqualAndStartBefore(LocalDateTime from, LocalDateTime to);
 
+    // REQ-S-25: the bookings in the given state that start in [from, to).
+    List<Booking> findByStateAndStartGreaterThanEqualAndStartBefore(BookingState state, LocalDateTime from,
+            LocalDateTime to);
+
     // REQ-S-24, CR-09: every booking in which the member takes part, as the booker or as a listed
     // group member, in any state.
     @Query("select distinct b from Booking b left join b.participants p"
