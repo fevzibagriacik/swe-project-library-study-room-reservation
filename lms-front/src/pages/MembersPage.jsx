@@ -191,10 +191,9 @@ export default function MembersPage({ onUnauthorized }) {
                         <strong>{member.name}</strong>
                       </td>
                       <td data-label="Email">{member.email}</td>
+                      {/* Wireframe 09: Blocked is a filled tag, Active is plain text. */}
                       <td data-label="State">
-                        <span className={`tag${member.blocked ? '' : ' state-confirmed'}`}>
-                          {member.blocked ? 'Blocked' : 'Active'}
-                        </span>
+                        {member.blocked ? <span className="tag state-blocked">Blocked</span> : 'Active'}
                       </td>
                       <td data-label="Warnings">{member.warningCount}</td>
                       <td data-label="Actions">

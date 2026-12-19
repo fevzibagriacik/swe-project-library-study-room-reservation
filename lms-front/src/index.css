@@ -553,7 +553,8 @@ th {
   font-weight: 600;
 }
 
-.tag.state-confirmed {
+.tag.state-confirmed,
+.tag.state-blocked {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
