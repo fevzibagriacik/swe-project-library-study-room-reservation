@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,7 @@ import net.softwareengineering.lms_back.exception.BookingOverlapException;
 import net.softwareengineering.lms_back.exception.BookingRejectionReason;
 import net.softwareengineering.lms_back.exception.CancellationRejectedException;
 import net.softwareengineering.lms_back.exception.ClosedDayException;
+import net.softwareengineering.lms_back.exception.DailyBookingCountException;
 import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberBlockedException;
@@ -49,8 +52,13 @@ import net.softwareengineering.lms_back.service.MessageService;
 @AllArgsConstructor
 public class BookingServiceImpl implements BookingService {
 
+    // KAN-60: operational log lines hold user numbers only, never email addresses.
+    private static final Logger log = LoggerFactory.getLogger(BookingServiceImpl.class);
+
     // REQ-S-11 (CR-01): at most 3 counted hours per member and day.
     private static final long DAILY_LIMIT_HOURS = 3;
+    // REQ-S-11 (CR-11): at most 2 counted bookings per member and day.
+    private static final int DAILY_BOOKING_LIMIT = 2;
 
     private final BookingRepository bookingRepository;
     private final PlaceRepository placeRepository;
@@ -83,9 +91,7 @@ public class BookingServiceImpl implements BookingService {
         // maintenance (step 11), place overlap (step 12), member overlap (step 13). The daily limit,
         // the block and the member overlap look at every participant; the booker is one of them
         // (IR-04, IR-09).
-        for (User participant : participants) {
-            ensureWithinDailyLimit(participant.getId(), start, end);
-        }
+        ensureWithinDailyLimit(participants, start, end);
         for (User participant : participants) {
             ensureNotBlocked(participant);
         }
@@ -122,6 +128,8 @@ public class BookingServiceImpl implements BookingService {
         booking.cancel(byStaff ? CancelReason.STAFF : CancelReason.MEMBER,
                 byStaff ? countsTowardLimit : Boolean.TRUE);
         Booking saved = bookingRepository.save(booking);
+        log.info("Booking cancelled: booking={} user={} by={} countsTowardLimit={}", saved.getId(), actor.getId(),
+                actor.getRole(), saved.getCountsTowardLimit());
         // REQ-S-26: a staff cancellation puts a message in the message box of every listed person;
         // a member's cancellation in the message box of every other listed person (CR-09).
         if (byStaff) {
@@ -281,18 +289,33 @@ public class BookingServiceImpl implements BookingService {
         }
     }
 
+    // REQ-S-11 (CR-11): first the hours of every participant, then the number of bookings of every
+    // participant, so a request that breaks both limits is rejected with DAILY_LIMIT (DT-01).
+    private void ensureWithinDailyLimit(List<User> participants, LocalDateTime start, LocalDateTime end) {
+        List<List<Booking>> countedBookings = participants.stream()
+                .map(participant -> countedBookingsOfTheDay(participant.getId(), start.toLocalDate()))
+                .toList();
+        long newHours = Duration.between(start, end).toHours();
+        for (List<Booking> bookings : countedBookings) {
+            long countedHours = bookings.stream().mapToLong(Booking::countedHours).sum();
+            if (countedHours + newHours > DAILY_LIMIT_HOURS) {
+                throw new DailyLimitException("A member can book at most 3 hours on one day.");
+            }
+        }
+        for (List<Booking> bookings : countedBookings) {
+            if (bookings.size() >= DAILY_BOOKING_LIMIT) {
+                throw new DailyBookingCountException("A member can make at most 2 bookings for one day.");
+            }
+        }
+    }
+
     // REQ-S-11: the day of use counts (the day of start), not the day of the request (SQ-02).
-    private void ensureWithinDailyLimit(Long memberId, LocalDateTime start, LocalDateTime end) {
-        LocalDate day = start.toLocalDate();
-        long countedHours = bookingRepository
+    private List<Booking> countedBookingsOfTheDay(Long memberId, LocalDate day) {
+        return bookingRepository
                 .findByMemberStartingBetween(memberId, day.atStartOfDay(), day.plusDays(1).atStartOfDay())
                 .stream()
-                .mapToLong(Booking::countedHours)
-                .sum();
-        long newHours = Duration.between(start, end).toHours();
-        if (countedHours + newHours > DAILY_LIMIT_HOURS) {
-            throw new DailyLimitException("A member can book at most 3 hours on one day.");
-        }
+                .filter(Booking::isCounted)
+                .toList();
     }
 
     // REQ-S-13: a member holds one place at a time, also across different places. A listed group

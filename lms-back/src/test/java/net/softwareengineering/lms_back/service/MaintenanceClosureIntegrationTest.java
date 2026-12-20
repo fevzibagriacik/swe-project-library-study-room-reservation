@@ -320,4 +320,46 @@ class MaintenanceClosureIntegrationTest {
 
         assertRejectedWith(BookingRejectionReason.CLOSED_DAY, "S-001", sunday, "10:00", "11:00");
     }
+
+    // ---- CR-11 (KAN-46): which bookings count as a booking of the day after a closure ----
+
+    // CD-03 (CR-08): G-01 is closed and no 8-person room is free, so the booking is cancelled
+    // through maintenance and adds no booking; with one other booking a second one is accepted.
+    @Test
+    void aBookingCancelledThroughMaintenanceIsNoBookingOfTheDay() {
+        Booking booking = bookingOfG01WithoutFreeRoom("10:00", "11:00");
+        store("S-001", ayse, TOMORROW, "14:00", "15:00");
+
+        close("G-01", TOMORROW, "10:00", "14:00");
+
+        assertCancelledThroughMaintenance(booking);
+        assertDoesNotThrow(() -> bookingService.create(placeId("S-001"), ayse.getId(),
+                at(TOMORROW, "16:00"), at(TOMORROW, "17:00"), List.of()));
+    }
+
+    // CD-03 (SQ-11): a trimmed booking stays Confirmed and counts once, as its kept hour does.
+    @Test
+    void aTrimmedBookingCountsAsOneBooking() {
+        Booking booking = bookingOfG01WithoutFreeRoom("09:00", "11:00");
+
+        close("G-01", TOMORROW, "10:00", "14:00");
+
+        assertKeeps(booking, "09:00", "10:00", 1);
+        assertDoesNotThrow(() -> bookingService.create(placeId("S-001"), ayse.getId(),
+                at(TOMORROW, "14:00"), at(TOMORROW, "15:00"), List.of()));
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, "S-001", TOMORROW, "16:00", "17:00");
+    }
+
+    // CD-06 (REQ-S-19): a relocated booking stays the same booking and counts once.
+    @Test
+    void aRelocatedBookingCountsAsOneBooking() {
+        Booking booking = store("I-05", ayse, TOMORROW, "10:00", "11:00");
+
+        close("I-05", TOMORROW, "10:00", "14:00");
+
+        assertEquals("I-01", reload(booking).getPlace().getCode());
+        assertDoesNotThrow(() -> bookingService.create(placeId("S-001"), ayse.getId(),
+                at(TOMORROW, "14:00"), at(TOMORROW, "15:00"), List.of()));
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, "S-001", TOMORROW, "16:00", "17:00");
+    }
 }

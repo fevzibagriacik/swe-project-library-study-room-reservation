@@ -73,12 +73,16 @@ Useful commands:
 | `docker compose down` | Stops the system; the database is kept |
 | `docker compose up -d` | Starts it again with the same data |
 | `docker compose down -v` | Stops the system and **deletes the database** (fresh seed data on the next start) |
+| `bash scripts/backup-db.sh` | Backs up the database to `backups/` (the API stops for a few seconds) |
+| `bash scripts/restore-db.sh backups/<file>.db` | Restores a backup; everything written after it is lost (the replaced file is kept in `backups/`) |
 
 The SQLite database file is kept in the Docker volume `db-data` (`/data/app.db` in the API
 container), so bookings, places and accounts survive `down` and `up` (NFR-06). To check this,
 run `bash scripts/nfr06-restart-check.sh` on a fresh volume (needs `curl` and `jq`); CI runs
 the same check on every pull request. Ports 8080 and 3000 must be free; deployment notes and
-known problems are in `docs/12-deployment.md`.
+known problems are in `docs/12-deployment.md`. Before an upgrade, back up the database:
+replacing the images with an older version does not undo the database changes of the newer one
+(`docs/12-deployment.md`, Section 7).
 
 ### Run for development
 

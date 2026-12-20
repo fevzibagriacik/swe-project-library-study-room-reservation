@@ -11,7 +11,7 @@ Serhat.
 
 - [ ] `v0.9.0` is tagged and published (`docs/12-deployment.md` Section 4). On 2026-12-19 the
       latest tag is `v0.1.0-rc.1`.
-- [ ] KAN-46 (`CR-11`) and KAN-58 (page to close a place) are merged.
+- [x] KAN-46 (`CR-11`, PR #53) and KAN-58 (page to close a place, PR #49) are merged (checked on 2026-12-21).
 - [ ] `v0.9.0` is started from the published images with an empty database
       (`docs/12-deployment.md` Section 4.3).
 - [ ] Two member accounts and the manager account are ready (the seeded synthetic accounts).
@@ -26,11 +26,11 @@ Use a day in the booking window for all steps.
 | 2 | Member A | Book seat `S-001` | Confirmed; in *My bookings* | | |
 | 3 | Member B | Book `S-001` for the same hour | Rejected: the place is not free (`OVERLAP`) | | |
 | 4 | Member A | Cancel the booking | Cancelled; the hour still counts | | |
-| 5 | Member A | Book a group room with 4 group members | Confirmed for every group member | | |
-| 6 | Member A | Make a third booking on the same day (`CR-11`) | Rejected: at most 2 bookings per day | | |
+| 5 | Member A | Book a group room for 12:00–13:00 with 4 group members | Confirmed for every group member | | |
+| 6 | Member A | Make a third booking on the same day, 14:00–15:00 (`CR-11`) | Rejected: at most 2 bookings per day (`DAILY_BOOKING_COUNT`). The earlier bookings (steps 2 and 5) are 1 hour each, so the 3-hour limit is not reached | | |
 | 7 | Staff | Close a place for maintenance that has a booking | The booking is moved; the member gets a message | | |
 | 8 | Staff | Enter a closed day with a booking on it | The booking is cancelled; its hours do not count | | |
-| 9 | Staff | Warn and block a member; the member tries to book | Rejected: the member is blocked | | |
+| 9 | Staff | Warn and block Member B (not Member A); Member B tries to book; then unblock Member B | Rejected: the member is blocked; after unblocking Member B can book again. Member A's steps are not affected | | |
 | 10 | Staff | Show all bookings, cancel one (no-show), show the usage report | Staff choose whether the hours count | | |
 
 `CR-11` is the limit of 2 bookings per day. There is no approval step: the client decided on
