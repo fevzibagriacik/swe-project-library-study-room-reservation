@@ -313,7 +313,7 @@ All runs are local runs of `./mvnw test` (all backend tests) on 2026-12-18; ever
 | ID | Found in | Problem | Fix | Commit |
 |----|----------|---------|-----|--------|
 | D-16 | CI run of `bc244ac` (2026-12-18), job `docker` | The NFR-06 restart check still sent HTTP Basic (`curl -u`); after KAN-53 Cycle 3 the API answered 401, the script found no members and places and stopped (`not enough seeded members or places`, exit code 1). The backend and frontend jobs were green. | The script logs in once per account with a cookie jar and the CSRF token, and staff logs in again after the restart (sessions are kept in memory and end with it). Checked locally on a fresh volume (NFR-06 met) and in CI | `144404e` |
-| D-17 | KAN-53 Cycle 4, first draft of the Red test | `POST /api/bookings` with an empty body `{}` (no `placeId`) answers 500 (`The given id must not be null`) instead of 400. The defect existed before KAN-53; the Red test uses a complete body instead. | Open: not part of KAN-53; reported to the team | – |
+| D-17 | KAN-53 Cycle 4, first draft of the Red test | `POST /api/bookings` with an empty body `{}` (no `placeId`) answers 500 (`The given id must not be null`) instead of 400. The defect existed before KAN-53; the Red test uses a complete body instead. | Deferred (section KAN-63); not part of KAN-53 | – |
 
 ## KAN-41 Cancellation and own booking list (Taşkın)
 
@@ -518,3 +518,102 @@ All runs are local runs of `./mvnw -B verify` on 2026-12-19 without `Performance
 - **NFR-01 depends on the load of the laptop (finding, not changed):** the first full run after merging `main` failed only in `nfr01BookingResponseTime` (p95 934 ms, threshold 500 ms); the next full run passed (141 ms). `PerformanceNfrIntegrationTest` was then run alternately on `main` without KAN-46 and on the merged code, 6 times each: `main` p95 177–8,384 ms (1 run over the threshold), merged code 158–2,011 ms (1 run over the threshold), so the change makes no visible difference. The first CI run of pull request #53 (`d3f7855`) also failed only in NFR-01: p95 691 ms, 320 of 321 tests passed. Four other CI runs of the same day without KAN-46 gave p95 251, 332, 360 and 428 ms, so the measurement varies strongly between runs and is near the threshold. KAN-46 adds no query to a booking of a seat or an individual room. The next CI run measures again.
 
 **Not in this item:** the cancel texts (screens 04 and 06) and the messages (screen 05) still speak only of the hours; the number of bookings follows the same choice.
+
+## KAN-63 Defect summary and analysis (Ömer)
+
+This section classifies every defect of this log, analyses the significant ones and records a decision for each open one. The rows in the sections above stay as their authors wrote them.
+
+- **Severity:** **High**: wrong or lost data, a server error in normal use, or a missed NFR. **Medium**: a wrong answer or a blocked check, without wrong data. **Low**: no effect for a user, or only a wrong text. It is the effect the defect had or would have had in a release, also if it was found before the merge.
+- A defect in a test has the class of the behaviour it hid.
+
+### Defect summary
+
+| ID | Defect in short | Class | Severity | Decision | Commit / item |
+|----|-----------------|-------|----------|----------|---------------|
+| D-01 | The midnight test hid the missing same-day check | Boundary | Medium | Fixed | `3eb3d11`, `7365cc2` (KAN-28) |
+| D-02 | Old duration check left above the new one, wrong message | Logic | Low | Fixed | `a1493f5` (KAN-28) |
+| D-03 | Null check after the first use of the value | Logic | Medium | Fixed | `a1493f5` (KAN-28) |
+| D-04 | Test row broke two rules at once | Boundary | Low | Fixed | `a1493f5` (KAN-28) |
+| D-05 | Test depended on the real date | Configuration | Low | Fixed | `f6c8165` (KAN-29) |
+| D-06 | SRS check order contradicted REQ-S-07 | Requirement | Medium | Fixed | `3ca7f1c`, `58117aa` (KAN-29) |
+| D-07 | Service tests depended on the real date | Configuration | Low | Fixed | `5b3aefc`, `ebc4218` (KAN-35) |
+| D-08 | Time rules ran before the 404 look-ups | Logic | Medium | Fixed | `8c148cb`, `df37779` (KAN-35) |
+| D-09 | Clock followed the time zone of the server | Configuration | High | Fixed | `1cb4e40` (KAN-35) |
+| D-10 | Simultaneous requests failed with `SQLITE_BUSY` | Concurrency | High | Fixed | `cf11b4a` (KAN-31) |
+| D-11 | Rejection without a reason code would give HTTP 500 | Logic | Low | Fixed | `e89500c` (KAN-35) |
+| D-12 | Password hash checked on every request, p95 1.2–1.4 s | Performance | High | Fixed | `88a920a`, `335a827`, `3023438` (KAN-53) |
+| D-13 | Test data would let the daily limit hide `OVERLAP` | Logic | Low | Fixed | `8f9dea1` (KAN-36) |
+| D-14 | Draft booked without a transaction, double bookings in the test | Concurrency | High | Fixed before the first commit | `9b0984a` (KAN-40) |
+| D-15 | Load test left rows of the new participant table | Integration | Low | Fixed | `d70af83` (KAN-40) |
+| D-16 | NFR-06 restart check still used the old login | Configuration | Medium | Fixed | `144404e` (KAN-53) |
+| D-17 | Booking request without `placeId` answers 500 instead of 400 | Boundary | Low | Deferred | found in KAN-53 |
+| D-18 | After a lock timeout a booking is stored although the member gets an error | Concurrency | High | Deferred | found in KAN-48 and KAN-46, analysed in KAN-63 |
+| D-19 | Message box loaded twice in development, no message shown as "New" | Integration | Low | Fixed before the first commit | `3fe355e` (KAN-52) |
+| D-20 | Cancel dialog of a 1-hour booking: "All 1 booked hours still count" | Boundary | Low | Deferred | found in KAN-62 |
+
+**Total:** 20 defects: 1 requirement, 5 logic, 4 boundary, 2 integration, 4 configuration, 3 concurrency, 1 performance; 5 High, 5 Medium, 10 Low. 17 are fixed and 3 are deferred.
+
+D-18, D-19 and D-20 had no number before: D-18 was noted as the finding "NFR-01 on a Windows laptop" (KAN-48, KAN-46), D-19 is described in the KAN-52 section, and D-20 was found when the screens were compared with the wireframes (KAN-62). Three mistakes in new tests were fixed before their Red commit and get no number: KAN-48 cycle 4, KAN-52 cycle 3 and KAN-46 cycle 3.
+
+### Analysis of significant defects
+
+#### D-10 Simultaneous requests failed with a database error (concurrency)
+
+- **Symptom:** of 5 simultaneous requests for one free place, one was accepted and the others failed with `SQLITE_BUSY` (HTTP 500) instead of `OVERLAP`.
+- **Discovery method:** test-first; the Red run of `BookingConcurrencyIntegrationTest` (KAN-31, 2026-12-14) failed in 10 of 10 repetitions.
+- **Affected behaviour:** REQ-S-10, REQ-S-09; risk R-01. No double booking was stored, but members got a server error without a reason.
+- **Root cause:** a SQLite transaction starts by default without a lock and asks for the write lock only at the first write. All requests read "no overlap" first; then only one could write, and SQLite stops the others, because each of them still holds a read lock and waiting could never end.
+- **Severity:** High.
+- **Corrective action:** transactions start as `IMMEDIATE` and wait up to 10 s for the write lock (AD-07, `cf11b4a`).
+- **Regression evidence:** the same test passes 10 of 10 repetitions and runs in every CI build. KAN-48 checked that such a test can fail: with `DEFERRED` transactions all 10 repetitions of `ClosureConcurrencyIntegrationTest` failed.
+
+#### D-12 Response times above the limit (performance)
+
+- **Symptom:** p95 1,154–1,405 ms against 500 ms for bookings and for the search, without HTTP 5xx.
+- **Discovery method:** the first CI run of the automated NFR checks (KAN-43, 2026-12-15).
+- **Affected behaviour:** NFR-01 and NFR-02.
+- **Root cause:** the password was checked with BCrypt on every request instead of once per login. The evidence and the chain of causes are in the KAN-43 section.
+- **Severity:** High.
+- **Corrective action:** the password is checked once at login, and later requests use the server session (KAN-53, `88a920a`, `335a827`).
+- **Regression evidence:** CI run of `144404e` (2026-12-18): p95 224 ms and 136 ms. `PerformanceNfrIntegrationTest` runs in every CI build, and a p95 above 500 ms fails the build (`3023438`).
+
+#### D-16 Restart check used the old login (configuration)
+
+- **Symptom:** the CI job `docker` stopped with `not enough seeded members or places` (exit code 1). The backend and frontend jobs were green.
+- **Discovery method:** CI run of `bc244ac` (2026-12-18), during KAN-53.
+- **Affected behaviour:** the check of NFR-06 (data kept after a restart). The application itself was correct, but NFR-06 was not checked any more.
+- **Root cause:** KAN-53 replaced HTTP Basic by a login with a session and a CSRF token. `scripts/nfr06-restart-check.sh` is outside the backend and still sent HTTP Basic, so the API answered 401. The tests of the backend do not run the script; only the `docker` job does.
+- **Severity:** Medium (a blocked check, no wrong data).
+- **Corrective action:** the script logs in once per account with a cookie jar and the CSRF token, and staff log in again after the restart (`144404e`).
+- **Regression evidence:** the script runs in the `docker` job of every CI build; the job is green since `144404e`.
+
+#### D-18 A booking is stored although the member gets an error (concurrency, deferred)
+
+- **Symptom:** under the load of NFR-01 (20 clients) single booking requests wait for seconds, and some runs end with HTTP 500: 7 and 9 errors (KAN-48) and 3 errors (KAN-46), with the messages `SQLITE_BUSY` and `cannot commit - no transaction is active`.
+- **Discovery method:** the automated NFR-01 check. It was first explained by slow computers; KAN-63 read the first error of an old log and reproduced the defect.
+- **Affected behaviour:** NFR-01 (0 % HTTP 5xx), REQ-S-10 and AD-07; risk R-01.
+- **Root cause:** there are two causes, one after the other.
+  1. *Why does a request wait so long?* All transactions need the same write lock, but the pool lets 5 of them try at the same time. SQLite has no queue: a waiting connection sleeps and tries again, so another one can always be faster. After 10 s (`busy_timeout`) the unlucky one gets `SQLITE_BUSY`.
+  2. *Why do later requests fail too?* The JDBC driver marks the connection as "in a transaction" before it runs `BEGIN IMMEDIATE`. When `BEGIN` fails, the mark stays and the connection goes back to the pool. The next request on it does not send `BEGIN` again. Every statement is then stored at once, without the lock, and the final commit fails.
+- **Reproduction** (local, 2026-12-19, code of `26f98be`): with one pooled connection, another program held the lock until the first booking failed with `SQLITE_BUSY`; then the lock was released. The next 5 bookings all answered with an error, and all 5 were stored.
+- **Severity:** High.
+- **Corrective action:** deferred (see below). Candidate for a later fix: one pooled connection. `PerformanceNfrIntegrationTest` was run 6 times with 5 pooled connections and 6 times with 1, alternately, on one laptop (Windows, 2026-12-19, code of `26f98be`). Longest booking answer: 4,570–8,244 ms with 5 connections, 335–658 ms with 1. p95 of the bookings: 191–499 ms and 171–329 ms. p95 of the search (NFR-02): 154–214 ms and 119–240 ms; its p50 was higher with 1 connection (82–178 ms, with 5: 45–80 ms). No run had an HTTP 5xx, so the runs show the first cause (the long waiting); the second cause is shown by the reproduction. In the second pair another test ran on the laptop for a minute.
+- **Regression evidence:** none, because the defect is open. The reproduction can become the first Red test of a fix.
+
+### Lessons and the changes they produced
+
+| Lesson | From | Change |
+|--------|------|--------|
+| A rule that reads first and writes later must be tested with simultaneous requests | D-10 | Architecture rule AD-07 (`IMMEDIATE` transactions) and pipeline: the concurrency tests run on every pull request |
+| A test must not depend on the real date or on the time zone of the computer | D-05, D-07, D-09 | Tests: a fixed `Clock` (`f6c8165`, `ebc4218`); the application uses the time zone of the library (`1cb4e40`) |
+| A measured limit protects only if it can stop the build | D-12 | Pipeline: a p95 above 500 ms fails the CI build (`3023438`) |
+
+### Open defects: deferred
+
+Decision of the team on 2026-12-20: the three open defects are not fixed now and get no work item. If the team decides to fix one later, it gets a Bug item and this section is updated.
+
+| ID | Effect | Workaround |
+|----|--------|------------|
+| D-17 | Only a direct API call without `placeId` gets 500 instead of 400; nothing is stored. The web client always sends the place | None needed |
+| D-18 | Seen only under the load of 20 clients without pause. The member gets an error although the booking is stored; a second try can then be rejected by the limits. On such a connection the overlap check and the insert are no longer one unit, so a double booking is possible. None was observed, but no test looked for one | After an error the member checks My bookings before trying again. If errors repeat, staff restart the API: new connections work correctly |
+| D-20 | Only the text for a booking of one hour is wrong; the number and the cancellation are correct | None needed |
