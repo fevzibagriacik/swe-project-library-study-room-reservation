@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46 · Version: 1.5 · Date: 2026-12-19
+Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46, KAN-61 · Version: 1.6 · Date: 2026-12-21
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -437,7 +437,8 @@ confirmation (NFR-03, NFR-04); for the UI review also the number of wrong clicks
 pages. **Targets:** each task is completed without help by 3 of 3 participants; UT-07 takes
 at most 2 minutes (NFR-03) and UT-12 at most 3 minutes (NFR-04). **Environment:** laptop
 and desktop browser; UT-12 on the participant's own phone and its default browser (NFR-04).
-The NFR checks are planned for week 5 on the implemented pages.
+The NFR checks were run on `v0.9.0` in KAN-61; procedure and results are in SRS Section 7
+(NFR-03, NFR-04), problems seen in Section 9 below.
 
 ## 7. Open questions
 
@@ -494,6 +495,29 @@ These are not client questions; they stay open for the team and are settled in l
 | 09 Staff: members | KAN-49 | Yes, with differences | (1) The warnings of a member open in a panel below the table with the button *Warnings…* in each row, instead of a panel beside the table for the selected row. (2) The reason is a field in that panel with the button *Add warning*, not a separate dialog with *Save warning* and *Back*. (3) The state has no date ("Blocked since Fri 11 Dec"): the block is stored as a state only (KAN-49 decision). (4) The email is a column of its own instead of a line under the name. (5) The note that future bookings stay is shown in the message after blocking. Kept; the team decides whether to change them | 2026-12-19 |
 | 10 Staff: usage report | KAN-50 | Yes, with differences | (1) From and To are the browser's own date fields, so their format follows the browser language (as on 03). (2) The default range is the last 7 days including today; the wireframe shows one week without a rule. (3) The day has the year ("Sat, 19 Dec 2026"), as on 02d and 04. (4) On a phone the table stays a table instead of one card per row, and the menu is shown in rows (screen 11). Kept; the team decides whether to change them | 2026-12-19 |
 
+### 9.1 Usability checks on `v0.9.0` (KAN-61)
+
+UT-07 (staff, laptop, NFR-03) and UT-12 (member, own phone, NFR-04) were run with 3
+participants each who are not team members, recorded as P1 … P3 (SRS Section 7). The
+table lists what the participants had difficulty with. A problem that turns out to be a
+defect is also recorded in `docs/06-tdd-defect-log.md`; the decision column is filled in by
+the team.
+
+| Task | Participant | Screen | Problem seen | Decision |
+|------|-------------|--------|--------------|----------|
+| UT-07 | P1, P3 | 07 | Unsure whether to use the box "Close now" or the button to close; P1 also unsure about the second confirmation ("Yes, close G-05") | Open: the team decides |
+| UT-07 | P1 | 06 → 07 | Looked for the word "Closures" in the menu before finding the page | Open: the team decides |
+| UT-07 | P1 | 07 | The list of places in the place field is long and not filtered | Open: the team decides |
+| UT-07 | P1 | 07 | No field for the reason of the closure | Not in the requirements (REQ-S-19 has no reason); no change |
+| UT-07 | P2 | 07 | G-05 was already closed for the same hours (no reset after P1); a second, identical closure was saved without a warning | To check whether this is a defect (REQ-S-19) |
+| UT-07 | P1, P2 | 07 | A closure cannot be removed or changed | Deferred already (UQ-07, `docs/08-change-and-risk-log.md` Section 3) |
+| UT-12 | P1, P2 | 02d | At 390 px the table is wider than the screen; the button *Book* is cut off | Open: the team decides |
+| UT-12 | P2 | 02d, 03 | A rejection (`DAILY_LIMIT`) is shown above the visible part of the page on a phone, so the participant did not see it; the confirmation after a booking is also above the visible part (seen in a team check on an emulator) | Open: the team decides |
+| UT-12 | P1 | 02d | No filter for the room size (people) | Open: the team decides |
+| UT-12 | P1, P3 | 03 | The three members are typed into six fields (name and email); P3 entered them wrongly and did not complete the task | Open: the team decides |
+| UT-12 | P1 | 03 | The booking button stays inactive and does not say why | Open: the team decides |
+| UT-12 | P1 | all | The interface is in English | Open: the team decides |
+
 ## 10. Change history
 
 | Version | Date | Change | Jira |
@@ -511,3 +535,4 @@ These are not client questions; they stay open for the team and are settled in l
 | 1.3 | 2026-12-19 | Screen 09 implemented: API no longer planned (Section 4.12), row 09 of the UI review (Section 9) | KAN-49 |
 | 1.4 | 2026-12-19 | Screen 07 implemented: API in Section 4.10, UQ-08 updated, row 07 of the UI review (Section 9) | KAN-58 |
 | 1.5 | 2026-12-19 | CR-11: text for `DAILY_BOOKING_COUNT` (Section 5); counted bookings of the day, "1 of 2 bookings", on the list view 02d (Section 4.4) | KAN-46 |
+| 1.6 | 2026-12-21 | Usability checks UT-07 and UT-12 on `v0.9.0`: Section 6 refers to the results in SRS Section 7; new Section 9.1 for the problems seen | KAN-61 |

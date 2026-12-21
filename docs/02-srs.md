@@ -1,6 +1,6 @@
 ﻿# Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-31, KAN-33, KAN-37, KAN-38, KAN-43, KAN-45, KAN-39, KAN-36, KAN-40, KAN-53, KAN-41, KAN-47, KAN-57, KAN-56, KAN-42, KAN-48, KAN-52, KAN-50, KAN-49, KAN-58, KAN-46, KAN-59 · Version: 1.31 · Date: 2026-12-19
+Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-31, KAN-33, KAN-37, KAN-38, KAN-43, KAN-45, KAN-39, KAN-36, KAN-40, KAN-53, KAN-41, KAN-47, KAN-57, KAN-56, KAN-42, KAN-48, KAN-52, KAN-50, KAN-49, KAN-58, KAN-46, KAN-59, KAN-61 · Version: 1.32 · Date: 2026-12-21
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -864,6 +864,41 @@ before KAN-36 and is kept as measured. For comparison only (not the verification
 a team member's laptop (Apple silicon, 10 CPUs, Java 25) the same test gave p95 247 ms with HTTP
 Basic and 41 ms with the session on 2026-12-18.
 
+**Results (KAN-61, final check on `v0.9.0`, `7d0bfd3`):**
+
+*CI:* the release run of the tag `v0.9.0` runs `./mvnw -B verify` (`release.yml` calls
+`ci.yml`).
+
+| Date | Commit | Environment | Answered | Throughput | p50 | p95 | HTTP 5xx | Threshold | Result |
+|------|--------|-------------|----------|------------|-----|-----|----------|-----------|--------|
+| 2026-12-21 | `7d0bfd3` (`v0.9.0`) | GitHub Actions `ubuntu-latest` (image ubuntu26 20261214.36.1, 2 CPUs available to the JVM, max heap 1,984 MB, Java 21.0.13.1), job `checks / backend` of the release run | 1,019 (510 × 201, 509 × 400) | 100.8 requests/s | 144 ms | 361 ms | 0 | p95 ≤ 500 ms, 0 % 5xx | **Met** |
+
+The longest single answer in CI was 4,231 ms; all 338 tests of the run passed.
+
+*Laptop:* the same test on a team member's laptop, run three times on 2026-12-21 from the
+files of the tag (`git archive v0.9.0`): run 1 with `./mvnw -B verify` (338 tests, 0
+failures), runs 2 and 3 with `./mvnw -B test -Dtest=PerformanceNfrIntegrationTest`.
+Environment: Intel Core i5-13420H (8 cores, 12 threads, 12 CPUs available to the JVM),
+31.7 GB memory, max heap 8,128 MB, Windows 11 Home 10.0.26300, Java 21.0.13.1; application
+and load client in the same JVM, SQLite file, pool size 5.
+
+| Run | Answered | Throughput | p50 | p95 | Longest answer | HTTP 5xx | Threshold | Result |
+|-----|----------|------------|-----|-----|----------------|----------|-----------|--------|
+| 1 | 1,019 (510 × 201, 509 × 400) | 131.1 requests/s | 116 ms | 190 ms | 5,104 ms | 0 | p95 ≤ 500 ms, 0 % 5xx | Met |
+| 2 | 1,019 (510 × 201, 509 × 400) | 129.9 requests/s | 111 ms | 230 ms | 5,959 ms | 0 | p95 ≤ 500 ms, 0 % 5xx | Met |
+| 3 | 1,019 (510 × 201, 509 × 400) | 132.6 requests/s | 110 ms | 217 ms | 4,534 ms | 0 | p95 ≤ 500 ms, 0 % 5xx | Met |
+
+The longest single answers of 4.5–6.0 s are the long waiting for the write lock described
+as the first cause of D-18 (`docs/06-tdd-defect-log.md`, KAN-63); the p95 is not affected
+and no run had an HTTP 5xx.
+
+*Docker Compose:* NFR-01 and NFR-02 were **not** repeated with the Docker Compose setup. The
+load test is an integration test: it seeds the data set of this section (6,000 members,
+about 26,000 bookings) into its own test database and sends the requests from the same
+JVM. The Docker Compose setup starts with the seed data of the README (324 places, 22
+accounts, no bookings), and the project has no load client that can send the workload to
+a running system from outside. The laptop runs above therefore use the test as in CI.
+
 ### NFR-02 Free place search response time
 
 The system shall answer a free place search for one day (`GET /api/places/free`) within
@@ -900,6 +935,16 @@ or floor filter.
 Cause of the first three results and the fix: as NFR-01 (D-12, KAN-53). For comparison only: on
 the same laptop p95 232 ms on 2026-12-15 (HTTP Basic) and 27 ms on 2026-12-18 (session).
 
+**Results (KAN-61, final check on `v0.9.0`, `7d0bfd3`):** same runs and environments as
+NFR-01; not repeated with Docker Compose for the reason given there.
+
+| Run | Environment | Answered | Throughput | p50 | p95 | Longest answer | HTTP 5xx | Threshold | Result |
+|-----|-------------|----------|------------|-----|-----|----------------|----------|-----------|--------|
+| CI | as NFR-01 (release run, 2026-12-21) | 1,019 (all 200) | 207.7 requests/s | 89 ms | 201 ms | 321 ms | 0 | p95 ≤ 500 ms, 0 % 5xx | **Met** |
+| Laptop 1 | as NFR-01 | 1,019 (all 200) | 566.2 requests/s | 33 ms | 52 ms | 198 ms | 0 | p95 ≤ 500 ms, 0 % 5xx | Met |
+| Laptop 2 | as NFR-01 | 1,019 (all 200) | 535.5 requests/s | 34 ms | 58 ms | 190 ms | 0 | p95 ≤ 500 ms, 0 % 5xx | Met |
+| Laptop 3 | as NFR-01 | 1,019 (all 200) | 562.1 requests/s | 33 ms | 51 ms | 118 ms | 0 | p95 ≤ 500 ms, 0 % 5xx | Met |
+
 ### NFR-03 Staff closing a place without training
 
 A staff member using the system for the first time shall close a place for maintenance
@@ -919,8 +964,24 @@ without help.
 - Measure: task completed (yes / no) and time from the start page to the confirmation.
 - Threshold: 3 of 3 participants complete the task, each in at most 2 minutes.
 - Environment: laptop, desktop browser, seed data.
-- Planned in: the acceptance and usability checks of week 5 (not yet a work item), on the
+- Planned in: the acceptance and usability checks of week 5 (KAN-61), on the
   implemented staff closure page (KAN-58).
+
+**Results (KAN-61):** usability test UT-07 (`docs/10-ui-design.md`, Section 6) on `v0.9.0`
+(`7d0bfd3`). Participants are recorded as P1 … P3 without names or personal data. Before
+each participant the database is reset to the seed data (README, "Resetting the synthetic
+seed data"), so that G-05 is open again; the participant is logged in as
+`staff@library.test` and starts on the staff start page. The time runs from the moment the
+task has been read until the confirmation is shown.
+
+| Participant | Date | Laptop and browser | Completed without help | Time | Wrong clicks or pages | Remarks |
+|-------------|------|--------------------|------------------------|------|-----------------------|---------|
+| P1 | 2026-12-22 | Team member's laptop, desktop browser | Yes | 66.3 s | Not counted | Looked for the word "Closures"; the place list is long and not filtered; unsure about the box "Close now" and the second confirmation ("Yes, close G-05") |
+| P2 | 2026-12-22 | Team member's laptop, desktop browser | Yes | 15.6 s | Not counted | The database was not reset after P1, so G-05 was already closed for the same hours; the second closure was saved without a warning |
+| P3 | 2026-12-22 | Team member's laptop, desktop browser | Yes | 35 s | Not counted | Unsure whether to use the box "Close now" or the button to close |
+
+Result: 3 of 3 completed without help, longest time 66.3 s (threshold: 3 of 3, each at most
+2 minutes): **Met**. Deviation from the procedure: no reset before P2 (see P2).
 
 ### NFR-04 Member group booking on a phone
 
@@ -941,8 +1002,30 @@ help.
 - Measure: task completed (yes / no) and time from the start page to the confirmation.
 - Threshold: 3 of 3 participants complete the task, each in at most 3 minutes.
 - Environment: the participant's own phone and its default browser, seed data.
-- Planned in: the acceptance and usability checks of week 5 (not yet a work item), on the
+- Planned in: the acceptance and usability checks of week 5 (KAN-61), on the
   implemented member booking pages (KAN-39) with group bookings (KAN-40, KAN-56).
+
+**Results (KAN-61):** usability test UT-12 (`docs/10-ui-design.md`, Section 6) on `v0.9.0`
+(`7d0bfd3`), run on a laptop in the same local network as the phones. Participants are
+recorded as P1 … P3 without names or personal data. Before each participant the database
+is reset to the seed data, so that the daily limits of the seeded members are free again;
+the participant is logged in as `ayse.yilmaz@library.test` and starts on the member start
+page (02d). The card names Zeynep Kaya, Emre Çelik and Elif Şahin with their emails
+(synthetic seed accounts). The time runs from the moment the task has been read until the
+confirmation is shown.
+
+| Participant | Date | Phone and browser | Completed without help | Time | Wrong clicks or pages | Remarks |
+|-------------|------|-------------------|------------------------|------|-----------------------|---------|
+| P1 | 2026-12-22 | **Not a phone:** desktop Chrome in phone view (390 × 844) on the laptop | Yes | 115 s (55 s of input) | Not counted | The table is wider than the screen and the button *Book* is cut off; no filter for the room size; the three members are typed into six fields; the booking button stays inactive without a reason; English interface |
+| P2 | 2026-12-22 | **Not a phone:** desktop Chromium in phone view (390 × 844) on the laptop | No | 41.4 s | Not counted | The database was not reset after P1, so the booking was rejected with `DAILY_LIMIT` because of P1's booking; the rejection is shown above the visible part of the page, so the participant did not see it; the button *Book* is cut off |
+| P3 | 2026-12-22 | Own phone, browser not recorded | No | 50 s | Not counted | Entered the details of the group members wrongly |
+
+Result: 1 of 3 completed without help, longest time of a completed task 115 s (threshold:
+3 of 3, each at most 3 minutes): **Not met**. Deviations from the procedure: P1 and P2 did
+not use their own phones but a desktop browser in phone view, and there was no reset
+before P2, so P2 failed because of the test setup; only P3 used the environment of this
+requirement. The measurement should be repeated on the participants' own phones with a
+reset before each participant.
 
 ### NFR-05 Stored passwords
 
@@ -965,6 +1048,11 @@ The system shall store account passwords only as BCrypt hashes.
 inspects all accounts of the load-test data set with a query: 0 of 6,022 stored passwords are
 not a BCrypt hash (threshold 0): **met** (CI, 2026-12-15, commits `c78db69`, `188c9a8` and
 `0098874`; environment as NFR-01).
+
+**Results (KAN-61, final check on `v0.9.0`, `7d0bfd3`):** the same check in CI (release run of
+`v0.9.0`, 2026-12-21): 0 of 6,022 stored passwords are not a BCrypt hash: **met**. On the laptop of NFR-01 in all three runs of
+2026-12-21: 0 of 6,022 (threshold 0): met. The account tests of KAN-34 passed in the same
+`verify` run.
 
 ### NFR-06 Data kept after a restart
 
@@ -996,6 +1084,10 @@ each booked place must be missing from the free list of its hour.
 | Date | Commit | Bookings created | Places unchanged | Accounts unchanged | Bookings present before / after | Free lists of the booked hours unchanged | Threshold | Result |
 |------|--------|------------------|------------------|--------------------|---------------------------------|------------------------------------------|-----------|--------|
 | 2026-12-15 | `4c4c044` | 100 of 100 | 324 of 324 | 22 of 22 | 100 / 100 of 100 | 5 of 5 | 100 % | Met |
+| 2026-12-21 | `7d0bfd3` (`v0.9.0`, KAN-61) | 100 of 100 | 324 of 324 | 22 of 22 | 100 / 100 of 100 | 5 of 5 | 100 % | **Met** |
+
+The KAN-61 row is the job `checks / docker` of the release run of the tag `v0.9.0`
+(`7d0bfd3`).
 
 ## 8. Interfaces
 
@@ -1128,12 +1220,12 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | REQ-S-24 Booking list | REQ-U-04, Q-07, SQ-07, profile 1.11, CR-09 | Given a logged-in member, returns only their own bookings and the group bookings in which they are listed, split into upcoming and past (past ended bookings shown as Completed), including relocations/staff cancellations without actor name; staff see all bookings | `MyBookingsApiIntegrationTest` (KAN-41); `StaffBookingsApiIntegrationTest` (KAN-47) | `BookingServiceImpl.java` (`myBookings`), `BookingRepository.java` (`findByMember`), `MyBookingDto.java`, `MyBookingsDto.java`, `BookingMapper.java` (`mapToMyBookingDto`) (KAN-41); `allBookings`, `StaffBookingDto.java`, `DisplayState.java` (KAN-47) | KAN-41, KAN-47, KAN-48 (relocations) | Partially implemented (relocations planned) |
 | REQ-S-25 Usage report | REQ-C15, BR-16, Q-15, Q-16, CR-05, IR-08 | Given a valid date range, counts only Confirmed and Completed bookings per day and place type (group = 1, relocated = 1, zero counts for empty range); end date before start date rejected | `UsageReportApiIntegrationTest` (8 tests: counts per day and place type, zero counts, cancelled not counted, group and relocated booking once, end before start, 403, 401) (KAN-50); manual check in the browser (KAN-50) | `controller/ReportController.java`, `service/UsageReportService.java`, `service/impl/UsageReportServiceImpl.java`, `dto/UsageReportDto.java`, `dto/UsageCountDto.java`, `BookingRepository.java` (`findByStateAndStartGreaterThanEqualAndStartBefore`); `lms-front/src/pages/UsageReportPage.jsx`, `AppBar.jsx` (KAN-50) | KAN-50 | Implemented |
 | REQ-S-26 Message box | REQ-U-12, client review 2026-12-06, CR-09, CR-10 | Given staff cancellation, cancellation by another group member, maintenance change or closed-day cancellation, every affected member (including all group members) receives a message naming booking, event and daily-limit effect; self-cancellation creates no message for the canceller; the unread count shows new messages and is 0 after `GET /api/messages/mine`; a member reaches only their own messages and staff get 403 | `MessagesApiIntegrationTest` (17 tests: staff cancellation and the hours choice, group member's cancellation without a message for the canceller, staff cancellation of a group booking, closed day, closure moved, trimmed, cancelled and ended, own messages only, own cancellation, 403 for staff, 401) (KAN-52) | `controller/MessageController.java`, `service/MessageService.java`, `service/impl/MessageServiceImpl.java`, `entity/Message.java`, `repository/MessageRepository.java`, `dto/MessageDto.java`, `dto/UnreadCountDto.java`; calls in `BookingServiceImpl.cancel`, `ClosedDayServiceImpl.cancelBookingsOn`, `ClosureServiceImpl.handle`; `lms-front/src/pages/MessagesPage.jsx` (KAN-52) | KAN-52 | Implemented |
-| NFR-01 Booking response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 booking requests are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr01BookingResponseTime` (KAN-43, CI; fails the build above the threshold from KAN-53); measured 2026-12-15: p95 1,405 ms, not met (D-12); 2026-12-18 after the login fix: p95 224 ms, **met** (Section 7) | endpoint under test: `controller/BookingController.java` (`POST /api/bookings`, KAN-35); login once per session: `security/SecurityConfig.java`, `controller/AuthController.java` (KAN-53) | KAN-43, KAN-53 | Implemented |
-| NFR-02 Free place search response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 free place searches are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr02FreePlaceSearchResponseTime` (KAN-43, CI; fails the build above the threshold from KAN-53); measured 2026-12-15: p95 1,315 ms, not met (D-12); 2026-12-18 after the login fix: p95 136 ms, **met** (Section 7) | endpoint under test: `controller/PlaceController.java` (`GET /api/places/free`, KAN-38); login once per session: `security/SecurityConfig.java`, `controller/AuthController.java` (KAN-53) | KAN-43, KAN-53 | Implemented |
-| NFR-03 Staff closing a place without training | profile 1.1, profile 1.10, G3 | 3 of 3 participants outside the team close G-05 for maintenance without help, each in at most 2 minutes | planned: usability test, week 5 | `lms-front/src/pages/ClosePlacePage.jsx`, `ClosuresPage.jsx` (KAN-58) | KAN-48, KAN-58, week 5 checks | Page implemented; usability test planned |
-| NFR-04 Member group booking on a phone | G4, profile 1.10 | 3 of 3 participants outside the team book a 4-person group room on their phone without help, each in at most 3 minutes | planned: usability test, week 5 | Page under test: `lms-front/src/pages/BookingPage.jsx` with group members and phone layout (KAN-39, KAN-56) | KAN-39, KAN-40, KAN-56, week 5 checks | Planned (page ready, usability test not done) |
-| NFR-05 Stored passwords | Domain, profile 1.2 | 0 accounts whose stored password is not a BCrypt hash | `UserServiceIntegrationTest#createdAccountStoresABcryptHashThatMatchesAndDiffersFromThePassword`, `UserSeedIntegrationTest#databaseQueryFindsNoPasswordThatIsNotABcryptHash`, `UserSeedIntegrationTest#everyStoredPasswordIsABcryptHashThatMatchesAndDiffersFromThePassword` (KAN-34, run in CI by `./mvnw -B verify`); `PerformanceNfrIntegrationTest#nfr05NoStoredPasswordIsNotABcryptHash` (KAN-43: 0 of 6,022 accounts, met) | `lms-back/.../security/SecurityConfig.java` (`BCryptPasswordEncoder`), `service/impl/UserServiceImpl.java` (`createAccount`), `seed/UserSeedLoader.java`, `entity/User.java` (`password_hash`) | KAN-34, KAN-43 | Implemented |
-| NFR-06 Data kept after a restart | Proposal 8, profile 1.10 | 100 % of 100 bookings, all places and all accounts are unchanged after `docker compose down` and `up` | `scripts/nfr06-restart-check.sh` (CI job `docker`); measured 2026-12-15: 100 of 100 bookings, 324 of 324 places, 22 of 22 accounts, **met** (Section 7) | `docker-compose.yml` (volume `db-data`), `lms-back/Dockerfile`, `lms-front/Dockerfile` | KAN-45 | Implemented |
+| NFR-01 Booking response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 booking requests are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr01BookingResponseTime` (KAN-43, CI; fails the build above the threshold from KAN-53); measured 2026-12-15: p95 1,405 ms, not met (D-12); 2026-12-18 after the login fix: p95 224 ms, **met**; final check on `v0.9.0` (KAN-61): CI p95 361 ms; laptop p95 190–230 ms in 3 runs, 0 HTTP 5xx; not repeated with Docker Compose (reason in Section 7) | endpoint under test: `controller/BookingController.java` (`POST /api/bookings`, KAN-35); login once per session: `security/SecurityConfig.java`, `controller/AuthController.java` (KAN-53) | KAN-43, KAN-53, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61) |
+| NFR-02 Free place search response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 free place searches are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr02FreePlaceSearchResponseTime` (KAN-43, CI; fails the build above the threshold from KAN-53); measured 2026-12-15: p95 1,315 ms, not met (D-12); 2026-12-18 after the login fix: p95 136 ms, **met**; final check on `v0.9.0` (KAN-61): CI p95 201 ms; laptop p95 51–58 ms in 3 runs, 0 HTTP 5xx; not repeated with Docker Compose (reason in Section 7) | endpoint under test: `controller/PlaceController.java` (`GET /api/places/free`, KAN-38); login once per session: `security/SecurityConfig.java`, `controller/AuthController.java` (KAN-53) | KAN-43, KAN-53, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61) |
+| NFR-03 Staff closing a place without training | profile 1.1, profile 1.10, G3 | 3 of 3 participants outside the team close G-05 for maintenance without help, each in at most 2 minutes | usability test UT-07 on `v0.9.0` (KAN-61): 3 of 3 without help, longest time 66.3 s (Section 7) | `lms-front/src/pages/ClosePlacePage.jsx`, `ClosuresPage.jsx` (KAN-58) | KAN-48, KAN-58, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61) |
+| NFR-04 Member group booking on a phone | G4, profile 1.10 | 3 of 3 participants outside the team book a 4-person group room on their phone without help, each in at most 3 minutes | usability test UT-12 on `v0.9.0` (KAN-61): 1 of 3 without help (115 s); P1 and P2 in a desktop browser in phone view, P2 without reset (Section 7) | Page under test: `lms-front/src/pages/BookingPage.jsx` with group members and phone layout (KAN-39, KAN-56) | KAN-39, KAN-40, KAN-56, KAN-61 | Implemented; **Not met** on `v0.9.0` (KAN-61) |
+| NFR-05 Stored passwords | Domain, profile 1.2 | 0 accounts whose stored password is not a BCrypt hash | `UserServiceIntegrationTest#createdAccountStoresABcryptHashThatMatchesAndDiffersFromThePassword`, `UserSeedIntegrationTest#databaseQueryFindsNoPasswordThatIsNotABcryptHash`, `UserSeedIntegrationTest#everyStoredPasswordIsABcryptHashThatMatchesAndDiffersFromThePassword` (KAN-34, run in CI by `./mvnw -B verify`); `PerformanceNfrIntegrationTest#nfr05NoStoredPasswordIsNotABcryptHash` (KAN-43: 0 of 6,022 accounts, met) | `lms-back/.../security/SecurityConfig.java` (`BCryptPasswordEncoder`), `service/impl/UserServiceImpl.java` (`createAccount`), `seed/UserSeedLoader.java`, `entity/User.java` (`password_hash`) | KAN-34, KAN-43, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61: CI 0 of 6,022; laptop 0 of 6,022) |
+| NFR-06 Data kept after a restart | Proposal 8, profile 1.10 | 100 % of 100 bookings, all places and all accounts are unchanged after `docker compose down` and `up` | `scripts/nfr06-restart-check.sh` (CI job `docker`); measured 2026-12-15: 100 of 100 bookings, 324 of 324 places, 22 of 22 accounts, **met** (Section 7) | `docker-compose.yml` (volume `db-data`), `lms-back/Dockerfile`, `lms-front/Dockerfile` | KAN-45, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61, CI job `checks / docker`: 100 of 100 bookings, 324 of 324 places, 22 of 22 accounts) |
 | DEV-05 Core business logic coverage | Proposal 10 | Line coverage (`LINE COVEREDRATIO`) of the core business logic (`rules` and `service` packages) is at least 0.80; `./mvnw verify` fails when coverage drops below 80 % | `jacoco-maven-plugin` `check` goal in CI (`./mvnw -B verify`); verified failure on deliberately lowered coverage and pass on current code | `lms-back/pom.xml` (`jacoco-maven-plugin` `check` execution scoped to `rules/**/*.class` and `service/**/*.class`) | KAN-37 | Implemented |
 
 **Acceptance tests (KAN-59).** `lms-back/src/test/java/net/softwareengineering/lms_back/acceptance/AcceptanceScenariosIntegrationTest.java` runs the scenarios of `docs/04-client-reviews.md` Section 3 at API level (course guide Section 7, proposal Section 10). Every step is an HTTP request; the date is fixed to Monday 2026-12-14, 09:00, as in Section 3; the tables are emptied before each test, so the tests do not depend on each other. The tests describe behaviour that already exists and are not TDD cycles. Each test name starts with its scenario ID.
@@ -1194,3 +1286,4 @@ In S-05 the other 4-person rooms are made unavailable with staff closures instea
 | 1.29 | 2026-12-19 | Staff page for closing a place (screen 07) with the list of current and planned closures; closed days are the second tab of the page; REQ-U-07 implemented, REQ-U-08 and NFR-03 rows name the page (Section 12); the NFR-03 measurement refers to KAN-58 and the usability test stays planned; no requirement text changed | KAN-58 |
 | 1.30 | 2026-12-19 | Requirement change CR-11 implemented: a third counted booking on the day of use is rejected with `DAILY_BOOKING_COUNT`, after the hour limit of every participant; the search page shows the counted bookings of the day. DT-01 column R11a and the order tests, REQ-S-11 (version 3), REQ-S-12 (version 2) and REQ-S-22 (version 4) updated (Sections 6 and 12); no requirement text changed | KAN-46 |
 | 1.31 | 2026-12-19 | Acceptance tests at API level for Q-17 and S-01 … S-05 (main flow and one exception or variation each; S-01 with the limit of 2 bookings, CR-11) linked in Section 12 | KAN-59 |
+| 1.32 | 2026-12-21 | Final NFR checks on `v0.9.0`: results of NFR-01, NFR-02, NFR-05 and NFR-06 in CI and of NFR-01, NFR-02 and NFR-05 on a team member's laptop, with the reason why NFR-01 and NFR-02 were not repeated with Docker Compose; usability tests UT-07 (NFR-03) and UT-12 (NFR-04) with procedure and results; each NFR marked Met or Not met in Section 12; no requirement text changed | KAN-61 |
