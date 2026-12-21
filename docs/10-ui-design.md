@@ -498,7 +498,8 @@ These are not client questions; they stay open for the team and are settled in l
 ### 9.1 Usability checks on `v0.9.0` (KAN-61)
 
 UT-07 (staff, laptop, NFR-03) and UT-12 (member, own phone, NFR-04) were run with 3
-participants each who are not team members, recorded as P1 … P3 (SRS Section 7). The
+participants each who are not team members, recorded as P1 … P3; UT-12 was repeated on
+own phones with P4 … P6 after the review of the KAN-61 pull request (SRS Section 7). The
 table lists what the participants had difficulty with. A problem that turns out to be a
 defect is also recorded in `docs/06-tdd-defect-log.md`; the decision column is filled in by
 the team.
@@ -514,6 +515,8 @@ the team.
 | UT-12 | P1, P2 | 02d | At 390 px the table is wider than the screen; the button *Book* is cut off | Open: the team decides |
 | UT-12 | P2, P3 (second attempt) | 02d, 03 | A rejection (`DAILY_LIMIT`) is shown above the visible part of the page on a phone, so P2 did not see it; the confirmation after a booking is also above the visible part, and P3 had difficulty seeing it (also seen in a team check on an emulator) | Open: the team decides |
 | UT-12 | P1 | 02d | No filter for the room size (people) | Open: the team decides |
+| UT-12 | P4 | 02d, 03 | Booked an individual room for the member alone instead of a group room, and took the confirmation as the end of the task; the place type is not clear enough on the search and booking pages | Open: the team decides |
+| UT-12 | P6 | 03 | Typing the same domain (`@library.test`) in every email field is tiring on a phone | Open: the team decides |
 | UT-12 | P1, P3 | 03 | The three members are typed into six fields (name and email); P3 entered them wrongly and did not complete the task | Open: the team decides |
 | UT-12 | P1 | 03 | The booking button stays inactive and does not say why | Open: the team decides |
 | UT-12 | P1 | all | The interface is in English | Open: the team decides |
