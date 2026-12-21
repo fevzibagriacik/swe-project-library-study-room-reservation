@@ -178,7 +178,20 @@ pull request of KAN-51 (working agreement §1).
 **How it is checked:** compare the average cycle time and the number of items that take more
 than 2 days for the items started after 2026-12-16 23:32 with the week 3 items done until
 2026-12-15 20:26 (§5.1: 2.08 days; 2 of 10 items, KAN-24 and KAN-33).
-The measurement is done in KAN-70 (split from KAN-51).
+
+**Result (measured on 2026-12-19, data until 18:36):** 14 items were started after 2026-12-16
+23:32 and are done: KAN-41, 47–58 and 66. Their average cycle time is 0.28 days (median 0.08);
+none took more than 2 days. The longest is KAN-54 (0.94 days). The four parts of the split items
+took 0.07 (KAN-47), 0.08 (KAN-57), 0.49 (KAN-48) and 0.74 days (KAN-58).
+
+Limits of this result:
+
+- The period is short. Only KAN-54 was started more than 2 days before the measurement, so the
+  other items could not have reached 2 days yet.
+- Items that were started but not done are not in the average: KAN-46 (0.86 days), KAN-70 (0.75),
+  KAN-59 (0.16), KAN-60 (0.05) and KAN-62 (0.04).
+- Only 4 of the 14 items come from a split, so the data cannot isolate the effect of
+  splitting items.
 
 **Returns from Review:** 7 of 22 items (KAN-24, 29, 33, 36, 39, 43 and 45), 9 returns in total.
 The share is 32%, against 25% in week 2 (2 of 8) and 67% in week 1 (6 of 9). Items with a return
@@ -189,4 +202,4 @@ took 2.62 days on average, items without a return 0.81 days.
 | # | Problem (evidence) | Action | Start | Before | After | Result |
 |---|--------------------|--------|-------|--------|-------|--------|
 | 1 | Rework after review (§3.3) | PR template with self-review checklist | Merge of KAN-17 | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8 items returned from Review; average cycle time 0.90 days. Week 3: 7 of 22 items; 1.39 days | Better than week 1 in both weeks for the share of returns; the average cycle time was clearly lower only in week 2 (week 3: 1.39 against 1.42 days) |
-| 2 | Long cycle times of large items (§5.3) | Large items split into smaller items before they start: KAN-47 → KAN-47 and KAN-57, KAN-48 → KAN-48 and KAN-58 | 2026-12-16 23:32 | Week 3 items done until 12-15 20:26: average cycle time 2.08 days (median 1.50); 2 of 10 items took more than 2 days (KAN-24 4.21, KAN-33 8.14) | Measured in KAN-70 when the items started after 2026-12-16 23:32 are done, among them KAN-47, 48, 57 and 58 | Open |
+| 2 | Long cycle times of large items (§5.3) | Large items split into smaller items before they start: KAN-47 → KAN-47 and KAN-57, KAN-48 → KAN-48 and KAN-58 | 2026-12-16 23:32 | Week 3 items done until 12-15 20:26: average cycle time 2.08 days (median 1.50); 2 of 10 items took more than 2 days (KAN-24 4.21, KAN-33 8.14) | Measured on 2026-12-19 (data until 18:36), items started after 2026-12-16 23:32 and done: average cycle time 0.28 days (median 0.08); 0 of 14 items took more than 2 days. Items, and the open items that are not included: §5.3 | Both measures improved. The short period and the small number of split items (4 of 14) limit what we can attribute to splitting (§5.3). |
