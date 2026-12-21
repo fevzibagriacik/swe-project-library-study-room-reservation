@@ -209,4 +209,19 @@ class BookingControllerIntegrationTest {
                 .andExpect(jsonPath("$.participants[*].name", contains("Ayşe Yılmaz")))
                 .andExpect(jsonPath("$.participants[*].email", contains(MEMBER)));
     }
+
+    // REQ-S-11, REQ-S-22 step 8 (CR-11, KAN-46): the third booking of the day, answered with the reason only.
+    @Test
+    void thirdBookingOfTheDayIsRejectedWith400AndDailyBookingCount() throws Exception {
+        Long seat = placeRepository.findByCode("S-001").orElseThrow().getId();
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(seat, "09:00", "10:00", "null"))
+                .andExpect(status().isCreated());
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(seat, "12:00", "13:00", "null"))
+                .andExpect(status().isCreated());
+
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, body(seat, "15:00", "16:00", "null"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("DAILY_BOOKING_COUNT"));
+        assertEquals(2, bookingRepository.count());
+    }
 }

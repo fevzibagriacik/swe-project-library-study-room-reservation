@@ -206,4 +206,101 @@ class MemberBookingRulesIntegrationTest {
 
         assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("10:00"), at("11:00"));
     }
+
+    // ---- CR-11 (KAN-46): at most 2 counted bookings per day of use (REQ-S-11 version 3) ----
+
+    // Example of REQ-S-11 (CD-01): the 3 bookings last 3 hours, so only the number is too high.
+    @Test
+    void thirdBookingOfADayIsRejectedWithDailyBookingCount() {
+        bookingService.create(seat12, member, at("09:00"), at("10:00"), List.of());
+        bookingService.create(seat12, member, at("12:00"), at("13:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, seat12, at("15:00"), at("16:00"));
+        assertEquals(2, bookingRepository.count());
+    }
+
+    // CD-07: the limit is for all place types together; a seat and an individual room are 2 bookings.
+    @Test
+    void bookingsOfAllPlaceTypesCountTogether() {
+        bookingService.create(seat12, member, at("09:00"), at("10:00"), List.of());
+        bookingService.create(i05, member, at("12:00"), at("13:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i06, at("15:00"), at("16:00"));
+    }
+
+    // CD-05 (SQ-02): all bookings are made on Monday; those for Wednesday count only on Wednesday.
+    @Test
+    void bookingsCountOnTheDayOfUse() {
+        bookingService.create(seat12, member, at(WEDNESDAY, "09:00"), at(WEDNESDAY, "10:00"), List.of());
+        bookingService.create(seat12, member, at(WEDNESDAY, "12:00"), at(WEDNESDAY, "13:00"), List.of());
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "11:00"), List.of()));
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i05,
+                at(WEDNESDAY, "15:00"), at(WEDNESDAY, "16:00"));
+    }
+
+    // REQ-S-11: a Completed booking (today 08:00-09:00 at 09:00) is still a booking of the day.
+    @Test
+    void completedBookingCountsAsABooking() {
+        bookingRepository.save(new Booking(null, placeRepository.findById(seat12).orElseThrow(),
+                userRepository.findById(member).orElseThrow(),
+                at(TODAY, "08:00"), at(TODAY, "09:00"), BookingState.CONFIRMED));
+        bookingService.create(i05, member, at(TODAY, "10:00"), at(TODAY, "11:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i06, at(TODAY, "13:00"), at(TODAY, "14:00"));
+    }
+
+    // ---- CR-11: which cancelled bookings count as a booking (CD-02, CD-03) ----
+
+    // The member has two 1-hour bookings on the day; the second one was cancelled with the given
+    // reason. One more hour stays inside the 3 hours in every case.
+    private void storeOneBookingAndOneCancelledBooking(CancelReason reason, Boolean countsTowardLimit) {
+        bookingService.create(seat12, member, at("09:00"), at("10:00"), List.of());
+        Booking b = bookingService.create(seat12, member, at("12:00"), at("13:00"), List.of());
+        b.cancel(reason, countsTowardLimit);
+        bookingRepository.save(b);
+    }
+
+    // CD-02 (Q-04): otherwise a member could book and cancel again and again.
+    @Test
+    void bookingCancelledByMemberCountsAsABooking() {
+        storeOneBookingAndOneCancelledBooking(CancelReason.MEMBER, true);
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i05, at("15:00"), at("16:00"));
+    }
+
+    // CD-03 (SQ-07): the choice of staff for the hours is also the choice for the booking.
+    @Test
+    void bookingCancelledByStaffCountsAsABookingWhenStaffChoseSo() {
+        storeOneBookingAndOneCancelledBooking(CancelReason.STAFF, true);
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, i05, at("15:00"), at("16:00"));
+    }
+
+    @Test
+    void bookingCancelledByStaffIsNoBookingWhenStaffChoseSo() {
+        storeOneBookingAndOneCancelledBooking(CancelReason.STAFF, false);
+
+        assertDoesNotThrow(() -> bookingService.create(i05, member, at("15:00"), at("16:00"), List.of()));
+    }
+
+    // ---- CR-11: order of the two daily limits and the next checks (REQ-S-22, DT-01) ----
+
+    // R11 before R11a: 2 bookings with 3 hours, so one more hour breaks both limits.
+    @Test
+    void dailyLimitComesBeforeDailyBookingCount() {
+        bookingService.create(seat12, member, at("09:00"), at("11:00"), List.of());
+        bookingService.create(seat12, member, at("12:00"), at("13:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_LIMIT, i05, at("15:00"), at("16:00"));
+    }
+
+    // R11a before R15 and R16: the third booking is for a place and an hour that are taken.
+    @Test
+    void dailyBookingCountComesBeforeOverlap() {
+        bookingService.create(seat12, member, at("09:00"), at("10:00"), List.of());
+        bookingService.create(seat12, member, at("12:00"), at("13:00"), List.of());
+
+        assertRejectedWith(BookingRejectionReason.DAILY_BOOKING_COUNT, seat12, at("12:00"), at("13:00"));
+    }
 }
