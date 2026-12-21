@@ -10,7 +10,7 @@ Serhat.
 ## Before the session
 
 - [ ] `v0.9.0` is tagged and published (`docs/12-deployment.md` Section 4). On 2026-12-19 the
-      latest tag was `v0.1.0` (`c626a89`, 2026-12-18). The tag `v0.9.0` exists since 2026-12-21 (`7d0bfd3`); that its images are published was not checked.
+      latest tag was `v0.1.0` (tag of 2026-12-19, on commit `c626a89` of 2026-12-18). The tag `v0.9.0` exists since 2026-12-21 (`7d0bfd3`); that its images are published was not checked.
 - [x] KAN-46 (`CR-11`, PR #53) and KAN-58 (page to close a place, PR #49) are merged (checked on 2026-12-21).
 - [ ] `v0.9.0` is started from the published images with an empty database
       (`docs/12-deployment.md` Section 4.3).
