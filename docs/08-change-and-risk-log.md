@@ -196,12 +196,12 @@ Likelihood and impact use the scale of the proposal: Low, Medium, High.
 
 | ID | Risk | Likelihood | Impact | Owner | Mitigation | Status | Identified | Related | Last reviewed |
 |----|------|------------|--------|-------|------------|--------|------------|---------|---------------|
-| R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Overlap check and insert run in one transaction; every transaction starts as `IMMEDIATE` and waits up to 10 s for the SQLite write lock, so competing requests run one after another and the later ones are rejected with `OVERLAP` (decision AD-07 in `docs/03-uml.md`, KAN-31; without it the later requests failed with `SQLITE_BUSY`, defect D-10); the multi-threaded integration test `BookingConcurrencyIntegrationTest` (5 simultaneous requests, repeated 10 times) verifies that exactly one booking is created. The two settings in both `application.properties` files must not be removed | Open | Proposal v1.1 | REQ-C1, REQ-C17, REQ-C18, S-02 E7, S-02 E8, S-05 E4, SQ-05 | 2026-12-14 |
-| R-02 | Team is new to Spring Boot, TDD or Docker; early work is slow | Medium | Medium | Taşkın | Backend and frontend skeletons and CI are done (KAN-10, KAN-11, KAN-13); small first TDD cycles (KAN-28 … KAN-31), at most one TDD item per member; knowledge-sharing in weekly meetings | Open | Proposal v1.1 | – | 2026-12-05 |
-| R-03 | Scope grows beyond the MVP | High | High | Ömer | Deferred feature list; scope changes only through backlog and change log; requirements are prioritized as Must, Could and Won't (meeting 2026-12-04, decision 6), and the usage report is the feature that can wait (CR-05, CR-06) | Open | Proposal v1.1 | CR-01 … CR-08, IR-05 | 2026-12-05 |
-| R-04 | Requirements are ambiguous because the client is simulated | Medium | Medium | Ömer | Two elicitation techniques; Given–When–Then criteria; independent review of SRS v1.0 done (KAN-20, 2026-12-07: 14 findings, all accepted by the client, applied in SRS v1.2) | Open | Proposal v1.1 | SQ-01 … SQ-16, R-07, IR-01 … IR-14 | 2026-12-07 |
-| R-05 | Members' schedules conflict; reviews and merges wait too long | High | Medium | Fevzi | WIP limits; check Review before pulling new work; blocked policy; pull request template with a self-review list (meeting 2026-12-04, decision 2); any member may review any pull request (decision 9); weekly flow metrics in `docs/05-process-metrics.md` | Open | Proposal v1.1 | `docs/05-process-metrics.md` week 1 | 2026-12-05 |
-| R-06 | Simulated client answers are inconsistent or change without a record, because the role-player is also a developer | Medium | Medium | Serhat | Fixed client brief kept in the repository; every client answer recorded in `docs/04-client-reviews.md`; changes to agreed rules only through the change log; profile v1.2 is kept as the baseline and changed rules apply through this log (Section 1.4) | Open | Proposal v1.1 | CR-01 … CR-08 | 2026-12-05 |
+| R-01 | Two simultaneous requests create a double booking | Medium | High | Hasan | Overlap check and insert run in one transaction; every transaction starts as `IMMEDIATE` and waits up to 10 s for the SQLite write lock, so competing requests run one after another and the later ones are rejected with `OVERLAP` (decision AD-07 in `docs/03-uml.md`, KAN-31; without it the later requests failed with `SQLITE_BUSY`, defect D-10); the multi-threaded integration test `BookingConcurrencyIntegrationTest` (5 simultaneous requests, repeated 10 times) verifies that exactly one booking is created. The two settings in both `application.properties` files must not be removed. D-18: under load a lock timeout can leave a booking stored although the member gets an error, and the next requests on that connection run without a transaction (deferred, `docs/06-tdd-defect-log.md`) | Open | Proposal v1.1 | REQ-C1, REQ-C17, REQ-C18, S-02 E7, S-02 E8, S-05 E4, SQ-05, D-18 | 2026-12-20 |
+| R-02 | Team is new to Spring Boot, TDD or Docker; early work is slow | Low | Medium | Taşkın | Backend and frontend skeletons and CI are done (KAN-10, KAN-11, KAN-13); small first TDD cycles (KAN-28 … KAN-31), at most one TDD item per member; knowledge-sharing in weekly meetings. By week 4 every member had finished at least one TDD item; CI, Docker Compose and the release images run (KAN-43, KAN-45, KAN-55) | Closed (the team works with Spring Boot, TDD and Docker, 2026-12-20) | Proposal v1.1 | – | 2026-12-20 |
+| R-03 | Scope grows beyond the MVP | High | High | Ömer | Deferred feature list; scope changes only through backlog and change log; requirements are prioritized as Must, Could and Won't (meeting 2026-12-04, decision 6), and the usage report is the feature that can wait (CR-05, CR-06). The client did not accept the deferral of the floor plans (2026-12-20, Section 3). Requirement change CR-11 was decided on 2026-12-18 and implemented in week 4 (KAN-46). The usage report (KAN-50) and the message box (KAN-52) are done | Open | Proposal v1.1 | CR-01 … CR-08, IR-05, CR-09 … CR-11 | 2026-12-20 |
+| R-04 | Requirements are ambiguous because the client is simulated | Low | Medium | Ömer | Two elicitation techniques; Given–When–Then criteria; independent review of SRS v1.0 done (KAN-20, 2026-12-07: 14 findings, all accepted by the client, applied in SRS v1.2). The open points of CR-11 were settled with the client in the meeting of 2026-12-18 (CD-01 … CD-08, `docs/04-client-reviews.md`, Section 5); the acceptance scenarios run as automated tests (KAN-59) | Closed (no open question to the client, 2026-12-20) | Proposal v1.1 | SQ-01 … SQ-16, R-07, IR-01 … IR-14, CR-11 | 2026-12-20 |
+| R-05 | Members' schedules conflict; reviews and merges wait too long | Medium | Medium | Fevzi | WIP limits; check Review before pulling new work; blocked policy; pull request template with a self-review list (meeting 2026-12-04, decision 2); any member may review any pull request (decision 9); weekly flow metrics in `docs/05-process-metrics.md`. Average cycle time: 1.42 days in week 1 (9 items done), 0.90 days in week 2 (8 items), 1.39 days in week 3 (22 items, KAN-70); in week 3 most pull requests were merged on the day of their last commit. The last two weeks include the holidays, so the risk stays open | Open | Proposal v1.1 | `docs/05-process-metrics.md` week 1, weeks 2 and 3 | 2026-12-20 |
+| R-06 | Simulated client answers are inconsistent or change without a record, because the role-player is also a developer | Low | Medium | Serhat | Fixed client brief kept in the repository; every client answer recorded in `docs/04-client-reviews.md`; changes to agreed rules only through the change log; profile v1.2 is kept as the baseline and changed rules apply through this log (Section 1.4). Every client decision is recorded in `docs/04-client-reviews.md`, Section 5, and, when it changes a rule, as a CR in this log (CR-09 … CR-11; meeting of 2026-12-18; floor plan answer of 2026-12-20) | Open | Proposal v1.1 | CR-01 … CR-08, CR-09 … CR-11 | 2026-12-20 |
 | R-07 | Rules are implemented before the open client questions are answered (SQ-01 … SQ-16, OT-03, OT-05, OT-09), so code and tests follow guesses. Known conflict: moving a group to a larger room (REQ-C9) breaks "people = capacity" (REQ-C12) (SF-04) | Medium | Medium | Taşkın | SQ-01 … SQ-16 were answered in the client session on 2026-12-05 (`docs/04-client-reviews.md`, Section 3.8); SF-04 was resolved by SQ-12 (CR-07) | Closed (all questions answered and SF-04 resolved in the client session, 2026-12-05) | 2026-12-03, KAN-19 review | CR-03, CR-04, CR-07, CR-08, SF-04 | 2026-12-05 |
 
 ### 2.1 Risk reviews at checkpoints
@@ -213,15 +213,38 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | Checkpoint | Week | Review date | Meeting note | Risks reviewed | Changes to the register |
 |------------|------|-------------|--------------|----------------|-------------------------|
 | Project launch and initial requirements | 1 | 2026-12-05 (one day after week 1 ended) | None; agreed by all members in the KAN-22 pull request | R-01 … R-07; highest: R-03, R-05, R-01 | R-02 likelihood High → Medium (skeletons and CI done); R-03 likelihood Medium → High, reviewed with its owner (scope grew from 6 rooms to 324 places and 10 Must requirements); R-05 mitigation adds the pull request template and review by any member (week 1: 6 of 9 items returned from Review); R-06 mitigation adds the profile baseline decision; R-07 closed after the client session (SQ-01 … SQ-16 answered, SF-04 resolved by SQ-12, CR-07); "Last reviewed" set for all risks |
-| First tested increment and requirements baseline | 2 | | | | |
-| Integrated progress review | 3 | | | | |
-| Second increment and change review | 4 | | | | |
-| Release preparation | 5 | | | | |
+| First tested increment and requirements baseline | 2 | Not held | None | None | None. Only R-04 (2026-12-07, KAN-20) was updated, in its own item |
+| Integrated progress review | 3 | Not held | None. The meeting with the client on 2026-12-18 was about CR-11, not about risks | None | None. Only R-01 (2026-12-14, KAN-31) was updated, in its own item |
+| Second increment and change review | 4 | Not held separately | See Release preparation | – | – |
+| Release preparation | 5 | 2026-12-20 (held early, in week 4) | None; values confirmed by the owners in the KAN-63 pull request | R-01 … R-06; highest: R-01, R-03 | R-01: D-18 added, values unchanged; R-02 likelihood Medium → Low, closed; R-03: floor plans and CR-11 added, values unchanged; R-04 likelihood Medium → Low, closed; R-05 likelihood High → Medium; R-06 likelihood Medium → Low; "Last reviewed" set for R-01 … R-06 |
 | Final delivery and defense | 6 | | | | |
 
 ---
 
-## 3. Document History
+## 3. Deferred Features
+
+Features that are not in the first version. "Not now" is the client's word in the client profile (`docs/04-client-reviews.md`, Section 1.11). The client is simulated.
+
+| Feature | Reason | Effect for the users | Client's answer |
+|---------|--------|----------------------|-----------------|
+| Integration with external calendars | Deferred from the start (`docs/01-proposal.md`, Section 6) | Members enter a booking in their own calendar themselves | Not now (profile 1.11) |
+| Recurring bookings | Deferred from the start (proposal, Section 6); the daily limits and the 14-day window would need new rules | A weekly booking is made one by one | Not now (profile 1.11) |
+| Email or SMS notifications and reminders | Deferred from the start (proposal, Section 6); the message box (REQ-U-12) covers changes made by someone else | Members learn about a change only when they open the web client; there are no reminders | Not now (profile 1.11) |
+| Automatic no-show detection | Not in the first version (profile 1.11) | Staff cancel the booking of a member who does not come and choose whether its hours count (REQ-S-18) | Not now (profile 1.11) |
+| Ending a closure early, removing a closed day (UQ-07) | Team proposal in the review of the wireframes | A place or day stays closed until the end that was entered; staff must check the date and the hours before they confirm | Accepted: not in this version (2026-12-14, `docs/04-client-reviews.md`, Section 5) |
+
+**Floor plans (screens 02, 02b, 02c): not deferred.** The client did not accept the deferral
+(2026-12-20) and asked to choose a place directly on the plans of the two floors. This agrees with the
+answer to UQ-10 (2026-12-14: "the floor view stays one click away"), so it is no requirement change.
+State on 2026-12-20: not built yet; the button "Floor plan" is shown but not active.
+
+**KAN-50 (usage report) and KAN-52 (message box): not deferred.** Both are Done.
+
+Deferred defects (D-17, D-18, D-20) are in `docs/06-tdd-defect-log.md`, section KAN-63.
+
+---
+
+## 4. Document History
 
 | Date | Change | Jira |
 |------|--------|------|
@@ -239,3 +262,4 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | 2026-12-18 | CD-03 corrected to the client's answer in the meeting of 2026-12-18: a booking trimmed through maintenance counts once, only a booking cancelled or ended through maintenance does not count (SQ-11); `entity/Booking.java` needs no mark for trimmed bookings, so KAN-46 does not depend on KAN-48; search page (`SearchPage.jsx`, `format.js`) added to the affected code | KAN-42 |
 | 2026-12-19 | Main merged (KAN-47 is SRS v1.21, KAN-57 v1.22, KAN-56 v1.23): CR-11 is now SRS v1.24 (CR-11 row, Section 1.5 table header and affected requirements; before the change: v1.23); tests of KAN-47 and KAN-57 added to the affected tests of Section 1.5, none affected | KAN-42 |
 | 2026-12-19 | CR-11 implemented: implementation status with the commits; regression results in Section 1.5 | KAN-46 |
+| 2026-12-20 | Risk review of the release preparation (R-01 … R-06; R-02 and R-04 closed); Section 2.1: weeks 2 and 3 marked as not held; new Section 3 with the deferred features and the answer of the client on the floor plans (Document History is now Section 4) | KAN-63 |
