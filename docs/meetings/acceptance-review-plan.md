@@ -10,7 +10,7 @@ Serhat.
 ## Before the session
 
 - [ ] `v0.9.0` is tagged and published (`docs/12-deployment.md` Section 4). On 2026-12-19 the
-      latest tag is `v0.1.0-rc.1`.
+      latest tag was `v0.1.0` (`c626a89`, 2026-12-18). The tag `v0.9.0` exists since 2026-12-21 (`7d0bfd3`); that its images are published was not checked.
 - [x] KAN-46 (`CR-11`, PR #53) and KAN-58 (page to close a place, PR #49) are merged (checked on 2026-12-21).
 - [ ] `v0.9.0` is started from the published images with an empty database
       (`docs/12-deployment.md` Section 4.3).
@@ -18,7 +18,9 @@ Serhat.
 
 ## Scenario
 
-Use a day in the booking window for all steps.
+Use day 1 (a day in the booking window) for all steps except step 8. Step 8 uses day 2,
+another day in the booking window with its own booking, so that closing it does not cancel the
+bookings of the other steps.
 
 | # | Who | Step | Expected | Seen | Client's comment |
 |---|-----|------|----------|------|------------------|
@@ -29,7 +31,7 @@ Use a day in the booking window for all steps.
 | 5 | Member A | Book a group room for 12:00–13:00 with 4 group members | Confirmed for every group member | | |
 | 6 | Member A | Make a third booking on the same day, 14:00–15:00 (`CR-11`) | Rejected: at most 2 bookings per day (`DAILY_BOOKING_COUNT`). The earlier bookings (steps 2 and 5) are 1 hour each, so the 3-hour limit is not reached | | |
 | 7 | Staff | Close a place for maintenance that has a booking | The booking is moved; the member gets a message | | |
-| 8 | Staff | Enter a closed day with a booking on it | The booking is cancelled; its hours do not count | | |
+| 8 | Member A, then Staff | Day 2: Member A books a seat for 10:00–11:00; then staff enter day 2 as a closed day | The booking on day 2 is cancelled; its hours do not count; day 1 is not affected | | |
 | 9 | Staff | Warn and block Member B (not Member A); Member B tries to book; then unblock Member B | Rejected: the member is blocked; after unblocking Member B can book again. Member A's steps are not affected | | |
 | 10 | Staff | Show all bookings, cancel one (no-show), show the usage report | Staff choose whether the hours count | | |
 
@@ -45,14 +47,17 @@ The client's answer is asked for each one.
 | Integration with external calendars | `docs/01-proposal.md` Section 6 | |
 | Recurring bookings | `docs/01-proposal.md` Section 6 | |
 | Email or SMS notifications and reminders | `docs/01-proposal.md` Section 6 | |
-| Floor plan view (screens 02, 02b, 02c): the button is shown but not active | Found on 2026-12-19, `docs/10-ui-design.md` Section 9 | |
 | Ending a closure early, removing a closed day | `UQ-07` | |
+
+The floor plan view is not in this table: the client answered on 2026-12-20 that it is **not**
+deferred. The deferred features and that answer are in `docs/08-change-and-risk-log.md`
+Section 3 (KAN-63, pull request #56), which also lists automatic no-show detection.
 
 ## Findings and decision
 
 | # | Finding | Decision | Jira `Bug` item |
 |---|---------|----------|-----------------|
-| 1 | Cancel dialog in *My bookings* reads "All 1 booked hours still count" (found on 2026-12-19 before the session) | | |
+| 1 | Defect D-20: the cancel dialog in *My bookings* reads "All 1 booked hours still count" (found on 2026-12-19 before the session; Low, deferred in `docs/06-tdd-defect-log.md`, KAN-63) | Deferred by the team (KAN-63); the client is told in the session | |
 
 **Client's decision** (accepted, or accepted after corrections), date and reasons: **not taken
 yet**.
