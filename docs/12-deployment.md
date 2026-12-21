@@ -136,13 +136,13 @@ volume). To change the version, set `APP_VERSION` and run `up -d` again.
 
 | Version | Date | Commit | CI run | Result |
 |---------|------|--------|--------|--------|
-| `v0.1.0` | Recorded after the merge | – | – | – |
+| `v0.1.0` | 2026-12-19 | `c626a89` (on `main`) | [50514765989](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50514765989) | All five jobs passed: `checks / backend`, `checks / frontend`, `checks / docker`, `publish` and `test-deploy`. The images `library-study-room-api` and `library-study-room-web` were published as `0.1.0` and started in the pipeline |
 
 ### 4.5 A failed check stops the packaging
 
 | Date | Type | Tag and commit | CI run | Failed check | Result |
 |------|------|----------------|--------|--------------|--------|
-| TODO | Controlled exercise (deliberate failure) | `v0.0.1-exercise.1`, TODO | TODO | `backend`: a test that always fails | TODO |
+| 2026-12-18 | Controlled exercise (deliberate failure) | `v0.0.1-exercise.1`, `eb6b337` (not on `main`) | [50382463301](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50382463301) | `backend`: a test that always fails | `checks / backend` failed, `checks / frontend` and `checks / docker` passed; `publish` and `test-deploy` were skipped, so no image was published |
 
 ## 5. Operational logs
 
@@ -297,3 +297,4 @@ help, and records the time, every problem and what was changed because of it.
 | 0.4 | 2026-12-15 | §2.2: Fevzi's deployment from his own clone (review of KAN-45); the earlier trial run kept as a note on the first build time; `docker` becomes a required check after the merge | KAN-45 |
 | 0.5 | 2026-12-18 | Section 4: release pipeline, procedure, start of a published version, release records; the change history is now Section 5 | KAN-55 |
 | 0.6 | 2026-12-19 | Sections 5–10: operational logs, backup and restore with its rehearsal, data compatibility, controlled failed deployment exercise; upgrade/rollback and independent setup tables prepared; the change history is now Section 11 | KAN-60 |
+| 0.7 | 2026-12-19 | §4.4: release `v0.1.0` recorded; §4.5: controlled exercise `v0.0.1-exercise.1` recorded | KAN-55 |

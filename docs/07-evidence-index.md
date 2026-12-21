@@ -7,7 +7,9 @@ The repository is private: the links open only for accounts with access (Section
 Cells marked **OPEN** are not done yet.
 
 **Release used for the final assessment:** `v1.0.0` (**OPEN**: not tagged yet, KAN-68). The
-tags so far are [`v0.1.0-rc.1`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.1.0-rc.1)
+tags so far are [`v0.1.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.1.0)
+(first release, [release run](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50514765989)),
+[`v0.1.0-rc.1`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.1.0-rc.1)
 (release candidate) and [`v0.0.1-exercise.1`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.0.1-exercise.1)
 (controlled failure exercise).
 
