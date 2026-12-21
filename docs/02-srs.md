@@ -1,6 +1,6 @@
 ﻿# Software Requirements Specification: Library Study Room Reservation System
 
-Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-31, KAN-33, KAN-37, KAN-38, KAN-43, KAN-45, KAN-39, KAN-36, KAN-40, KAN-53, KAN-41, KAN-47, KAN-57, KAN-56, KAN-42, KAN-48, KAN-52, KAN-50, KAN-49, KAN-58, KAN-46, KAN-59, KAN-61 · Version: 1.32 · Date: 2026-12-21
+Jira: KAN-32, KAN-20, KAN-26, KAN-29, KAN-24, KAN-30, KAN-35, KAN-34, KAN-31, KAN-33, KAN-37, KAN-38, KAN-43, KAN-45, KAN-39, KAN-36, KAN-40, KAN-53, KAN-41, KAN-47, KAN-57, KAN-56, KAN-42, KAN-48, KAN-52, KAN-50, KAN-49, KAN-58, KAN-46, KAN-59, KAN-61 · Version: 1.32 · Date: 2026-12-22
 
 > The client of this project is simulated (see `docs/04-client-reviews.md`, Section 1).
 > Client statements used as sources in this document are simulated and are not evidence
@@ -976,8 +976,8 @@ task has been read until the confirmation is shown.
 
 | Participant | Date | Laptop and browser | Completed without help | Time | Wrong clicks or pages | Remarks |
 |-------------|------|--------------------|------------------------|------|-----------------------|---------|
-| P1 | 2026-12-22 | Team member's laptop, desktop browser | Yes | 66.3 s | Not counted | Looked for the word "Closures"; the place list is long and not filtered; unsure about the box "Close now" and the second confirmation ("Yes, close G-05") |
-| P2 | 2026-12-22 | Team member's laptop, desktop browser | Yes | 15.6 s | Not counted | The database was not reset after P1, so G-05 was already closed for the same hours; the second closure was saved without a warning |
+| P1 | 2026-12-22 | Team member's laptop, desktop browser | Yes | 66.3 s | Not counted | Looked for the word "Closures"; the place list is long and not filtered; unsure about the box "Close now" and the second confirmation ("Yes, close G-05"); missed a field for the reason of the closure and a way to remove a closure |
+| P2 | 2026-12-22 | Team member's laptop, desktop browser | Yes | 15.6 s | Not counted | The database was not reset after P1, so G-05 was already closed for the same hours; the second closure was saved without a warning; missed a way to remove a closure |
 | P3 | 2026-12-22 | Team member's laptop, desktop browser | Yes | 35 s | Not counted | Unsure whether to use the box "Close now" or the button to close |
 
 Result: 3 of 3 completed without help, longest time 66.3 s (threshold: 3 of 3, each at most
@@ -1018,14 +1018,20 @@ confirmation is shown.
 |-------------|------|-------------------|------------------------|------|-----------------------|---------|
 | P1 | 2026-12-22 | **Not a phone:** desktop Chrome in phone view (390 × 844) on the laptop | Yes | 115 s (55 s of input) | Not counted | The table is wider than the screen and the button *Book* is cut off; no filter for the room size; the three members are typed into six fields; the booking button stays inactive without a reason; English interface |
 | P2 | 2026-12-22 | **Not a phone:** desktop Chromium in phone view (390 × 844) on the laptop | No | 41.4 s | Not counted | The database was not reset after P1, so the booking was rejected with `DAILY_LIMIT` because of P1's booking; the rejection is shown above the visible part of the page, so the participant did not see it; the button *Book* is cut off |
-| P3 | 2026-12-22 | Own phone, browser not recorded | No | 50 s | Not counted | Entered the details of the group members wrongly |
+| P3 | 2026-12-22 | Own phone, browser not recorded | No | 50 s | Not counted | Entered the details of the group members wrongly (rejected with `INVALID_GROUP_MEMBER`) |
+| P3, second attempt | 2026-12-22 | Own phone, Android, Chrome | Yes | 42 s | Not counted | Had difficulty seeing the confirmation message; otherwise no problem. The participant had seen the task once before |
 
-Result: 1 of 3 completed without help, longest time of a completed task 115 s (threshold:
-3 of 3, each at most 3 minutes): **Not met**. Deviations from the procedure: P1 and P2 did
-not use their own phones but a desktop browser in phone view, and there was no reset
-before P2, so P2 failed because of the test setup; only P3 used the environment of this
-requirement. The measurement should be repeated on the participants' own phones with a
-reset before each participant.
+Result of the first run: 1 of 3 completed without help, longest time of a completed task
+115 s (threshold: 3 of 3, each at most 3 minutes): **Not met**. Deviations from the
+procedure: P1 and P2 did not use their own phones but a desktop browser in phone view, and
+there was no reset before P2, so P2 failed because of the test setup; only P3 used the
+environment of this requirement.
+
+*Follow-up (review of the KAN-61 pull request):* UT-12 is repeated on the participants' own
+phones with a reset before each participant. P3 repeated the task on the same day after a
+reset and completed it in 42 s; the booking (G-04, 10:00–12:00, four participants) was
+confirmed on the server. P1 and P2 have not repeated it on their own phones yet, so NFR-04
+stays **Not met** until they do; the result is then recorded here and in Section 12.
 
 ### NFR-05 Stored passwords
 
@@ -1223,7 +1229,7 @@ Each one is confirmed or replaced in a client session; a replaced assumption is 
 | NFR-01 Booking response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 booking requests are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr01BookingResponseTime` (KAN-43, CI; fails the build above the threshold from KAN-53); measured 2026-12-15: p95 1,405 ms, not met (D-12); 2026-12-18 after the login fix: p95 224 ms, **met**; final check on `v0.9.0` (KAN-61): CI p95 361 ms; laptop p95 190–230 ms in 3 runs, 0 HTTP 5xx; not repeated with Docker Compose (reason in Section 7) | endpoint under test: `controller/BookingController.java` (`POST /api/bookings`, KAN-35); login once per session: `security/SecurityConfig.java`, `controller/AuthController.java` (KAN-53) | KAN-43, KAN-53, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61) |
 | NFR-02 Free place search response time | G4, profile 1.6, team proposal | With the data set of Section 7 and 20 concurrent clients, at least 1,000 free place searches are answered with p95 ≤ 500 ms and 0 % HTTP 5xx | `PerformanceNfrIntegrationTest#nfr02FreePlaceSearchResponseTime` (KAN-43, CI; fails the build above the threshold from KAN-53); measured 2026-12-15: p95 1,315 ms, not met (D-12); 2026-12-18 after the login fix: p95 136 ms, **met**; final check on `v0.9.0` (KAN-61): CI p95 201 ms; laptop p95 51–58 ms in 3 runs, 0 HTTP 5xx; not repeated with Docker Compose (reason in Section 7) | endpoint under test: `controller/PlaceController.java` (`GET /api/places/free`, KAN-38); login once per session: `security/SecurityConfig.java`, `controller/AuthController.java` (KAN-53) | KAN-43, KAN-53, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61) |
 | NFR-03 Staff closing a place without training | profile 1.1, profile 1.10, G3 | 3 of 3 participants outside the team close G-05 for maintenance without help, each in at most 2 minutes | usability test UT-07 on `v0.9.0` (KAN-61): 3 of 3 without help, longest time 66.3 s (Section 7) | `lms-front/src/pages/ClosePlacePage.jsx`, `ClosuresPage.jsx` (KAN-58) | KAN-48, KAN-58, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61) |
-| NFR-04 Member group booking on a phone | G4, profile 1.10 | 3 of 3 participants outside the team book a 4-person group room on their phone without help, each in at most 3 minutes | usability test UT-12 on `v0.9.0` (KAN-61): 1 of 3 without help (115 s); P1 and P2 in a desktop browser in phone view, P2 without reset (Section 7) | Page under test: `lms-front/src/pages/BookingPage.jsx` with group members and phone layout (KAN-39, KAN-56) | KAN-39, KAN-40, KAN-56, KAN-61 | Implemented; **Not met** on `v0.9.0` (KAN-61) |
+| NFR-04 Member group booking on a phone | G4, profile 1.10 | 3 of 3 participants outside the team book a 4-person group room on their phone without help, each in at most 3 minutes | usability test UT-12 on `v0.9.0` (KAN-61): 1 of 3 without help (115 s); P1 and P2 in a desktop browser in phone view, P2 without reset; follow-up: repeat on own phones, P3 completed in 42 s, P1 and P2 open (Section 7) | Page under test: `lms-front/src/pages/BookingPage.jsx` with group members and phone layout (KAN-39, KAN-56) | KAN-39, KAN-40, KAN-56, KAN-61 | Implemented; **Not met** on `v0.9.0` (KAN-61) |
 | NFR-05 Stored passwords | Domain, profile 1.2 | 0 accounts whose stored password is not a BCrypt hash | `UserServiceIntegrationTest#createdAccountStoresABcryptHashThatMatchesAndDiffersFromThePassword`, `UserSeedIntegrationTest#databaseQueryFindsNoPasswordThatIsNotABcryptHash`, `UserSeedIntegrationTest#everyStoredPasswordIsABcryptHashThatMatchesAndDiffersFromThePassword` (KAN-34, run in CI by `./mvnw -B verify`); `PerformanceNfrIntegrationTest#nfr05NoStoredPasswordIsNotABcryptHash` (KAN-43: 0 of 6,022 accounts, met) | `lms-back/.../security/SecurityConfig.java` (`BCryptPasswordEncoder`), `service/impl/UserServiceImpl.java` (`createAccount`), `seed/UserSeedLoader.java`, `entity/User.java` (`password_hash`) | KAN-34, KAN-43, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61: CI 0 of 6,022; laptop 0 of 6,022) |
 | NFR-06 Data kept after a restart | Proposal 8, profile 1.10 | 100 % of 100 bookings, all places and all accounts are unchanged after `docker compose down` and `up` | `scripts/nfr06-restart-check.sh` (CI job `docker`); measured 2026-12-15: 100 of 100 bookings, 324 of 324 places, 22 of 22 accounts, **met** (Section 7) | `docker-compose.yml` (volume `db-data`), `lms-back/Dockerfile`, `lms-front/Dockerfile` | KAN-45, KAN-61 | Implemented; **Met** on `v0.9.0` (KAN-61, CI job `checks / docker`: 100 of 100 bookings, 324 of 324 places, 22 of 22 accounts) |
 | DEV-05 Core business logic coverage | Proposal 10 | Line coverage (`LINE COVEREDRATIO`) of the core business logic (`rules` and `service` packages) is at least 0.80; `./mvnw verify` fails when coverage drops below 80 % | `jacoco-maven-plugin` `check` goal in CI (`./mvnw -B verify`); verified failure on deliberately lowered coverage and pass on current code | `lms-back/pom.xml` (`jacoco-maven-plugin` `check` execution scoped to `rules/**/*.class` and `service/**/*.class`) | KAN-37 | Implemented |
@@ -1286,4 +1292,4 @@ In S-05 the other 4-person rooms are made unavailable with staff closures instea
 | 1.29 | 2026-12-19 | Staff page for closing a place (screen 07) with the list of current and planned closures; closed days are the second tab of the page; REQ-U-07 implemented, REQ-U-08 and NFR-03 rows name the page (Section 12); the NFR-03 measurement refers to KAN-58 and the usability test stays planned; no requirement text changed | KAN-58 |
 | 1.30 | 2026-12-19 | Requirement change CR-11 implemented: a third counted booking on the day of use is rejected with `DAILY_BOOKING_COUNT`, after the hour limit of every participant; the search page shows the counted bookings of the day. DT-01 column R11a and the order tests, REQ-S-11 (version 3), REQ-S-12 (version 2) and REQ-S-22 (version 4) updated (Sections 6 and 12); no requirement text changed | KAN-46 |
 | 1.31 | 2026-12-19 | Acceptance tests at API level for Q-17 and S-01 … S-05 (main flow and one exception or variation each; S-01 with the limit of 2 bookings, CR-11) linked in Section 12 | KAN-59 |
-| 1.32 | 2026-12-21 | Final NFR checks on `v0.9.0`: results of NFR-01, NFR-02, NFR-05 and NFR-06 in CI and of NFR-01, NFR-02 and NFR-05 on a team member's laptop, with the reason why NFR-01 and NFR-02 were not repeated with Docker Compose; usability tests UT-07 (NFR-03) and UT-12 (NFR-04) with procedure and results; each NFR marked Met or Not met in Section 12; no requirement text changed | KAN-61 |
+| 1.32 | 2026-12-22 | Final NFR checks on `v0.9.0`: results of NFR-01, NFR-02, NFR-05 and NFR-06 in CI and of NFR-01, NFR-02 and NFR-05 on a team member's laptop, with the reason why NFR-01 and NFR-02 were not repeated with Docker Compose; usability tests UT-07 (NFR-03) and UT-12 (NFR-04) with procedure and results, and the follow-up of NFR-04 (repeat of UT-12 on own phones); each NFR marked Met or Not met in Section 12; no requirement text changed | KAN-61 |

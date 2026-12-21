@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46, KAN-61 · Version: 1.6 · Date: 2026-12-21
+Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46, KAN-61 · Version: 1.6 · Date: 2026-12-22
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -509,10 +509,10 @@ the team.
 | UT-07 | P1 | 06 → 07 | Looked for the word "Closures" in the menu before finding the page | Open: the team decides |
 | UT-07 | P1 | 07 | The list of places in the place field is long and not filtered | Open: the team decides |
 | UT-07 | P1 | 07 | No field for the reason of the closure | Not in the requirements (REQ-S-19 has no reason); no change |
-| UT-07 | P2 | 07 | G-05 was already closed for the same hours (no reset after P1); a second, identical closure was saved without a warning | To check whether this is a defect (REQ-S-19) |
+| UT-07 | P2 | 07 | G-05 was already closed for the same hours (no reset after P1); a second, identical closure was saved without a warning | Not a defect: FS-02 and REQ-S-19 have no rule against overlapping closures, and `ClosureServiceImpl.close` checks only IR-03; a warning would be a change request |
 | UT-07 | P1, P2 | 07 | A closure cannot be removed or changed | Deferred already (UQ-07, `docs/08-change-and-risk-log.md` Section 3) |
 | UT-12 | P1, P2 | 02d | At 390 px the table is wider than the screen; the button *Book* is cut off | Open: the team decides |
-| UT-12 | P2 | 02d, 03 | A rejection (`DAILY_LIMIT`) is shown above the visible part of the page on a phone, so the participant did not see it; the confirmation after a booking is also above the visible part (seen in a team check on an emulator) | Open: the team decides |
+| UT-12 | P2, P3 (second attempt) | 02d, 03 | A rejection (`DAILY_LIMIT`) is shown above the visible part of the page on a phone, so P2 did not see it; the confirmation after a booking is also above the visible part, and P3 had difficulty seeing it (also seen in a team check on an emulator) | Open: the team decides |
 | UT-12 | P1 | 02d | No filter for the room size (people) | Open: the team decides |
 | UT-12 | P1, P3 | 03 | The three members are typed into six fields (name and email); P3 entered them wrongly and did not complete the task | Open: the team decides |
 | UT-12 | P1 | 03 | The booking button stays inactive and does not say why | Open: the team decides |
@@ -535,4 +535,4 @@ the team.
 | 1.3 | 2026-12-19 | Screen 09 implemented: API no longer planned (Section 4.12), row 09 of the UI review (Section 9) | KAN-49 |
 | 1.4 | 2026-12-19 | Screen 07 implemented: API in Section 4.10, UQ-08 updated, row 07 of the UI review (Section 9) | KAN-58 |
 | 1.5 | 2026-12-19 | CR-11: text for `DAILY_BOOKING_COUNT` (Section 5); counted bookings of the day, "1 of 2 bookings", on the list view 02d (Section 4.4) | KAN-46 |
-| 1.6 | 2026-12-21 | Usability checks UT-07 and UT-12 on `v0.9.0`: Section 6 refers to the results in SRS Section 7; new Section 9.1 for the problems seen | KAN-61 |
+| 1.6 | 2026-12-22 | Usability checks UT-07 and UT-12 on `v0.9.0`: Section 6 refers to the results in SRS Section 7; new Section 9.1 for the problems seen | KAN-61 |
