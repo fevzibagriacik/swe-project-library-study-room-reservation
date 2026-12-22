@@ -1,6 +1,6 @@
 # Deployment
 
-Jira: KAN-45, KAN-55, KAN-60 · Version: 0.6 · Date: 2026-12-19
+Jira: KAN-45, KAN-55, KAN-60, KAN-64 · Version: 0.8 · Date: 2026-12-21
 
 The system runs on one machine with Docker Compose (proposal Section 10): an API container
 and a web client container, with the SQLite database file in a Docker volume. How to run it
@@ -27,9 +27,10 @@ Configuration:
   add the 324 places and the 22 test accounts; later starts add nothing.
 - Data is deleted only by `docker compose down -v` (removes the volume).
 
-Limitation: there is no endpoint that lists bookings yet. The restart check therefore reads
-bookings through the free place search: each booked place must be missing from the free list
-of its hour before and after the restart.
+The restart check reads the bookings through the free place search: each booked place must be
+missing from the free list of its hour before and after the restart. It was written before the
+staff list of bookings `GET /api/bookings` existed (KAN-47); the check through the search still
+holds.
 
 ## 2. Deployment records
 
@@ -298,3 +299,4 @@ help, and records the time, every problem and what was changed because of it.
 | 0.5 | 2026-12-18 | Section 4: release pipeline, procedure, start of a published version, release records; the change history is now Section 5 | KAN-55 |
 | 0.6 | 2026-12-19 | Sections 5–10: operational logs, backup and restore with its rehearsal, data compatibility, controlled failed deployment exercise; upgrade/rollback and independent setup tables prepared; the change history is now Section 11 | KAN-60 |
 | 0.7 | 2026-12-19 | §4.4: release `v0.1.0` recorded; §4.5: controlled exercise `v0.0.1-exercise.1` recorded | KAN-55 |
+| 0.8 | 2026-12-21 | §1: the sentence "there is no endpoint that lists bookings" replaced (the staff list exists since KAN-47; the restart check still reads the bookings through the free place search) | KAN-64 |
