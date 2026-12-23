@@ -39,6 +39,9 @@ export default function App() {
   const [selectedBooking, setSelectedBooking] = useState(null)
   // KAN-41: 'search' (screen 02d) or 'myBookings' (screen 04).
   const [page, setPage] = useState('search')
+  // KAN-72: view of the search page, kept while a booking is made from a floor plan:
+  // 'list' (02d, start page, UQ-10), 'floors' (02), 'GROUND' (02b) or 'FIRST' (02c).
+  const [searchView, setSearchView] = useState('list')
   const [confirmationMessage, setConfirmationMessage] = useState('')
   // KAN-52, CR-10: the number of new messages in the member menu.
   const [unreadCount, setUnreadCount] = useState(0)
@@ -127,6 +130,7 @@ export default function App() {
 
   function handleLoginSuccess(loggedInUser) {
     setUser(loggedInUser)
+    setSearchView('list')
     setStaffBookingsDate('')
     setPage('search')
     setLoginError('')
@@ -243,6 +247,8 @@ export default function App() {
           onClearConfirmation={() => setConfirmationMessage('')}
           onSelectPlace={handleSelectPlace}
           onUnauthorized={handleUnauthorized}
+          view={searchView}
+          onViewChange={setSearchView}
         />
       )}
     </div>

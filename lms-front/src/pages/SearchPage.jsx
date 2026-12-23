@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
-import { ApiError, fetchClosedDays, fetchFreePlaces, fetchMyBookings } from '../api/client'
+import { useEffect, useMemo, useState } from 'react'
+import { ApiError, fetchClosedDays, fetchFreePlaces, fetchMyBookings, fetchPlaces } from '../api/client'
 import { formatRejectionReason } from '../api/rejectionMessages'
+import { buildAvailability } from '../floorplan/availability'
+import { FloorOverview, FloorPlanView } from '../floorplan/FloorViews'
 import {
   countedBookingsOnDay,
   countedHoursOnDay,
@@ -18,6 +20,12 @@ import {
 } from '../utils/format'
 
 const PAGE_SIZE = 20
+
+// KAN-72: 'list' (02d), 'floors' (02) or one floor plan, 'GROUND' (02b) or 'FIRST' (02c).
+// The floor views search both floors, so the floor filter of the list is left out there.
+function queryForView(filters, view) {
+  return view === 'list' ? { ...filters } : { ...filters, floor: '' }
+}
 
 function formatSearchError(err, query) {
   if (err instanceof ApiError) {
@@ -40,6 +48,8 @@ export default function SearchPage({
   onClearConfirmation,
   onSelectPlace,
   onUnauthorized,
+  view = 'list',
+  onViewChange = () => {},
 }) {
   const [places, setPlaces] = useState([])
   const [loading, setLoading] = useState(true)
@@ -52,6 +62,35 @@ export default function SearchPage({
   const isMember = user?.role === 'MEMBER'
   // REQ-S-03, REQ-S-20 (KAN-57): the closed days, so an empty list on a closed day says why.
   const [closedDays, setClosedDays] = useState([])
+  // KAN-72, screen 02: all places (GET /api/places), for the plans and the "free of all" counts.
+  const [allPlaces, setAllPlaces] = useState(null)
+  const [placesError, setPlacesError] = useState('')
+  const floorView = view !== 'list'
+
+  useEffect(() => {
+    if (!floorView || allPlaces) return undefined
+    let cancelled = false
+    fetchPlaces()
+      .then((result) => {
+        if (!cancelled) {
+          setAllPlaces(result)
+          setPlacesError('')
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof ApiError && err.status === 401) {
+          onUnauthorized()
+          return
+        }
+        setPlacesError('Could not load the floor plans. Please try again.')
+      })
+    return () => {
+      cancelled = true
+    }
+    // onUnauthorized is a new function on every render of App; it does not change the request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [floorView, allPlaces])
 
   useEffect(() => {
     let cancelled = false
@@ -84,7 +123,7 @@ export default function SearchPage({
 
   useEffect(() => {
     let cancelled = false
-    const initialQuery = { ...filters }
+    const initialQuery = queryForView(filters, view)
 
     async function loadInitial() {
       try {
@@ -145,7 +184,10 @@ export default function SearchPage({
     if (confirmationMessage) {
       onClearConfirmation()
     }
-    const query = { ...filters }
+    await runSearch(queryForView(filters, view))
+  }
+
+  async function runSearch(query) {
     if (isEndedFullHourOnToday(query.date, query.start)) {
       setError(formatRejectionReason('ENDED'))
       setPlaces([])
@@ -172,6 +214,22 @@ export default function SearchPage({
     }
   }
 
+  // "List" goes back to 02d and "Floor plan" opens 02 with the same filters (docs/10 Section 4.2).
+  function switchView(next) {
+    onViewChange(next)
+    const nextFloor = queryForView(filters, next).floor
+    if (searchedQuery && (searchedQuery.floor || '') !== (nextFloor || '')) {
+      runSearch(queryForView(filters, next))
+    }
+  }
+
+  const availability = useMemo(
+    () => (allPlaces && searchedQuery ? buildAvailability(allPlaces, places, searchedQuery.type) : null),
+    [allPlaces, places, searchedQuery],
+  )
+  const closedDay =
+    searchedQuery && places.length === 0 && closedDays.includes(searchedQuery.date)
+
   const totalPages = Math.max(1, Math.ceil(places.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
   const startIndex = (safePage - 1) * PAGE_SIZE
@@ -187,11 +245,23 @@ export default function SearchPage({
     <main className="page-content">
       <div className="page-header">
         <h1>Find a free place</h1>
-        <div className="view-switch small" aria-label="View mode">
-          <span className="view-pill active">List</span>
-          <span className="view-pill disabled" title="Floor plan view planned in a later item">
+        <div className="view-switch small" role="group" aria-label="View mode">
+          <button
+            type="button"
+            className={`view-pill${floorView ? '' : ' active'}`}
+            aria-pressed={!floorView}
+            onClick={() => switchView('list')}
+          >
+            List
+          </button>
+          <button
+            type="button"
+            className={`view-pill${floorView ? ' active' : ''}`}
+            aria-pressed={floorView}
+            onClick={() => switchView('floors')}
+          >
             Floor plan
-          </span>
+          </button>
         </div>
       </div>
 
@@ -209,6 +279,7 @@ export default function SearchPage({
         </div>
       )}
 
+      {(view === 'list' || view === 'floors') && (
       <form className="box search-form" onSubmit={handleSubmit} noValidate>
         <div className="row">
           <div className="field">
@@ -267,6 +338,7 @@ export default function SearchPage({
             </select>
           </div>
 
+          {!floorView && (
           <div className="field">
             <label htmlFor="search-floor">Floor</label>
             <select
@@ -280,9 +352,10 @@ export default function SearchPage({
               <option value="FIRST">First</option>
             </select>
           </div>
+          )}
 
           <button type="submit" className="btn primary" disabled={loading}>
-            {loading ? 'Searching…' : 'Search'}
+            {loading ? 'Searching…' : floorView ? 'Show' : 'Search'}
           </button>
         </div>
 
@@ -314,8 +387,47 @@ export default function SearchPage({
           </p>
         )}
       </form>
+      )}
 
-      {searchedQuery && (
+      {floorView && placesError && (
+        <div className="alert" role="alert" style={{ marginTop: 12 }}>
+          <span>{placesError}</span>
+        </div>
+      )}
+
+      {floorView && searchedQuery && (
+        <div style={{ marginTop: 12 }}>
+          {closedDay ? (
+            <div className="empty">
+              The library is closed on {formatReadableDate(searchedQuery.date)}. Choose another
+              day.
+            </div>
+          ) : !availability ? (
+            !placesError && <p className="muted">Loading the floor plans…</p>
+          ) : view === 'floors' ? (
+            <FloorOverview
+              availability={availability}
+              query={searchedQuery}
+              typeFilter={searchedQuery.type}
+              onOpenFloor={(floor) => onViewChange(floor)}
+            />
+          ) : (
+            <FloorPlanView
+              key={view}
+              floor={view}
+              availability={availability}
+              query={searchedQuery}
+              typeFilter={searchedQuery.type}
+              onFloorChange={(floor) => onViewChange(floor)}
+              onShowList={() => switchView('list')}
+              onShowFloors={() => onViewChange('floors')}
+              onBook={(place) => onSelectPlace(place, searchedQuery)}
+            />
+          )}
+        </div>
+      )}
+
+      {!floorView && searchedQuery && (
         <section aria-live="polite">
           <h2>
             {places.length} {places.length === 1 ? 'place' : 'places'} free on{' '}
