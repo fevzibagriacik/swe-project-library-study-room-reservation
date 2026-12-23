@@ -236,7 +236,10 @@ export default function MyBookingsPage({ onNavigateSearch, onUnauthorized }) {
             The place becomes free from {freedFrom(toCancel)}
             {isInUse(toCancel) ? ' (the hour that has started and all later hours)' : ''}.
             <br />
-            All {toCancel.countedHours} booked hours still count toward the daily limit
+            {/* D-20 (KAN-73): singular text for a booking of one hour. */}
+            {toCancel.countedHours === 1
+              ? 'The 1 booked hour still counts'
+              : `All ${toCancel.countedHours} booked hours still count`} toward the daily limit
             {toCancel.placeType === 'GROUP_ROOM' ? ' of every person in the group' : ''} for{' '}
             {formatReadableDate(isoDatePart(toCancel.start))}.
           </p>
