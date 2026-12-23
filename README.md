@@ -49,7 +49,13 @@ cd swe-project-library-study-room-reservation
 Requires Docker Desktop (Windows, macOS) or Docker Engine with the Compose plugin (Linux),
 and nothing else: no JDK and no Node.js. Start Docker Desktop (Windows: Start menu → "Docker Desktop";
 macOS: Applications → "Docker") and wait until it shows "Engine running". If the terminal then says `command not found: docker`, open a new terminal
-window (the installer adds `docker` to the path of new terminals only). Then, in the repository root:
+window (the installer adds `docker` to the path of new terminals only).
+
+Windows: if Docker Desktop says "Virtual Machine Platform is not enabled", turn on the Windows feature
+"Virtual Machine Platform" as administrator and restart the computer. If it says "WSL is unresponsive",
+run `wsl --update`, which also repairs a damaged WSL installation.
+
+Then, in the repository root:
 
 ```
 docker compose up -d --build

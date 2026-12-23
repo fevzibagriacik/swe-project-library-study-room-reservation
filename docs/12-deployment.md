@@ -1,6 +1,6 @@
 # Deployment
 
-Jira: KAN-45, KAN-55, KAN-60 · Version: 0.9 · Date: 2026-12-22
+Jira: KAN-45, KAN-55, KAN-60 · Version: 0.9 · Date: 2026-12-23
 
 The system runs on one machine with Docker Compose (proposal Section 10): an API container
 and a web client container, with the SQLite database file in a Docker volume. How to run it
@@ -318,7 +318,25 @@ help, and records the time, every problem and what was changed because of it.
 
 | Date | Member | Machine (OS, CPU, memory, Docker version) | Steps followed | Time | Problems | Improvements |
 |------|--------|-------------------------------------------|----------------|------|----------|--------------|
-| TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| 2026-12-23 | Hasan | Windows 11 Pro (10.0.26300), Intel Core i7-1165G7, 16 GB; Docker 29.10.2, Compose v5.8.1, WSL 3.0.5.0 | `git clone --branch v0.9.0`, then README, "Run with Docker Compose": `docker compose up -d --build` | About 3 min from `git clone` to the working system (11:26 → 11:29; image build 140 s). Before that, about 21 min for installing Docker Desktop and repairing WSL (11:05 → 11:26) | 3 (below) | README: note for Windows on "Virtual Machine Platform" and `wsl --update` |
+
+Result: works. `api` healthy, the web client opened at http://localhost:3000, login with a member
+test account, 324 free places listed.
+
+Help used: Hasan had help from an AI assistant for the Docker installation, the WSL problems and
+the commands. The setup was therefore done by a member who did not build the Docker setup, but
+not with `README.md` only.
+
+Problems and fixes:
+
+1. Docker Desktop reported "Virtual Machine Platform is not enabled". Fix: turned the Windows
+   feature on in PowerShell as administrator and restarted the computer. Not in the README of
+   `v0.9.0`; added now.
+2. Docker Desktop reported "WSL is unresponsive". `wsl --update` said that the WSL installation
+   appears to be corrupted (`REGDB_E_CLASSNOTREG`) and repaired it. Not in the README of `v0.9.0`;
+   added now.
+3. A terminal opened before the Docker installation did not find the `docker` command. Fix: a new
+   terminal. The README already says this (Section 2.1).
 
 ## 11. Change history
 
@@ -331,4 +349,4 @@ help, and records the time, every problem and what was changed because of it.
 | 0.5 | 2026-12-18 | Section 4: release pipeline, procedure, start of a published version, release records; the change history is now Section 5 | KAN-55 |
 | 0.6 | 2026-12-19 | Sections 5–10: operational logs, backup and restore with its rehearsal, data compatibility, controlled failed deployment exercise; upgrade/rollback and independent setup tables prepared; the change history is now Section 11 | KAN-60 |
 | 0.7 | 2026-12-19 | §4.4: release `v0.1.0` recorded; §4.5: controlled exercise `v0.0.1-exercise.1` recorded | KAN-55 |
-| 0.9 | 2026-12-22 | Section 9: upgrade `v0.1.0` → `v0.9.0` and rollback rehearsed with the published images; §4.3: note on Apple Silicon; §6 and §7: the backup scripts with the published images and an older version on a newer schema were tried. (0.8 is used by KAN-64.) | KAN-60 |
+| 0.9 | 2026-12-22 | Section 9: upgrade `v0.1.0` → `v0.9.0` and rollback rehearsed with the published images; §4.3: note on Apple Silicon; §6 and §7: the backup scripts with the published images and an older version on a newer schema were tried; Section 10: independent setup of `v0.9.0` by Hasan (Windows) recorded, README note on Virtual Machine Platform and WSL. (0.8 is used by KAN-64.) | KAN-60 |
