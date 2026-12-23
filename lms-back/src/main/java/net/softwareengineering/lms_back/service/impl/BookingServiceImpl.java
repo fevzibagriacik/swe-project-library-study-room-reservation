@@ -35,6 +35,7 @@ import net.softwareengineering.lms_back.exception.DailyLimitException;
 import net.softwareengineering.lms_back.exception.InvalidGroupException;
 import net.softwareengineering.lms_back.exception.MemberBlockedException;
 import net.softwareengineering.lms_back.exception.MemberOverlapException;
+import net.softwareengineering.lms_back.exception.MissingPlaceException;
 import net.softwareengineering.lms_back.exception.PlaceClosedException;
 import net.softwareengineering.lms_back.exception.ResourceNotFoundException;
 import net.softwareengineering.lms_back.mapper.BookingMapper;
@@ -75,6 +76,10 @@ public class BookingServiceImpl implements BookingService {
     @Transactional
     public Booking create(Long placeId, Long bookerId, LocalDateTime start, LocalDateTime end,
             List<GroupMemberRequest> groupMembers) {
+        // D-17 (KAN-73): without a place there is nothing to look up; 400 instead of a server error.
+        if (placeId == null) {
+            throw new MissingPlaceException("A booking request needs a place");
+        }
         // FS-01, SRS Section 8.2: an unknown place or member returns 404 before any rule check.
         Place place = placeRepository.findById(placeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Place not found: " + placeId));
