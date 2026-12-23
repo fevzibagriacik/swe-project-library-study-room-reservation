@@ -1,8 +1,8 @@
 # UML Models and Architecture: Library Study Room Reservation System
 
-Jira: KAN-25, KAN-30, KAN-34, KAN-31, KAN-53 · Version: 1.4 · Date: 2026-12-18
+Jira: KAN-25, KAN-30, KAN-34, KAN-31, KAN-53, KAN-64 · Version: 1.5 · Date: 2026-12-22
 
-> The models explain the requirements in `docs/02-srs.md` (v1.9). They do not replace the
+> The models explain the requirements in `docs/02-srs.md` (v1.33). They do not replace the
 > written rules: when a diagram and the SRS differ, the SRS applies and the diagram is
 > corrected (see Section 8).
 
@@ -24,9 +24,9 @@ installed to view the diagrams. To change the use case diagram, edit the `.puml`
 it into the PlantUML web editor (https://www.plantuml.com/plantuml), save the result as
 `use-case.svg` and commit both files.
 
-Classes and endpoints that are not in `main` yet are **planned**; their names may change in
-the work item that implements them. The traceability matrix (SRS Section 12) shows what is
-implemented.
+All classes, attributes and methods in the diagrams exist in `main` under the same names
+(checked against the code on 2026-12-21, KAN-64). The traceability matrix (SRS Section 12)
+names the tests.
 
 ## 2. Use Case Diagram
 
@@ -43,7 +43,7 @@ automatic no-show detection (SRS Section 2.3).
 
 | Use case | Actor | Requirements |
 |----------|-------|--------------|
-| Log in | Member, Staff | REQ-U-11, REQ-S-23 |
+| Log in (also log out; the session ends) | Member, Staff | REQ-U-11, REQ-S-23 |
 | Search free places | Member, Staff | REQ-U-01, REQ-S-01 … REQ-S-03 |
 | Book a place | Member | REQ-U-02, REQ-S-04 … REQ-S-13, REQ-S-22 |
 | Enter group members (extends Book a place for group rooms) | Member | REQ-U-03, REQ-S-14 |
@@ -75,6 +75,8 @@ classDiagram
         String passwordHash
         Role role
         boolean blocked
+        fullName() String
+        matches(String text) boolean
     }
     class Role {
         <<enumeration>>
@@ -106,9 +108,14 @@ classDiagram
         LocalDateTime end
         BookingState state
         CancelReason cancelReason
-        boolean countsTowardLimit
-        isCompleted(LocalDateTime now) boolean
-        countedHours() int
+        Boolean countsTowardLimit
+        involves(Long memberId) boolean
+        isCancellableAt(LocalDateTime now) boolean
+        isInUseAt(LocalDateTime now) boolean
+        cancel(CancelReason reason, Boolean countsTowardLimit)
+        keepHoursOutside(LocalDateTime closureStart, LocalDateTime closureEnd) boolean
+        isCounted() boolean
+        countedHours() long
     }
     class BookingState {
         <<enumeration>>
@@ -126,41 +133,53 @@ classDiagram
         Long id
         LocalDateTime start
         LocalDateTime end
+        LocalDateTime closedAt
+        covers(LocalDateTime time) boolean
     }
     class ClosedDay {
-        LocalDate date
+        Long id
+        LocalDate day
+        LocalDateTime enteredAt
     }
     class Warning {
         Long id
-        LocalDate date
         String reason
+        LocalDateTime createdAt
     }
     class Message {
         Long id
-        LocalDateTime createdAt
         String text
+        LocalDateTime createdAt
+        boolean read
     }
 
-    User "1" <-- "0..*" Booking : booker
+    Booking "0..*" --> "1" User : booker
     Booking "0..*" --> "1..*" User : participants
     Booking "0..*" --> "1" Place : place
-    Place "1" *-- "0..*" Closure : closures
+    Closure "0..*" --> "1" Place : place
+    Closure "0..*" --> "1" User : closedBy
+    ClosedDay "0..*" --> "1" User : enteredBy
     Warning "0..*" --> "1" User : member
-    Warning "0..*" --> "1" User : recordedBy
+    Warning "0..*" --> "1" User : staff
     Message "0..*" --> "1" User : recipient
-    Message "0..*" --> "1" Booking : about
+    Message "0..*" --> "1" Booking : booking
     User ..> Role
     Place ..> PlaceType
     Place ..> Floor
     Booking ..> BookingState
     Booking ..> CancelReason
-    note for ClosedDay "Applies to the whole library: no booking on that date (REQ-S-20)"
+    note for ClosedDay "Applies to the whole library: no booking on that day (REQ-S-20)"
 ```
 
-`Place`, `PlaceType` and `Floor` exist in `main` (KAN-27); `User` has `passwordHash` and
-`role`, and `Role` exists (KAN-34, REQ-S-23); `blocked` is planned (REQ-S-21). Dotted arrows show that a class uses an
-enumeration as an attribute type. `ClosedDay` has no association: it applies to the whole
-library, and the booking checks look it up by date. The other classes and attributes are planned.
+All classes and attributes are JPA entities in `entity/` (KAN-27, KAN-30, KAN-34, KAN-36,
+KAN-40, KAN-41, KAN-48, KAN-49, KAN-52, KAN-57). Arrows point in the direction in which the
+code holds the reference: a place does not list its closures and a user does not list their
+bookings; the repositories find them (for example `ClosureRepository.findPlaceIdsClosedBetween`,
+`BookingRepository.findByMember`). Dotted arrows show that a class uses an enumeration as an
+attribute type. A closed day, a closure and a warning keep the staff account that entered them
+(screens 07, 08 and 09). Completed is not a stored state (Section 4); the lists show it with the
+enumeration `DisplayState` (`CONFIRMED`, `CANCELLED`, `COMPLETED`) in `dto/`, which is not a
+domain class and is left out.
 
 **Design decisions shown in the diagram:**
 
@@ -172,8 +191,10 @@ library, and the booking checks look it up by date. The other classes and attrib
 - **A booking keeps its interval.** A cancelled booking keeps `start` and `end`, so the
   daily limit can still count all booked hours of a booking that the member cancelled
   (REQ-S-11, Q-04, IR-10).
-- **Counted hours.** `countedHours()` returns the length of the interval when the
-  booking is Confirmed, or when it is Cancelled and `countsTowardLimit` is true; otherwise 0.
+- **Counted hours.** `isCounted()` is true when the booking is Confirmed, or when it is
+  Cancelled and `countsTowardLimit` is true; `countedHours()` then returns the length of the
+  interval, otherwise 0. The daily limit uses both: the hours (3 h) and the number of counted
+  bookings (2 per day, CR-11).
   `countsTowardLimit` is true for a member cancellation, chosen by staff for a staff
   cancellation (REQ-S-18), and false for maintenance and closed days (REQ-S-19, REQ-S-20,
   CR-08). The counted hours apply to every participant (SQ-15), also when the booker cancels
@@ -182,10 +203,14 @@ library, and the booking checks look it up by date. The other classes and attrib
   shows that a booking was cancelled but not which staff member cancelled it (SQ-07,
   REQ-S-24).
 - **Closures and closed days.** A maintenance closure belongs to one place and may cover
-  several days (REQ-S-19, IR-03). A closed day belongs to the whole library (REQ-S-20).
+  several days (REQ-S-19, IR-03); `covers(time)` says whether a booking is in it. A closed day
+  belongs to the whole library (REQ-S-20); the booking checks look it up by date. Both keep who
+  entered them and when.
+- **Relocation and trimming change the booking.** A relocation sets a new place; a trim
+  (`keepHoursOutside`) keeps the hours before or after the closure (REQ-S-19, SQ-11, IR-02).
 - **Warnings and messages.** A warning is a record kept for staff; it creates no message
-  (REQ-S-21, IR-11). A message belongs to one member and refers to the booking it is about
-  (REQ-S-26).
+  (REQ-S-21, IR-11). A message belongs to one member and refers to the booking it is about;
+  `read` becomes true when the member opens the message box (REQ-S-26, CR-10).
 
 **Not shown:** the booking checks and their order (REQ-S-22), relocation (REQ-S-19) and
 what happens when a transaction fails; see Sections 4 to 6 and the SRS.
@@ -260,17 +285,22 @@ sequenceDiagram
     participant DB as Repositories (SQLite)
 
     M->>UI: select I-05, Tuesday 10:00-12:00, confirm
-    UI->>C: POST /api/bookings {placeId, start, end}
-    Note over UI,C: Without login: 401 (REQ-S-23)
-    C->>S: create(member, request)
-    S->>R: checks 1-6 (time rules, no database)
-    break a time check fails
+    UI->>C: POST /api/bookings {placeId, start, end} with session cookie and CSRF token
+    Note over UI,C: Without login: 401; staff: 403; without CSRF token: 403 (REQ-S-23)
+    C->>S: create(placeId, booker, start, end, groupMembers)
+    S->>DB: begin write transaction (IMMEDIATE), load place and booker
+    break place unknown
+        S-->>C: not found
+        C-->>UI: 404
+    end
+    S->>R: checks 1-6 (BookingTimeRules), check 7 (GroupMemberRules, group rooms)
+    break a rule check fails
+        S->>DB: rollback
         S-->>C: rejected, e.g. NOT_FULL_HOUR
         C-->>UI: 400 {"reason": "NOT_FULL_HOUR"}
         UI-->>M: text for the reason
     end
-    S->>DB: begin write transaction, load stored data
-    S->>R: checks 7-13 (group list, daily limit, block, closed day, closure, overlaps)
+    S->>DB: checks 8-13 (daily limit, block, closed day, closure, overlaps)
     alt a check fails
         S->>DB: rollback
         S-->>C: rejected, e.g. DAILY_LIMIT
@@ -286,12 +316,14 @@ sequenceDiagram
 
 **Explains:** REQ-S-22 (only the first failed check gives the reason, in the order of SRS
 Section 6.6; no other place or time is suggested), REQ-S-04 … REQ-S-13 (the checks) and the
-error format of SRS Section 8.2. Checks 1–6 need only the request and the clock; they run in
-the plain rule classes (`rules/BookingTimeRules.java` today) before the database is used.
-Checks 7–13 need stored data, so they run inside the write transaction (Section 6).
+error format of SRS Section 8.2. The whole method `BookingServiceImpl.create` is one
+transaction; with `IMMEDIATE` (AD-07) it takes the write lock at its start. An unknown place or
+member gives 404 before any rule check (FS-01). Checks 1–7 need only the request, the place and
+the clock; they run in the plain rule classes `rules/BookingTimeRules.java` and
+`rules/GroupMemberRules.java`. Checks 8–13 read stored bookings, closures and closed days.
 
-**Not shown:** each check's boundaries (see the SRS requirement) and the group member list
-of a group room; the group list only adds check 7 and more participants.
+**Not shown:** each check's boundaries (see the SRS requirement); the group member list only
+adds check 7 and more participants, whose daily limit, block and overlaps are checked one by one.
 
 ## 6. Sequence Diagram B: Competing Requests (Failure Path)
 
@@ -386,3 +418,4 @@ merged.
 | 1.2 | 2026-12-13 | Decision AD-06 (login with HTTP Basic); `User` with `passwordHash` and `role` and the `Role` enumeration now exist in `main` | KAN-34 |
 | 1.3 | 2026-12-14 | Decision AD-07 (`IMMEDIATE` transactions with `busy_timeout`); Sequence Diagram B note and AD-02 updated; refer to SRS v1.9 | KAN-31 |
 | 1.4 | 2026-12-18 | Decision AD-06 replaced: login once with a server session and CSRF protection instead of HTTP Basic on every request (D-12, NFR-01, NFR-02); no diagram change | KAN-53 |
+| 1.5 | 2026-12-22 | Compared with the code in `main` (KAN-64). **Class diagram:** attributes and methods as in `entity/` (the planned `isCompleted` does not exist, Completed is derived in the service; `isCounted`, `involves`, `isCancellableAt`, `isInUseAt`, `cancel`, `keepHoursOutside`, `covers`, `fullName`, `matches` added, because the code of KAN-36 … KAN-57 put the rules there); `Closure` points to its place (the place holds no list) and keeps `closedBy` and `closedAt` (KAN-48); `ClosedDay` keeps `enteredBy` and `enteredAt` (KAN-57); `Warning` has `staff` and `createdAt` instead of `recordedBy` and `date` (KAN-49); `Message` has `read` (CR-10, KAN-52). **Sequence diagram A:** the transaction starts before the checks, the unknown place gives 404 first, check 7 runs in `GroupMemberRules`, and the request carries the session cookie and the CSRF token (KAN-35, KAN-40, KAN-53). **Use case diagram:** no change; log out belongs to *Log in*. **State diagram:** no change; there is still no state Requested, because the client did not choose the approval step (CR-11). **Sequence diagram B and architecture:** no change. Refers to SRS v1.32 | KAN-64 |

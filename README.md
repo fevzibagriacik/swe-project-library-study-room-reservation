@@ -5,7 +5,27 @@ Reservation. A web application where library members book study places and libra
 manage places, closures and member blocks. The client is a simulated Library Manager
 (role-played by a team member); see `docs/04-client-reviews.md`.
 
-Current state: backend and frontend skeletons with CI; booking features are in progress.
+## Current state
+
+State on 2026-12-22: feature freeze `v0.9.0` (tag on commit `7d0bfd3`; the release workflow
+published its images and started them on a clean runner). The final release `v1.0.0` follows before the delivery on 2027-01-01.
+
+- **Implemented:** every function of the SRS (`docs/02-srs.md`, Section 12): free place search,
+  bookings with all 13 checks, group bookings, cancellation, the daily limits (3 hours and 2
+  bookings per day, CR-11), maintenance closures with relocation, closed days, warnings and
+  blocks, the usage report, the message box, login with roles. Acceptance scenarios S-01 … S-05
+  and Q-17 run as automated tests (KAN-59).
+- **Not built yet:** the floor plan view of the search page (REQ-U-01; the client wants it in
+  `v1.0.0`, work item KAN-72).
+- **Non-functional requirements** (final checks on `v0.9.0`, KAN-61, SRS Section 7): NFR-01,
+  NFR-02, NFR-03, NFR-05 and NFR-06 are met. NFR-04 (group booking on a phone) is not met: in
+  the repeat on the participants' own phones 2 of 3 completed the task; the problems seen are
+  in `docs/10-ui-design.md` Section 9.1 and wait for a team decision.
+- **Known limitations** (deferred defects, `docs/06-tdd-defect-log.md`): a booking request
+  without `placeId` answers 500 instead of 400 (D-17); under heavy load a booking can be stored
+  although the member gets an error after the 10 s lock wait (D-18, risk R-01); the cancel dialog
+  of a 1-hour booking says "All 1 booked hours" (D-20). Sessions are kept in memory, so every user
+  logs in again after the API restarts (decision AD-06).
 
 ## Team
 
@@ -30,10 +50,13 @@ integration. The rules are in `docs/00-working-agreement.md`.
 
 | Folder | Content |
 |--------|---------|
-| `lms-back/` | Backend: Java 21, Spring Boot, Maven, SQLite |
-| `lms-front/` | Frontend: React + Vite |
+| `lms-back/` | Backend: Java 21, Spring Boot 4, Maven, SQLite; tests in `src/test/java` |
+| `lms-front/` | Frontend: React 19 + Vite, served by nginx in the Docker image |
 | `docs/` | Project documents (see the file map below) |
-| `.github/` | CI workflow and pull request template |
+| `scripts/` | Restart check (NFR-06), backup and restore, release check |
+| `docker-compose.yml` | Builds and starts the system from the source (API and web client) |
+| `docker-compose.release.yml` | Starts the published images of one version (`APP_VERSION`) |
+| `.github/` | Workflows `ci.yml` and `release.yml`, pull request template |
 
 ## How to run
 
@@ -142,7 +165,8 @@ All accounts are synthetic (no real person and no team member). Staff password: 
 | `ceren.erdogan@library.test` | Ceren Erdoğan | MEMBER |
 | `umut.simsek@library.test` | Umut Şimşek | MEMBER |
 | `nazli.yavuz@library.test` | Nazlı Yavuz | MEMBER |
-Integration tests use separate SQLite databases under `lms-back/target/` (`target/test.db` , `target/test-api.db` , `target/test-booking.db` , `target/test-security.db` and `target/test-users.db`) configured in `lms-back/src/test/resources/application.properties`, so running tests leaves `lms-back/data/app.db` untouched.
+
+Integration tests use their own SQLite files under `lms-back/target/` (the default `target/test.db` is set in `lms-back/src/test/resources/application.properties`; most test classes set their own file, for example `target/test-booking.db`), so running tests leaves `lms-back/data/app.db` untouched.
 
 Frontend (requires Node.js 20.19+ or 22.12+), starts on http://localhost:5173:
 
@@ -158,25 +182,70 @@ In development, requests to `/api` are forwarded to the backend by the Vite prox
 
 | File | Content | Status |
 |------|---------|--------|
-| `docs/00-working-agreement.md` | Team working agreement | available |
+| `docs/00-working-agreement.md` | Team working agreement, Definition of Done | available |
 | `docs/01-proposal.md` | Project proposal | available |
-| `docs/02-srs.md` | Software requirements specification | planned |
-| `docs/03-uml.md` | UML models | planned |
-| `docs/04-client-reviews.md` | Client profile, interviews, scenario analysis | available |
+| `docs/02-srs.md` | Software requirements specification with traceability (Section 12) | available, v1.33 |
+| `docs/03-uml.md` | UML models and architecture decisions | available, v1.5 |
+| `docs/04-client-reviews.md` | Client profile, interviews, scenario analysis, client feedback | available |
 | `docs/05-process-metrics.md` | Weekly flow metrics | available |
-| `docs/06-tdd-defect-log.md` | TDD cycles and defect log | planned |
-| `docs/07-evidence-index.md` | Evidence index | planned |
-| `docs/08-change-and-risk-log.md` | Change log and risk register | available |
-| `docs/09-ai-usage-log.md` | AI usage log (added at the end of the project) | planned |
-| `docs/10-ui-design.md` | UI design and wireframes | planned |
-| `docs/12-deployment.md` | Docker Compose deployment and deployment records | available |
+| `docs/06-tdd-defect-log.md` | TDD cycles, defect log and defect analysis | available |
+| `docs/07-evidence-index.md` | Evidence index | available |
+| `docs/08-change-and-risk-log.md` | Change log, risk register, deferred features | available |
+| `docs/09-ai-usage-log.md` | AI usage log | planned (KAN-65) |
+| `docs/10-ui-design.md` | UI design and wireframes (`docs/ui/`) | available |
+| `docs/11-progress-report.md` | Integrated progress report | draft |
+| `docs/12-deployment.md` | Docker Compose deployment, releases and deployment records | available |
 | `docs/meetings/` | Meeting notes | available |
+| `docs/uml/` | Source and export of the use case diagram | available |
+
+## How the tools work together
+
+| Step | Tool | What links it to the other steps |
+|------|------|----------------------------------|
+| Work item | Jira (board above) | The key, for example `KAN-64`; acceptance criteria and the owner are on the card |
+| Branch | Git, GitHub | The branch name starts with the key (`KAN-64-…`); Jira shows the branch and the pull request on the card (*Development*) |
+| Commits | Git | Every message starts with the key, for example `[KAN-48] Red: …`; TDD cycles are kept as Red, Green and Refactor commits (`docs/06-tdd-defect-log.md`) |
+| Pull request | GitHub | The title comes from the branch name; the description follows `.github/pull_request_template.md` (acceptance criteria, tests, Definition of Done); one approval by another member; merged with "Create a merge commit" |
+| CI run | GitHub Actions, `ci.yml` | Runs on every pull request and every push to `main`: `backend` (`./mvnw -B verify`: all tests, JaCoCo 80 % check, NFR-01, NFR-02, NFR-05), `frontend` (`npm ci`, lint, build), `docker` (images, start, NFR-06 restart check). All three are required for a merge into `main` |
+| Image | GitHub Actions, `release.yml`; GitHub Container Registry | A tag `vX.Y.Z` on `main` runs the same three checks, builds `ghcr.io/fevzibagriacik/library-study-room-api` and `…/library-study-room-web` with the version and the commit as labels, publishes them and starts them on a clean runner (`scripts/release-check.sh`) |
+| Release | Git tag, `docs/12-deployment.md` | The tag names the release revision; the deployment records and the upgrade and rollback steps are in `docs/12-deployment.md` |
+
+## External libraries and licences
+
+Versions as resolved for `main` on 2026-12-21 (Spring Boot 4.2.0 manages the Java versions; the
+frontend versions are in `lms-front/package-lock.json`). Licences as declared by each project.
+
+| Library | Version | Used for | Licence |
+|---------|---------|----------|---------|
+| Spring Boot (web MVC, data JPA, security, actuator) | 4.2.0 | Backend framework | Apache-2.0 |
+| Spring Framework / Spring Security | 7.1.0 / 7.2.0 | Part of Spring Boot | Apache-2.0 |
+| Hibernate ORM with `hibernate-community-dialects` | 7.4.15.Final | JPA and the SQLite dialect | Apache-2.0 |
+| SQLite JDBC (`org.xerial:sqlite-jdbc`) | 3.53.4.0 | Database driver | Apache-2.0 |
+| HikariCP | 7.1.0 | Connection pool | Apache-2.0 |
+| Jackson | 3.1.8 | JSON | Apache-2.0 |
+| Apache Tomcat (embedded) | 11.0.27 | Web server of the API | Apache-2.0 |
+| Logback | 1.6.6 | Logging | EPL-2.0 or LGPL-2.1 |
+| Lombok | 1.18.48 | Generated getters and constructors (build time only) | MIT |
+| JUnit Jupiter | 6.1.3 | Tests | EPL-2.0 |
+| Mockito | 5.24.0 | Tests | MIT |
+| AssertJ | 3.27.7 | Tests | Apache-2.0 |
+| JaCoCo Maven plugin | 0.8.16 | Coverage check (DEV-05) | EPL-2.0 |
+| React, React DOM | 19.3.1 | Web client (the only libraries in the built web client, with `scheduler` 0.28.0) | MIT |
+| Vite, `@vitejs/plugin-react` | 8.4.1, 6.3.1 | Build of the web client | MIT |
+| ESLint and its plugins | 10.16.0 | Lint (build time only) | MIT |
+
+The 172 packages of `lms-front/package-lock.json` are build and lint tools apart from the three
+above; their licences are MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0,
+MPL-2.0 (`lightningcss`, used by Vite) and CC-BY-4.0 (`caniuse-lite`, browser data); none of them
+is shipped in the image. Base images of the Dockerfiles: `eclipse-temurin:21-jdk` and `21-jre`,
+`node:24-alpine` (build only), `nginx:stable-alpine`. All test data are synthetic.
 
 ## Contribution rules
 
 - Every change goes through a pull request; nobody pushes directly to `main`.
-- Branch names, commit messages and pull request titles start with the Jira key
-  (for example `[KAN-17] Add pull request template`).
-- `main` requires one approval from another member and passing CI checks
-  (`backend`, `frontend`).
+- Branch names and commit messages start with the Jira key (for example
+  `[KAN-17] Add pull request template`); the pull request title is the one GitHub creates
+  from the branch name (DEV-04).
+- `main` requires one approval from another member and the passing CI checks `backend`,
+  `frontend` and `docker`.
 - Pull requests are merged with "Create a merge commit".
