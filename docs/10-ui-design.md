@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46, KAN-61 · Version: 1.6 · Date: 2026-12-22
+Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46, KAN-61, KAN-73 · Version: 1.7 · Date: 2026-12-23
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -378,6 +378,7 @@ REQ-S-22: the booking window (step 5) comes before `ENDED` (step 6, D-06).
 
 | Code | Text shown | Screen |
 |------|------------|--------|
+| `MISSING_PLACE` | Choose a place. | – (the web client always sends the place; only a direct API call gets this code, D-17) |
 | `MISSING_TIME` | Choose a start and an end time. | 02, 03 |
 | `NOT_FULL_HOUR` | A booking starts and ends on a full hour, for example 10:00–12:00. | 02, 03 |
 | `INVALID_DURATION` | A booking lasts 1, 2 or 3 hours. | 02, 03 |
@@ -487,7 +488,7 @@ These are not client questions; they stay open for the team and are settled in l
 | 01 Login | KAN-39, PR #30; KAN-53, PR #38 | Yes | No difference in the layout or in the message for a wrong login. Checked on `main` at `957f364`, not yet on `v0.9.0`. | 2026-12-19 |
 | 02d / 02 Find a place: list and floors (02b, 02c) | KAN-39, PR #30 (list); KAN-41, PR #39 (booked hours) | Yes, with differences | (1) The floor plan view (02, 02b, 02c) is not implemented: the button *Floor plan* is shown but not active. The client answered on 2026-12-20 that the floor plans are not deferred (`docs/04-client-reviews.md` Section 5, `docs/08-change-and-risk-log.md` Section 3, KAN-63); there is no work item for them yet. (2) The booked hours are a line inside the search box, without "(daily limit 3 hours)". (3) Below the list there are *Previous page*, the page number and *Next page*. (4) Date and hours are the browser's own fields and the day has the year, as on 03. Checked on `main` at `957f364`, not yet on `v0.9.0`. | 2026-12-19 |
 | 03 Create booking | KAN-39, PR #30 (seats, individual rooms); KAN-56, PR #44 (group members) | Yes, with differences | (1) The confirmation is shown on the search page (02d) instead of My bookings (04) as in wireframe 03: behaviour since KAN-39, kept in KAN-56; the team decides whether to move it. (2) Date, From and To are the browser's own date and time fields, so their format follows the browser language: kept. (3) On a phone the menu is shown in rows, not behind ☰: belongs to screen 11, not changed in KAN-56. | 2026-12-19 |
-| 04 My bookings | KAN-41, PR #39 | Yes, with differences | (1) The column *Place* shows no floor. (2) The cancel dialog reads "All 1 booked hours still count": wrong grammar for one hour: defect D-20 (Low), deferred by the team in `docs/06-tdd-defect-log.md` (KAN-63). (3) Dates have the year. Seen with one Confirmed and one Cancelled seat or room booking; group, in-use and moved rows were not looked at. Checked on `main` at `957f364`, not yet on `v0.9.0`. | 2026-12-19 |
+| 04 My bookings | KAN-41, PR #39 | Yes, with differences | (1) The column *Place* shows no floor. (2) The cancel dialog reads "All 1 booked hours still count": wrong grammar for one hour: defect D-20 (Low). Fixed in KAN-73 (`b67db64`): a 1-hour booking reads "The 1 booked hour still counts". (3) Dates have the year. Seen with one Confirmed and one Cancelled seat or room booking; group, in-use and moved rows were not looked at. Checked on `main` at `957f364`, not yet on `v0.9.0`. | 2026-12-19 |
 | 05 Message box | KAN-52 | Yes, with differences | (1) The received time shows the year ("Sat, 19 Dec 2026, 12:52"), like the dates on 02d and 04; the wireframe shows "Mon 14 Dec, 09:05". (2) The message text is built on the server with the day as "2026-12-21" and is shorter than the examples (for example "Your booking I-05 on 2026-12-21, 10:00–12:00 was cancelled by the library. Its hours do not count toward your daily limit."). (3) "See booking" opens My bookings (04) without marking the booking. Kept for now; the team decides whether to change them | 2026-12-19 |
 | 06 Staff: all bookings | KAN-47, PR #41 | Yes, with differences | (1) The cancel dialog is a panel below the table, not a box over the page. (2) Its texts differ a little ("the daily limit of the member", "The member does not see who cancelled"). Checked on `main` at `957f364`, not yet on `v0.9.0`. | 2026-12-19 |
 | 07 Staff: close a place | KAN-58 | Yes, with differences | (1) The table "Screen 06 after the closure" is not on the page: in the wireframe it shows what the link to 06 opens (FS-02, UQ-02). (2) The place is an input with suggestions from the place catalogue; the type, floor and size of the chosen place are shown below it, so that staff see which place they close. (3) The dates are the browser's own date fields, so their format follows the browser language, as on 03; the hours are lists with 08:00–22:00. (4) "Closures" opens with the tab "Close a place"; the closed days of KAN-57 moved into the second tab, as in the wireframes 07 and 08. | 2026-12-19 |
@@ -539,3 +540,4 @@ the team.
 | 1.4 | 2026-12-19 | Screen 07 implemented: API in Section 4.10, UQ-08 updated, row 07 of the UI review (Section 9) | KAN-58 |
 | 1.5 | 2026-12-19 | CR-11: text for `DAILY_BOOKING_COUNT` (Section 5); counted bookings of the day, "1 of 2 bookings", on the list view 02d (Section 4.4) | KAN-46 |
 | 1.6 | 2026-12-22 | Usability checks UT-07 and UT-12 on `v0.9.0`: Section 6 refers to the results in SRS Section 7; new Section 9.1 for the problems seen | KAN-61 |
+| 1.7 | 2026-12-23 | Text for `MISSING_PLACE` (Section 5, D-17); row 04 of the UI review: D-20 fixed | KAN-73 |

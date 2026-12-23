@@ -21,11 +21,9 @@ published its images and started them on a clean runner). The final release `v1.
   NFR-02, NFR-03, NFR-05 and NFR-06 are met. NFR-04 (group booking on a phone) is not met: in
   the repeat on the participants' own phones 2 of 3 completed the task; the problems seen are
   in `docs/10-ui-design.md` Section 9.1 and wait for a team decision.
-- **Known limitations** (deferred defects, `docs/06-tdd-defect-log.md`): a booking request
-  without `placeId` answers 500 instead of 400 (D-17); under heavy load a booking can be stored
-  although the member gets an error after the 10 s lock wait (D-18, risk R-01); the cancel dialog
-  of a 1-hour booking says "All 1 booked hours" (D-20). Sessions are kept in memory, so every user
-  logs in again after the API restarts (decision AD-06).
+- **Known limitations:** sessions are kept in memory, so every user logs in again after the API
+  restarts (decision AD-06). The defects deferred on 2026-12-20 (D-17, D-18, D-20) are fixed in
+  KAN-73 (`docs/06-tdd-defect-log.md`); no defect is open.
 
 ## Team
 

@@ -313,7 +313,7 @@ All runs are local runs of `./mvnw test` (all backend tests) on 2026-12-18; ever
 | ID | Found in | Problem | Fix | Commit |
 |----|----------|---------|-----|--------|
 | D-16 | CI run of `bc244ac` (2026-12-18), job `docker` | The NFR-06 restart check still sent HTTP Basic (`curl -u`); after KAN-53 Cycle 3 the API answered 401, the script found no members and places and stopped (`not enough seeded members or places`, exit code 1). The backend and frontend jobs were green. | The script logs in once per account with a cookie jar and the CSRF token, and staff logs in again after the restart (sessions are kept in memory and end with it). Checked locally on a fresh volume (NFR-06 met) and in CI | `144404e` |
-| D-17 | KAN-53 Cycle 4, first draft of the Red test | `POST /api/bookings` with an empty body `{}` (no `placeId`) answers 500 (`The given id must not be null`) instead of 400. The defect existed before KAN-53; the Red test uses a complete body instead. | Deferred (section KAN-63); not part of KAN-53 | – |
+| D-17 | KAN-53 Cycle 4, first draft of the Red test | `POST /api/bookings` with an empty body `{}` (no `placeId`) answers 500 (`The given id must not be null`) instead of 400. The defect existed before KAN-53; the Red test uses a complete body instead. | Deferred (section KAN-63); not part of KAN-53. Fixed in KAN-73: 400 `MISSING_PLACE` | `d59e7bc` / `c4e57a6` (KAN-73) |
 
 ## KAN-41 Cancellation and own booking list (Taşkın)
 
@@ -519,6 +519,38 @@ All runs are local runs of `./mvnw -B verify` on 2026-12-19 without `Performance
 
 **Not in this item:** the cancel texts (screens 04 and 06) and the messages (screen 05) still speak only of the hours; the number of bookings follows the same choice.
 
+## KAN-73 Deferred defects D-17, D-18 and D-20 fixed (Fevzi)
+
+**Rules:** FS-01 and REQ-S-22: a rejected booking request answers HTTP 400 with a reason, never 500 (D-17). REQ-S-10, AD-07 and NFR-01 (0 % HTTP 5xx): a member who gets an error has no stored booking, and requests do not wait until the lock wait of 10 s ends (D-18). The cancel dialog of screen 04 uses the singular for one hour (D-20). The team deferred the three defects on 2026-12-20 (section KAN-63); this Bug item fixes them.
+**Code:** `exception/MissingPlaceException.java` (new), `exception/BookingRejectionReason.java` (`MISSING_PLACE`), `service/impl/BookingServiceImpl.java` (`create`), `config/SqliteBusyConnectionEviction.java` (new), `application.properties` (main and test), `lms-front/src/pages/MyBookingsPage.jsx`, `lms-front/src/api/rejectionMessages.js` · **Tests:** `controller/BookingControllerIntegrationTest.java` (1 new), `service/BookingAfterLockTimeoutIntegrationTest.java` (new, 1 test), `nfr/PerformanceNfrIntegrationTest.java` (pool size 1)
+
+### Cycles
+
+All runs are local runs on 2026-12-23 (Windows laptop). Every Red commit compiled cleanly.
+
+| # | Behaviour | Red: failing test and reason | Green: change | Refactor | Commits (Red / Green / Refactor) |
+|---|-----------|------------------------------|---------------|----------|----------------------------------|
+| 1 (D-17) | `POST /api/bookings` with `{}` (no `placeId`) answers 400 `{"reason": "MISSING_PLACE"}` and stores nothing | `requestWithoutPlaceIsRejectedWith400AndMissingPlace`. `BookingControllerIntegrationTest`: 12 run, 1 failed: `InvalidDataAccessApiUsageException: The given id must not be null` (HTTP 500) | `BookingServiceImpl.create` rejects a request without a place with `MissingPlaceException` before the place look-up, so the 404 for an unknown place is unchanged. `BookingControllerIntegrationTest`, `BookingServiceIntegrationTest` and `BookingTimeRulesTest`: 50 run, 0 failed | No useful refactoring | `d59e7bc` / `c4e57a6` / – |
+| 2 (D-18, second cause) | After a booking failed with `SQLITE_BUSY`, the next bookings on the pool are either stored with a success answer or not stored at all | `noBookingIsStoredWhenTheMemberGetsAnErrorAfterALockTimeout`: one pooled connection, `busy_timeout` 500 ms; another connection holds `BEGIN IMMEDIATE` until the first booking fails, then releases the lock; 5 bookings follow. 1 run, 1 failed: `expected: <[]> but was: <[booking 1, booking 2, booking 3, booking 4, booking 5]>`: all 5 answered with an error and all 5 were stored (the reproduction of KAN-63) | Hikari setting `exception-override-class-name` with `SqliteBusyConnectionEviction`: a connection whose exception has the SQLite code 5 (`SQLITE_BUSY`) is closed and replaced instead of going back to the pool (the driver keeps it marked "in a transaction" after a failed `BEGIN IMMEDIATE`). Hikari logged "marked as broken because of SQLSTATE(null), ErrorCode(5)". The new test and `BookingConcurrencyIntegrationTest`, `ClosureConcurrencyIntegrationTest`, `MemberDailyLimitConcurrencyIntegrationTest`: 41 run, 0 failed | No useful refactoring | `96785b7` / `ddb0ee0` / – |
+
+**D-18, first cause (not a TDD cycle):** `maximum-pool-size` 5 → 1 in `application.properties` (`9e7dd6d`), so the requests wait in the pool in order instead of trying for the one write lock at the same time. No test fails before this change: the long waits show only in the longest answer of the load test, which has no threshold. `PerformanceNfrIntegrationTest` (pool size 1, as in production) was run 3 times:
+
+| Run | NFR-01 p50 / p95 / longest | NFR-02 p50 / p95 / longest | HTTP 5xx | NFR-05 |
+|-----|----------------------------|----------------------------|----------|--------|
+| 1 | 128 / 180 / 331 ms | 70 / 102 / 143 ms | 0 | 0 |
+| 2 | 127 / 204 / 342 ms | 62 / 89 / 147 ms | 0 | 0 |
+| 3 | 130 / 200 / 356 ms | 67 / 99 / 154 ms | 0 | 0 |
+
+Throughput: NFR-01 139–146 requests/s, NFR-02 268–299 requests/s. Before the fix, on the same laptop with 5 connections (`v0.9.0`, KAN-61, SRS Section 7): NFR-01 p95 190–230 ms with a longest answer of 4,534–5,959 ms; NFR-02 p95 51–58 ms. The longest booking answer is now below 400 ms. The search is slower (p95 89–102 ms), because it waits for the one connection too; it stays far below the threshold of 500 ms. This matches the comparison of KAN-63 (longest answer 335–658 ms with 1 connection).
+
+**D-20 (not a TDD cycle, `b67db64`):** the web client has no unit tests. The cancel dialog shows "The 1 booked hour still counts toward the daily limit" for a booking of one hour and "All 2 booked hours still count …" for two. Checked by `npm run lint`, `npm run build` and by hand in the browser on 2026-12-23 (backend with `./mvnw spring-boot:run` and a temporary database, frontend with `vite`), with a 1-hour and a 2-hour booking of one member. `rejectionMessages.js` gets the text "Choose a place." for `MISSING_PLACE` (`docs/10-ui-design.md` Section 5); the web client always sends the place, so members do not see it.
+
+**End of the item:** `./mvnw -B verify` with all tests: 340 run, 0 failed (338 on `v0.9.0`), "All coverage checks have been met"; its NFR run: NFR-01 p95 164 ms, longest answer 267 ms; NFR-02 p95 104 ms; 0 HTTP 5xx.
+
+### Defects and findings
+
+- **Finding, test settings:** the first Green run of cycle 2 still failed: `src/test/resources/application.properties` replaces the main file in the tests, so the new setting was not used (Hikari logged `exceptionOverrideClassName none`). The setting was added to both files before the Green commit.
+
 ## KAN-63 Defect summary and analysis (Ömer)
 
 This section classifies every defect of this log, analyses the significant ones and records a decision for each open one. The rows in the sections above stay as their authors wrote them.
@@ -546,12 +578,12 @@ This section classifies every defect of this log, analyses the significant ones 
 | D-14 | Draft booked without a transaction, double bookings in the test | Concurrency | High | Fixed before the first commit | `9b0984a` (KAN-40) |
 | D-15 | Load test left rows of the new participant table | Integration | Low | Fixed | `d70af83` (KAN-40) |
 | D-16 | NFR-06 restart check still used the old login | Configuration | Medium | Fixed | `144404e` (KAN-53) |
-| D-17 | Booking request without `placeId` answers 500 instead of 400 | Boundary | Low | Deferred | found in KAN-53 |
-| D-18 | After a lock timeout a booking is stored although the member gets an error | Concurrency | High | Deferred | found in KAN-48 and KAN-46, analysed in KAN-63 |
+| D-17 | Booking request without `placeId` answers 500 instead of 400 | Boundary | Low | Fixed | `d59e7bc`, `c4e57a6` (KAN-73) |
+| D-18 | After a lock timeout a booking is stored although the member gets an error | Concurrency | High | Fixed | `96785b7`, `ddb0ee0`, `9e7dd6d` (KAN-73) |
 | D-19 | Message box loaded twice in development, no message shown as "New" | Integration | Low | Fixed before the first commit | `3fe355e` (KAN-52) |
-| D-20 | Cancel dialog of a 1-hour booking: "All 1 booked hours still count" | Boundary | Low | Deferred | found in KAN-62 |
+| D-20 | Cancel dialog of a 1-hour booking: "All 1 booked hours still count" | Boundary | Low | Fixed | `b67db64` (KAN-73) |
 
-**Total:** 20 defects: 1 requirement, 5 logic, 4 boundary, 2 integration, 4 configuration, 3 concurrency, 1 performance; 5 High, 5 Medium, 10 Low. 17 are fixed and 3 are deferred.
+**Total:** 20 defects: 1 requirement, 5 logic, 4 boundary, 2 integration, 4 configuration, 3 concurrency, 1 performance; 5 High, 5 Medium, 10 Low. All 20 are fixed: 17 before 2026-12-20, and the 3 deferred ones (D-17, D-18, D-20) in KAN-73 on 2026-12-23.
 
 D-18, D-19 and D-20 had no number before: D-18 was noted as the finding "NFR-01 on a Windows laptop" (KAN-48, KAN-46), D-19 is described in the KAN-52 section, and D-20 was found when the screens were compared with the wireframes (KAN-62). Three mistakes in new tests were fixed before their Red commit and get no number: KAN-48 cycle 4, KAN-52 cycle 3 and KAN-46 cycle 3.
 
@@ -587,7 +619,7 @@ D-18, D-19 and D-20 had no number before: D-18 was noted as the finding "NFR-01 
 - **Corrective action:** the script logs in once per account with a cookie jar and the CSRF token, and staff log in again after the restart (`144404e`).
 - **Regression evidence:** the script runs in the `docker` job of every CI build; the job is green since `144404e`.
 
-#### D-18 A booking is stored although the member gets an error (concurrency, deferred)
+#### D-18 A booking is stored although the member gets an error (concurrency)
 
 - **Symptom:** under the load of NFR-01 (20 clients) single booking requests wait for seconds, and some runs end with HTTP 500: 7 and 9 errors (KAN-48) and 3 errors (KAN-46), with the messages `SQLITE_BUSY` and `cannot commit - no transaction is active`.
 - **Discovery method:** the automated NFR-01 check. It was first explained by slow computers; KAN-63 read the first error of an old log and reproduced the defect.
@@ -597,8 +629,8 @@ D-18, D-19 and D-20 had no number before: D-18 was noted as the finding "NFR-01 
   2. *Why do later requests fail too?* The JDBC driver marks the connection as "in a transaction" before it runs `BEGIN IMMEDIATE`. When `BEGIN` fails, the mark stays and the connection goes back to the pool. The next request on it does not send `BEGIN` again. Every statement is then stored at once, without the lock, and the final commit fails.
 - **Reproduction** (local, 2026-12-19, code of `26f98be`): with one pooled connection, another program held the lock until the first booking failed with `SQLITE_BUSY`; then the lock was released. The next 5 bookings all answered with an error, and all 5 were stored.
 - **Severity:** High.
-- **Corrective action:** deferred (see below). Candidate for a later fix: one pooled connection. `PerformanceNfrIntegrationTest` was run 6 times with 5 pooled connections and 6 times with 1, alternately, on one laptop (Windows, 2026-12-19, code of `26f98be`). Longest booking answer: 4,570–8,244 ms with 5 connections, 335–658 ms with 1. p95 of the bookings: 191–499 ms and 171–329 ms. p95 of the search (NFR-02): 154–214 ms and 119–240 ms; its p50 was higher with 1 connection (82–178 ms, with 5: 45–80 ms). No run had an HTTP 5xx, so the runs show the first cause (the long waiting); the second cause is shown by the reproduction. In the second pair another test ran on the laptop for a minute.
-- **Regression evidence:** none, because the defect is open. The reproduction can become the first Red test of a fix.
+- **Corrective action:** deferred on 2026-12-20, fixed in KAN-73 on 2026-12-23 (section KAN-73): one pooled connection for the first cause (`9e7dd6d`); a connection that got `SQLITE_BUSY` is closed and replaced for the second cause (`ddb0ee0`). The comparison before the decision: `PerformanceNfrIntegrationTest` was run 6 times with 5 pooled connections and 6 times with 1, alternately, on one laptop (Windows, 2026-12-19, code of `26f98be`). Longest booking answer: 4,570–8,244 ms with 5 connections, 335–658 ms with 1. p95 of the bookings: 191–499 ms and 171–329 ms. p95 of the search (NFR-02): 154–214 ms and 119–240 ms; its p50 was higher with 1 connection (82–178 ms, with 5: 45–80 ms). No run had an HTTP 5xx, so the runs show the first cause (the long waiting); the second cause is shown by the reproduction. In the second pair another test ran on the laptop for a minute.
+- **Regression evidence:** the reproduction is now `BookingAfterLockTimeoutIntegrationTest` (Red `96785b7`: all 5 bookings answered with an error were stored; Green `ddb0ee0`: none) and runs in every CI build. Load test after the fix, 3 runs: longest booking answer 331–356 ms, 0 HTTP 5xx (section KAN-73).
 
 ### Lessons and the changes they produced
 
@@ -608,9 +640,9 @@ D-18, D-19 and D-20 had no number before: D-18 was noted as the finding "NFR-01 
 | A test must not depend on the real date or on the time zone of the computer | D-05, D-07, D-09 | Tests: a fixed `Clock` (`f6c8165`, `ebc4218`); the application uses the time zone of the library (`1cb4e40`) |
 | A measured limit protects only if it can stop the build | D-12 | Pipeline: a p95 above 500 ms fails the CI build (`3023438`) |
 
-### Open defects: deferred
+### Open defects
 
-Decision of the team on 2026-12-20: the three open defects are not fixed now and get no work item. If the team decides to fix one later, it gets a Bug item and this section is updated.
+None. Decision of the team on 2026-12-20: the three open defects are not fixed now and get no work item. If the team decides to fix one later, it gets a Bug item and this section is updated. Bug item KAN-73 fixed all three on 2026-12-23 (section KAN-73). The table shows the effect and the workaround while they were open.
 
 | ID | Effect | Workaround |
 |----|--------|------------|

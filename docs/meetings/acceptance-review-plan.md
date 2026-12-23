@@ -57,7 +57,7 @@ Section 3 (KAN-63, pull request #56), which also lists automatic no-show detecti
 
 | # | Finding | Decision | Jira `Bug` item |
 |---|---------|----------|-----------------|
-| 1 | Defect D-20: the cancel dialog in *My bookings* reads "All 1 booked hours still count" (found on 2026-12-19 before the session; Low, deferred in `docs/06-tdd-defect-log.md`, KAN-63) | Deferred by the team (KAN-63); the client is told in the session | |
+| 1 | Defect D-20: the cancel dialog in *My bookings* reads "All 1 booked hours still count" (found on 2026-12-19 before the session; Low, deferred in `docs/06-tdd-defect-log.md`, KAN-63) | Deferred by the team (KAN-63); fixed on 2026-12-23 (`b67db64`): a 1-hour booking reads "The 1 booked hour still counts"; the client is told in the session | KAN-73 |
 
 **Client's decision** (accepted, or accepted after corrections), date and reasons: **not taken
 yet**.
