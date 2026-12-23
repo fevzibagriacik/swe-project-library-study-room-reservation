@@ -9,6 +9,8 @@ export function formatRejectionReason(reason, context = {}) {
   const isGroupRoom = context.placeType === 'GROUP_ROOM'
 
   switch (reason) {
+    case 'MISSING_PLACE':
+      return 'Choose a place.'
     case 'MISSING_TIME':
       return 'Choose a start and an end time.'
     case 'NOT_FULL_HOUR':
