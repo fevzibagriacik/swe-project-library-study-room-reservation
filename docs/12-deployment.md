@@ -1,6 +1,6 @@
 # Deployment
 
-Jira: KAN-45, KAN-55, KAN-60, KAN-64 · Version: 0.8 · Date: 2026-12-21
+Jira: KAN-45, KAN-55, KAN-60, KAN-64 · Version: 0.9 · Date: 2026-12-23
 
 The system runs on one machine with Docker Compose (proposal Section 10): an API container
 and a web client container, with the SQLite database file in a Docker volume. How to run it
@@ -133,6 +133,12 @@ The web client is on http://localhost:3000. `docker compose -f docker-compose.re
 stops it and keeps its database (volume `library-release_db-data`, separate from the development
 volume). To change the version, set `APP_VERSION` and run `up -d` again.
 
+Apple Silicon (M1 and later): the images are built for `linux/amd64` only, and the pull fails with
+`no matching manifest for linux/arm64`. Run `export DOCKER_DEFAULT_PLATFORM=linux/amd64` first;
+Docker Desktop then emulates the images. They work, but start more slowly: the API of `v0.1.0`
+needed about 40 s to become healthy on an M5 (Section 9). A build for both platforms would remove
+the emulation; it is not part of the release pipeline yet.
+
 ### 4.4 Release records
 
 | Version | Date | Commit | CI run | Result |
@@ -198,8 +204,8 @@ Rules:
 - Backups hold personal data (names, email addresses, password hashes). `backups/` is in
   `.gitignore`; backups are never committed or shared.
 - Another folder: `BACKUP_DIR=/path bash scripts/backup-db.sh`. For the published images, set
-  `COMPOSE_FILE=docker-compose.release.yml` and `APP_VERSION` first (Section 4.3; not tried yet,
-  it is part of the rehearsal in Section 9).
+  `COMPOSE_FILE=docker-compose.release.yml` and `APP_VERSION` first (Section 4.3). Tried in the
+  rehearsal of Section 9: both scripts work unchanged with the published images.
 
 ### 6.1 Rehearsal
 
@@ -220,8 +226,10 @@ The schema is made by Hibernate from the entities (`spring.jpa.hibernate.ddl-aut
 - Replacing the image with an older one does not undo these changes: the older version starts on
   the newer schema. Extra tables and columns are left alone, but rows written by the newer version
   can hold values the older one does not know (for example a new enum value in `bookings.state`
-  or `cancel_reason`, stored as text), and the older version is expected to fail when it reads them (not
-  tried yet with a real row).
+  or `cancel_reason`, stored as text), and the older version is expected to fail when it reads them.
+  From `v0.9.0` back to `v0.1.0` there is no such value: both versions have the same enum
+  constants, and `v0.1.0` read the rows written by `v0.9.0` (Section 9). A failure with an
+  unknown value was not tried.
 - A new column on an existing table needs a database default, or the rows that already exist
   break the insert of an older version and the reading of a newer one. Example: `users.blocked`
   has `@ColumnDefault("false")` (KAN-49).
@@ -272,12 +280,37 @@ Lessons:
 ## 9. Upgrade and rollback rehearsal
 
 From `v0.1.0` with data to `v0.9.0`, and back to `v0.1.0`, with the published images
-(Section 4.3) and the procedure of Section 7. To be done after the `v0.9.0` tag (feature freeze).
+(Section 4.3) and the procedure of Section 7.
+
+Setup: Taşkın's Mac (macOS 27.3, Apple M5, 16 GB; Docker Engine 29.10.2, Compose v5.8.1), a
+separate Compose project `kan60upg` with `docker-compose.release.yml` and the scripts of `main`
+at `8dae79a`, so the development volume was not touched. The images are `linux/amd64` only, so
+they ran under emulation with `DOCKER_DEFAULT_PLATFORM=linux/amd64` (Section 4.3). Both versions
+were pulled first (4 min 41 s for the four images); the times below do not include the download.
+Data on `v0.1.0`: 8 bookings through the API (4 seeded members, 2 days, 10:00–11:00), 1 of them
+cancelled. "Bookings" means all fields of the staff list `GET /api/bookings?date=` for both days.
+After every step: image revision label, health `UP`, one staff login and the web client (HTTP 200).
 
 | Date | Step | Version | Time | Steps | Bookings before / after | Data lost | Result |
 |------|------|---------|------|-------|-------------------------|-----------|--------|
-| TODO | Upgrade | `v0.1.0` → `v0.9.0` | TODO | TODO | TODO | TODO | TODO |
-| TODO | Rollback | `v0.9.0` → `v0.1.0` | TODO | TODO | TODO | TODO | TODO |
+| 2026-12-22 22:27:33 | Backup (Section 7, step 1) | `v0.1.0` | 38 s | `bash scripts/backup-db.sh` with `COMPOSE_FILE=docker-compose.release.yml` | 8 / 8 | None | SHA-256 `2e540bc9…b16952a7` |
+| 2026-12-22 22:28:11 | Upgrade (step 2) | `v0.1.0` → `v0.9.0` | 38 s | 1: `APP_VERSION=0.9.0`, `docker compose up -d --wait` | 8 / 8, all fields equal | None | **Met.** Revision `7d0bfd3`, health `UP`, login and web client work; the booking list has no new fields |
+| 2026-12-22 22:28:51 – 22:30:08 | Rollback (step 3) | `v0.9.0` → `v0.1.0` | 75 s (38 s images, 37 s restore) | 2: `APP_VERSION=0.1.0`, `docker compose up -d --wait`; `bash scripts/restore-db.sh backups/app-20261222-222733.db` | 9 / 8 | 1 booking made on `v0.9.0`, as expected (Section 7) | **Met.** Revision `c626a89`; the 8 bookings are byte-identical to those before the upgrade; the restored file has the SHA-256 of the backup |
+
+Observed:
+
+- The upgrade changed the schema as Section 7 says: the backup has the tables `bookings`,
+  `booking_participants`, `places` and `users`; the file that the restore replaced (kept as
+  `pre-restore-…`) also has `closed_days`, `closures`, `messages` and `warnings`, and the column
+  `users.blocked`. After the restore the old schema is back.
+- Between the two rollback steps `v0.1.0` ran on the `v0.9.0` database without a restore: it
+  became healthy, logged in and listed all 9 bookings, including the one written by `v0.9.0`. It
+  did not fail because the two versions store the same values: `BookingState` and `CancelReason`
+  have the same constants in both. This is why a rollback needs the restore anyway: without it,
+  data that `v0.1.0` cannot manage (closures, closed days, blocks) stays in the file unseen.
+- Every stop of the API ends all sessions (KAN-53): users log in again after each step.
+- Afterwards the project was removed with `docker compose down -v` and the test backups deleted.
+- The commands were run by Claude on Taşkın's Mac (`docs/09-ai-usage-log.md`).
 
 ## 10. Independent setup of v0.9.0
 
@@ -286,7 +319,25 @@ help, and records the time, every problem and what was changed because of it.
 
 | Date | Member | Machine (OS, CPU, memory, Docker version) | Steps followed | Time | Problems | Improvements |
 |------|--------|-------------------------------------------|----------------|------|----------|--------------|
-| TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| 2026-12-23 | Hasan | Windows 11 Pro (10.0.26300), Intel Core i7-1165G7, 16 GB; Docker 29.10.2, Compose v5.8.1, WSL 3.0.5.0 | `git clone --branch v0.9.0`, then README, "Run with Docker Compose": `docker compose up -d --build` | About 3 min from `git clone` to the working system (11:26 → 11:29; image build 140 s). Before that, about 21 min for installing Docker Desktop and repairing WSL (11:05 → 11:26) | 3 (below) | README: note for Windows on "Virtual Machine Platform" and `wsl --update` |
+
+Result: works. `api` healthy, the web client opened at http://localhost:3000, login with a member
+test account, 324 free places listed.
+
+Help used: Hasan had help from an AI assistant for the Docker installation, the WSL problems and
+the commands. The setup was therefore done by a member who did not build the Docker setup, but
+not with `README.md` only.
+
+Problems and fixes:
+
+1. Docker Desktop reported "Virtual Machine Platform is not enabled". Fix: turned the Windows
+   feature on in PowerShell as administrator and restarted the computer. Not in the README of
+   `v0.9.0`; added now.
+2. Docker Desktop reported "WSL is unresponsive". `wsl --update` said that the WSL installation
+   appears to be corrupted (`REGDB_E_CLASSNOTREG`) and repaired it. Not in the README of `v0.9.0`;
+   added now.
+3. A terminal opened before the Docker installation did not find the `docker` command. Fix: a new
+   terminal. The README already says this (Section 2.1).
 
 ## 11. Change history
 
@@ -300,3 +351,4 @@ help, and records the time, every problem and what was changed because of it.
 | 0.6 | 2026-12-19 | Sections 5–10: operational logs, backup and restore with its rehearsal, data compatibility, controlled failed deployment exercise; upgrade/rollback and independent setup tables prepared; the change history is now Section 11 | KAN-60 |
 | 0.7 | 2026-12-19 | §4.4: release `v0.1.0` recorded; §4.5: controlled exercise `v0.0.1-exercise.1` recorded | KAN-55 |
 | 0.8 | 2026-12-21 | §1: the sentence "there is no endpoint that lists bookings" replaced (the staff list exists since KAN-47; the restart check still reads the bookings through the free place search) | KAN-64 |
+| 0.9 | 2026-12-22 | Section 9: upgrade `v0.1.0` → `v0.9.0` and rollback rehearsed with the published images; §4.3: note on Apple Silicon; §6 and §7: the backup scripts with the published images and an older version on a newer schema were tried; Section 10: independent setup of `v0.9.0` by Hasan (Windows) recorded, README note on Virtual Machine Platform and WSL. (0.8 is used by KAN-64.) | KAN-60 |
