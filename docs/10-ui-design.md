@@ -1,6 +1,6 @@
 # User Interface Design (Wireframes)
 
-Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46, KAN-61 · Version: 1.6 · Date: 2026-12-22
+Jira: KAN-33, KAN-56, KAN-52, KAN-49, KAN-58, KAN-46, KAN-61, KAN-72 · Version: 1.7 · Date: 2026-12-23
 
 The screens below are **wireframes** with real labels and example data. They use the blue
 colour scheme that the client chose (blue for actions and free places, amber for closures,
@@ -19,7 +19,8 @@ CR-07 … CR-10 (`docs/08-change-and-risk-log.md`).
 | `docs/ui/01-login.png` … `docs/ui/11-mobile-search.png` | Exported wireframes in light mode, one per screen (02, 02b, 02c and 02d are the views of the place search) |
 | `docs/ui/*-dark.png` | The same screens in dark mode (UQ-12) |
 | `docs/ui/src/*.html`, `docs/ui/src/wireframe.css`, `docs/ui/src/theme.js` | Source of each wireframe (plain HTML and CSS); open in a browser to view or change; add `?dark` to the address for dark mode |
-| `docs/ui/src/places.js` | Example data (324 places with an example availability) and the simplified floor plans used by 02, 02b, 02c and 02d |
+| `docs/ui/src/places.js` | Example data (324 places with an example availability) and the simplified floor plans used by 02, 02b, 02c and 02d; the plans and the areas are copied into the static layout file `lms-front/src/floorplan/layout.js` of the web client (UQ-09, KAN-72), the example availability is not |
+| `docs/ui/kan-72/*.png` | Screenshots of the implemented floor view (02, 02b, 02c) with the seed data, laptop and phone width, light and dark (KAN-72, Section 9) |
 | `docs/ui/src/render.sh` | Exports all sources to PNG (light and dark) with headless Chrome: `sh docs/ui/src/render.sh` |
 
 Each PNG shows the screen and a short note with the main rules and the requirement IDs. Section 4 shows the light mode; every screen also has a dark PNG with the same content. The full description of each screen (requirements, data, actions, empty
@@ -139,9 +140,11 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
 - **Empty state:** no free place: counters show 0 and all places are grey, "No place is free
   for this time." Closed day: plans hidden, "The library is closed on this day."
 - **Rejections:** invalid time → text of the reason code (Section 5).
-- **API:** `GET /api/places` (implemented in KAN-27) for all places and
-  `GET /api/places/free?date=&start=&end=&type=` (planned) for the free ones; the browser
-  counts per floor, area and type. No new endpoint is needed. Areas and plan positions: UQ-09.
+- **API:** `GET /api/places` (KAN-27) for all places and
+  `GET /api/places/free?date=&start=&end=&type=` (KAN-38) for the places that are free for the
+  whole time; the browser counts per floor, area and type. No new endpoint is needed. Areas and
+  plan positions come from the static layout file `lms-front/src/floorplan/layout.js` (UQ-09,
+  KAN-72).
 
 ### 4.3 Screens 02b and 02c – Floor plans
 
@@ -163,14 +166,16 @@ who opens a staff page sees "This page is for library staff only." (HTTP 403).
   (REQ-S-02; any member can book them, UQ-11). Rooms show their number and, for group rooms, the size. Areas that cannot be
   booked (loan and information desk, training hall, cafeteria, stairs) are grey and dashed. The
   side panel shows the selected place (code, type, area, floor, capacity) and the free places
-  per area of the floor.
+  per area of the floor. In the web client a closed place is grey like a booked one, with the
+  legend "booked or closed" (Section 9).
 - **Actions:** click a free place → side panel → Book → 03 with place, date and hours. Booked
   and closed places cannot be selected. Tabs switch between the floors; "List" goes back to 02d, "All floors" and
   "Change" go back to 02.
 - **Empty state:** "No place is free on this floor for this time."; before a click the panel
   says "Click a free place to see it."
 - **Rejections:** none on this screen; the rules are checked in 03.
-- **API:** as screen 02, with `floor=GROUND` or `floor=FIRST`.
+- **API:** as screen 02. The web client asks for the free places of both floors once and shows
+  one floor, so the tabs need no new request.
 
 ### 4.4 Screen 02d – Find a free place: list view
 
@@ -465,7 +470,7 @@ These are not client questions; they stay open for the team and are settled in l
 | ID | Topic |
 |----|-------|
 | UQ-08 | Endpoints and reason codes the screens need but the SRS does not list yet: login; list of closures; list of closed days; member search and warning list; reason codes for a past closed day, a day that is already closed, and a report range with the end before the start. Settled so far: login (KAN-34, KAN-53); closed days with `PAST_DAY` and `ALREADY_CLOSED` (KAN-57); list of closures, `GET /api/closures` (KAN-48); member search and warning list (KAN-49); report range, HTTP 400 without a reason code (KAN-50). |
-| UQ-09 | Floor plans: the place model (KAN-27) has code, type, floor, capacity and accessibility, but no area and no position. Proposal: the frontend keeps a static layout file (place code → area and position on the plan), derived from profile 1.5; no change to the API. Alternative: add an `area` field to the place model. |
+| UQ-09 | Floor plans: the place model (KAN-27) has code, type, floor, capacity and accessibility, but no area and no position. Proposal: the frontend keeps a static layout file (place code → area and position on the plan), derived from profile 1.5; no change to the API. Alternative: add an `area` field to the place model. Settled in KAN-72: the static layout file `lms-front/src/floorplan/layout.js`, no change to the API. |
 
 ## 8. Reviews
 
@@ -485,7 +490,7 @@ These are not client questions; they stay open for the team and are settled in l
 | Screen | Implemented in (Jira, PR) | Matches the wireframe? | Differences and decision | Date |
 |--------|---------------------------|------------------------|--------------------------|------|
 | 01 Login | KAN-39, PR #30; KAN-53, PR #38 | Yes | No difference in the layout or in the message for a wrong login. Checked on `main` at `957f364`, not yet on `v0.9.0`. | 2026-12-19 |
-| 02d / 02 Find a place: list and floors (02b, 02c) | KAN-39, PR #30 (list); KAN-41, PR #39 (booked hours) | Yes, with differences | (1) The floor plan view (02, 02b, 02c) is not implemented: the button *Floor plan* is shown but not active. The client answered on 2026-12-20 that the floor plans are not deferred (`docs/04-client-reviews.md` Section 5, `docs/08-change-and-risk-log.md` Section 3, KAN-63); there is no work item for them yet. (2) The booked hours are a line inside the search box, without "(daily limit 3 hours)". (3) Below the list there are *Previous page*, the page number and *Next page*. (4) Date and hours are the browser's own fields and the day has the year, as on 03. Checked on `main` at `957f364`, not yet on `v0.9.0`. | 2026-12-19 |
+| 02d / 02 Find a place: list and floors (02b, 02c) | KAN-39, PR #30 (list); KAN-41, PR #39 (booked hours); KAN-72 (floor views 02, 02b, 02c) | Yes, with differences | (1) Closed places are shown like booked places (not available); the member API does not tell them apart, `GET /api/closures` is staff only (KAN-48). (2) The booked hours are a line inside the search box, without "(daily limit 3 hours)"; 02 shows the search box as 02d does, 02b and 02c do not (the tags and *Change* lead back to 02). (3) Below the list there are *Previous page*, the page number and *Next page*. (4) Date and hours are the browser's own fields and the day has the year, as on 03. (5) In the floor view the search button reads *Show* and the field *Floor* is hidden: the floor is chosen on 02 or with the tabs. (6) On 02b and 02c the panel of the selected place and the table *On this floor* are below the plan, not beside it; the plan has *Zoom* with the buttons − and + and the button *Full screen*. On a phone 02 shows no small plans. (7) With a place type in the search, places of the other types are pale ("other place type") and cannot be selected; the counters count only the chosen type. List checked on `main` at `957f364`; floor views checked on the KAN-72 branch with Docker Compose, the seed data and, for Thu 24 Dec 10:00–12:00, eight test bookings and a closure of G-05, at laptop and phone width (390 px), light and dark; *Book* opens 03 and *Back* returns to the plan; screenshots in `docs/ui/kan-72/`. | 2026-12-23 |
 | 03 Create booking | KAN-39, PR #30 (seats, individual rooms); KAN-56, PR #44 (group members) | Yes, with differences | (1) The confirmation is shown on the search page (02d) instead of My bookings (04) as in wireframe 03: behaviour since KAN-39, kept in KAN-56; the team decides whether to move it. (2) Date, From and To are the browser's own date and time fields, so their format follows the browser language: kept. (3) On a phone the menu is shown in rows, not behind ☰: belongs to screen 11, not changed in KAN-56. | 2026-12-19 |
 | 04 My bookings | KAN-41, PR #39 | Yes, with differences | (1) The column *Place* shows no floor. (2) The cancel dialog reads "All 1 booked hours still count": wrong grammar for one hour: defect D-20 (Low), deferred by the team in `docs/06-tdd-defect-log.md` (KAN-63). (3) Dates have the year. Seen with one Confirmed and one Cancelled seat or room booking; group, in-use and moved rows were not looked at. Checked on `main` at `957f364`, not yet on `v0.9.0`. | 2026-12-19 |
 | 05 Message box | KAN-52 | Yes, with differences | (1) The received time shows the year ("Sat, 19 Dec 2026, 12:52"), like the dates on 02d and 04; the wireframe shows "Mon 14 Dec, 09:05". (2) The message text is built on the server with the day as "2026-12-21" and is shorter than the examples (for example "Your booking I-05 on 2026-12-21, 10:00–12:00 was cancelled by the library. Its hours do not count toward your daily limit."). (3) "See booking" opens My bookings (04) without marking the booking. Kept for now; the team decides whether to change them | 2026-12-19 |
@@ -539,3 +544,4 @@ the team.
 | 1.4 | 2026-12-19 | Screen 07 implemented: API in Section 4.10, UQ-08 updated, row 07 of the UI review (Section 9) | KAN-58 |
 | 1.5 | 2026-12-19 | CR-11: text for `DAILY_BOOKING_COUNT` (Section 5); counted bookings of the day, "1 of 2 bookings", on the list view 02d (Section 4.4) | KAN-46 |
 | 1.6 | 2026-12-22 | Usability checks UT-07 and UT-12 on `v0.9.0`: Section 6 refers to the results in SRS Section 7; new Section 9.1 for the problems seen | KAN-61 |
+| 1.7 | 2026-12-23 | Floor view 02, 02b, 02c implemented: static layout file (Section 1, UQ-09), API of 4.2 and 4.3 no longer planned, closed places shown as "booked or closed" (team decision, Section 9), row 02d / 02 of the UI review updated | KAN-72 |
