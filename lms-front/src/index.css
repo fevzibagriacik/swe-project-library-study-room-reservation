@@ -685,3 +685,320 @@ tr.muted td {
 tr.unread td {
   font-weight: 700;
 }
+
+/* KAN-72, screens 02, 02b, 02c: floor plans. The colours keep the meaning of the wireframes
+   (light blue = free, grey = booked or closed, dashed grey = not bookable) and follow the theme. */
+:root {
+  --plan-free: #e3eefa;
+  --plan-free-line: #2f5d8a;
+  --plan-booked: #b7c0cb;
+  --plan-booked-line: #8795a6;
+  --plan-selected: #173e66;
+  --plan-paper: #ffffff;
+  --plan-ink: #222222;
+  --plan-wall: #2b3a4c;
+  --plan-inner: #b0bccb;
+  --plan-table: #edf1f6;
+  --plan-area: #f0f3f7;
+  --plan-area-line: #b9c4d1;
+  --plan-area-text: #748194;
+  --plan-shelf: #f4efe6;
+  --plan-thin: #999999;
+  --plan-muted: #555555;
+  --plan-booked-text: #233142;
+}
+
+html.dark {
+  --plan-free: #1e3a5c;
+  --plan-free-line: #8db8e8;
+  --plan-booked: #3a4150;
+  --plan-booked-line: #7d889c;
+  --plan-selected: #f5e27a;
+  --plan-paper: #262b38;
+  --plan-ink: #c9d1dd;
+  --plan-wall: #a9b6cc;
+  --plan-inner: #4a5366;
+  --plan-table: #313849;
+  --plan-area: #2b3140;
+  --plan-area-line: #4a5366;
+  --plan-area-text: #9aa6b8;
+  --plan-shelf: #3a3528;
+  --plan-thin: #5a6478;
+  --plan-muted: #9aa6b8;
+  --plan-booked-text: #c9d1dd;
+}
+
+button.view-pill {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fp-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.fp-wall { fill: var(--plan-paper); stroke: var(--plan-wall); }
+.fp-inner { stroke: var(--plan-inner); }
+.fp-ink { stroke: var(--plan-ink); }
+.fp-step, .fp-shelf-line { stroke: var(--plan-thin); }
+.fp-door { fill: none; stroke: var(--plan-ink); stroke-dasharray: 5 4; }
+.fp-loan-desk { fill: none; stroke: var(--plan-booked-line); }
+.fp-table { fill: var(--plan-table); stroke: var(--plan-booked-line); stroke-width: 2; }
+.fp-area { fill: var(--plan-area); stroke: var(--plan-area-line); stroke-width: 2; stroke-dasharray: 10 6; }
+.fp-stairs { fill: var(--plan-paper); stroke: var(--plan-thin); stroke-width: 2; }
+.fp-shelf { fill: var(--plan-shelf); stroke: var(--plan-booked-line); stroke-width: 2; }
+.fp-gap { fill: var(--plan-paper); stroke: var(--plan-paper); stroke-width: 2; }
+.fp-text-label { fill: var(--text); }
+.fp-text-muted { fill: var(--plan-muted); }
+.fp-text-area { fill: var(--plan-area-text); }
+
+.fp-hit { fill: transparent; }
+.fp-box { stroke-width: 1.5; }
+.fp-room { stroke-width: 2.5; }
+.fp-free .fp-box { fill: var(--plan-free); stroke: var(--plan-free-line); }
+.fp-booked .fp-box { fill: var(--plan-booked); stroke: var(--plan-booked-line); }
+.fp-other .fp-box { fill: var(--plan-paper); stroke: var(--plan-area-line); stroke-dasharray: 4 3; }
+.fp-dot { fill: var(--plan-free-line); }
+.fp-booked .fp-dot, .fp-other .fp-dot { fill: var(--plan-paper); }
+.fp-room-code { fill: var(--text); }
+.fp-booked .fp-room-code, .fp-booked .fp-room-size { fill: var(--plan-booked-text); }
+.fp-room-size { fill: var(--muted); }
+.fp-other .fp-room-code, .fp-other .fp-room-size { fill: var(--plan-area-text); }
+.fp-ring { fill: none; stroke: var(--plan-selected); stroke-width: 5; }
+.fp-selected .fp-box { stroke: var(--plan-selected); stroke-width: 6; }
+.fp-selected .fp-room { stroke-width: 8; }
+.fp-selectable { cursor: pointer; }
+.fp-selectable:hover .fp-box { stroke-width: 4; }
+.fp-selectable:focus { outline: none; }
+.fp-selectable:focus-visible .fp-box { stroke: var(--plan-selected); stroke-width: 6; }
+
+/* Screen 02 */
+.fp-counters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.fp-counter {
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 10px 14px;
+}
+
+.fp-counter-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.fp-counter-of {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.fp-floor-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.fp-floor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.fp-floor-card > .table-wrap,
+.fp-mini {
+  width: 100%;
+}
+
+.fp-floor-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+}
+
+.fp-floor-card-head h2 {
+  margin: 0;
+}
+
+.fp-mini {
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--plan-paper);
+  cursor: pointer;
+}
+
+.fp-mini:hover,
+.fp-mini:focus-visible {
+  border-color: var(--primary);
+}
+
+.fp-area-table td {
+  padding: 6px 10px;
+}
+
+.fp-count-cell {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
+}
+
+.fp-area-link {
+  text-align: left;
+}
+
+.fp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  color: var(--muted);
+}
+
+.fp-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fp-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1.5px solid;
+}
+
+.fp-swatch-free { background: var(--plan-free); border-color: var(--plan-free-line); }
+.fp-swatch-booked { background: var(--plan-booked); border-color: var(--plan-booked-line); }
+.fp-swatch-other { background: var(--plan-paper); border-color: var(--plan-area-line); border-style: dashed; }
+
+.fp-swatch-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--plan-free-line);
+}
+
+.fp-swatch-ring {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--plan-selected);
+}
+
+/* Screens 02b and 02c */
+.fp-breadcrumb {
+  margin-bottom: 4px;
+}
+
+.fp-plan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fp-plan-title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.fp-query-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fp-plan-box {
+  padding: 8px;
+}
+
+.fp-plan-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.fp-plan-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.fp-plan-large {
+  min-width: 100%;
+}
+
+.fp-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+}
+
+.fp-fullscreen .fp-plan-scroll {
+  flex: 1;
+}
+
+.fp-below-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  align-items: start;
+}
+
+.fp-panel-selected {
+  border: 2px solid var(--primary);
+}
+
+.fp-panel-title {
+  margin: 2px 0;
+  font-size: 17px;
+}
+
+.fp-panel-heading {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+/* Phone (screen 11): screen 02 shows the counters and the area lists without the small
+   plans; a floor plan can be opened full screen and zoomed. */
+@media (max-width: 720px) {
+  .fp-mini {
+    display: none;
+  }
+
+  .fp-floor-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .fp-counters {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
