@@ -236,7 +236,10 @@ Features that are not in the first version. "Not now" is the client's word in th
 **Floor plans (screens 02, 02b, 02c): not deferred.** The client did not accept the deferral
 (2026-12-20) and asked to choose a place directly on the plans of the two floors. This agrees with the
 answer to UQ-10 (2026-12-14: "the floor view stays one click away"), so it is no requirement change.
-State on 2026-12-20: not built yet; the button "Floor plan" is shown but not active.
+State on 2026-12-20: not built yet; the button "Floor plan" was shown but not active.
+State on 2026-12-23: built in KAN-72. Members switch from the list to the floor view (02), open
+the plan of a floor (02b, 02c) and book a free place from it; closed places are shown like booked
+places, because the member API does not tell them apart (`docs/10-ui-design.md` Section 9).
 
 **KAN-50 (usage report) and KAN-52 (message box): not deferred.** Both are Done.
 
@@ -263,4 +266,5 @@ The defects deferred on 2026-12-20 (D-17, D-18, D-20) are fixed in KAN-73 (`docs
 | 2026-12-19 | Main merged (KAN-47 is SRS v1.21, KAN-57 v1.22, KAN-56 v1.23): CR-11 is now SRS v1.24 (CR-11 row, Section 1.5 table header and affected requirements; before the change: v1.23); tests of KAN-47 and KAN-57 added to the affected tests of Section 1.5, none affected | KAN-42 |
 | 2026-12-19 | CR-11 implemented: implementation status with the commits; regression results in Section 1.5 | KAN-46 |
 | 2026-12-20 | Risk review of the release preparation (R-01 … R-06; R-02 and R-04 closed); Section 2.1: weeks 2 and 3 marked as not held; new Section 3 with the deferred features and the answer of the client on the floor plans (Document History is now Section 4) | KAN-63 |
+| 2026-12-23 | Section 3: state of the floor plans (built) | KAN-72 |
 | 2026-12-23 | R-01: D-18 fixed (mitigation and "Last reviewed"; likelihood and impact unchanged); Section 3: no defect deferred any more | KAN-73 |

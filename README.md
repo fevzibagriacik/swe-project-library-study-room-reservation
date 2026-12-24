@@ -15,8 +15,9 @@ published its images and started them on a clean runner). The final release `v1.
   bookings per day, CR-11), maintenance closures with relocation, closed days, warnings and
   blocks, the usage report, the message box, login with roles. Acceptance scenarios S-01 … S-05
   and Q-17 run as automated tests (KAN-59).
-- **Not built yet:** the floor plan view of the search page (REQ-U-01; the client wants it in
-  `v1.0.0`, work item KAN-72).
+- **Floor plan view** of the search page (REQ-U-01, KAN-72): counters and both floors (02),
+  the plan of each floor (02b, 02c) with booking from the plan; built after `v0.9.0`, so it
+  comes with `v1.0.0`.
 - **Non-functional requirements** (final checks on `v0.9.0`, KAN-61, SRS Section 7): NFR-01,
   NFR-02, NFR-03, NFR-05 and NFR-06 are met. NFR-04 (group booking on a phone) is not met: in
   the repeat on the participants' own phones 2 of 3 completed the task; the problems seen are
