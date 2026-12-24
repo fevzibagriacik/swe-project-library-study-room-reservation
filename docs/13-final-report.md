@@ -265,20 +265,22 @@ me the practical value of keeping requirements, code and tests in sync, and that
 checked against main again before merging because they go out of date quickly."
 
 **Fevzi:** "Writing the failing test first (Red, Green, Refactor) made the business rules and their
-edge cases clear before the code, and the concurrency test of KAN-31 found a double-booking problem
-that manual checks would have missed. The usability tests of KAN-61 showed that passing tests are
-not enough: real users booked the wrong room type and missed messages above the visible part of the
-phone screen, so a requirement is only verified when real users try it."
+edge cases clear before the code, and the concurrency test of KAN-31 found server errors for
+simultaneous requests that manual checks would have missed. The usability tests of KAN-61 showed
+that passing tests are not enough: real users booked the wrong room type and missed messages above
+the visible part of the phone screen, so a requirement is only verified when real users try it."
 
-**Taşkın:** **OPEN**
+**Taşkın:** "Measuring the response times in CI showed me that the slow part was not the booking
+logic but the password check on every request, so I learned to look for the cause with data before
+changing the code. Rehearsing the upgrade, the rollback and the restore showed me that a recovery
+plan is reliable only after someone has tried it: only then did we see that the published images
+need an extra setting on my Mac. A review also found a time zone error that my tests could not show,
+because my laptop was already set to Istanbul time."
 
 ## 9. Open Before the Merge
 
 This section is removed when the list is empty.
 
-- [ ] Section 8.3: Taşkın's own sentence
-- [ ] Section 8.3: Fevzi checks "found a double-booking problem". The defect log says that no
-      double booking was stored in KAN-31; the test found server errors (`SQLITE_BUSY`, D-10)
 - [ ] Section 8.1: metrics of weeks 4 and 5, first in `docs/05-process-metrics.md`
 - [ ] Header and Sections 1, 5 and 6: check again if `v1.0.0` brings new results
 
