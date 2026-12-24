@@ -31,5 +31,7 @@ public enum BookingRejectionReason {
     // REQ-S-21, REQ-S-22 step 9 (KAN-49): the booker or a group member is blocked.
     MEMBER_BLOCKED,
     // REQ-S-21 (KAN-49): a warning without a reason.
-    MISSING_REASON
+    MISSING_REASON,
+    // FS-01, D-17 (KAN-73): a booking request without a place, before the place lookup.
+    MISSING_PLACE
 }

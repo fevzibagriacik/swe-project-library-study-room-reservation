@@ -59,7 +59,7 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 
 // KAN-43: automated checks of NFR-01 (booking response time), NFR-02 (free place search
 // response time) and the NFR-05 inspection on the data set of SRS Section 7. The application
-// runs on a real port with the connection pool of application.properties (5); 20 client
+// runs on a real port with the connection pool of application.properties (1, KAN-73); 20 client
 // threads send HTTP requests without pause until at least 1,000 are answered. The measured
 // values are written to target/nfr-results/nfr-results.md, to the GitHub Actions job summary
 // and to the build log (lines starting with [NFR]).
@@ -72,7 +72,7 @@ import net.softwareengineering.lms_back.seed.UserSeedLoader;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:sqlite:./target/test-nfr.db?busy_timeout=10000",
-        "spring.datasource.hikari.maximum-pool-size=5"
+        "spring.datasource.hikari.maximum-pool-size=1"
 })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -481,7 +481,7 @@ class PerformanceNfrIntegrationTest {
                 + "- CPUs available to the JVM: " + rt.availableProcessors() + "; max heap: "
                 + rt.maxMemory() / (1024 * 1024) + " MB\n"
                 + "- Java: " + System.getProperty("java.version") + "\n"
-                + "- Application and load client on the same machine; database: SQLite file, pool size 5\n";
+                + "- Application and load client on the same machine; database: SQLite file, pool size 1\n";
     }
 
     private void append(String text) throws IOException {

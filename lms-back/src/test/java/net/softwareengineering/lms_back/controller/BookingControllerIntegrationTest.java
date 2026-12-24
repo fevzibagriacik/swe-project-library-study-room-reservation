@@ -173,6 +173,17 @@ class BookingControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    // D-17 (KAN-73): a request without placeId is a rejected request (400 with a reason), not a
+    // server error, and nothing is stored. Before the fix it answered 500 ("The given id must not
+    // be null").
+    @Test
+    void requestWithoutPlaceIsRejectedWith400AndMissingPlace() throws Exception {
+        book(MEMBER, UserSeedLoader.MEMBER_PASSWORD, "{}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("MISSING_PLACE"));
+        assertEquals(0, bookingRepository.count());
+    }
+
     // REQ-S-23: login is required.
     @Test
     void requestWithoutLoginIsRejectedWith401() throws Exception {

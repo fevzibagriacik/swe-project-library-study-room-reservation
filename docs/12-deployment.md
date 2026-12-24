@@ -1,6 +1,6 @@
 # Deployment
 
-Jira: KAN-45, KAN-55, KAN-60, KAN-64 · Version: 0.9 · Date: 2026-12-23
+Jira: KAN-45, KAN-55, KAN-60, KAN-64, KAN-73 · Version: 0.10 · Date: 2026-12-23
 
 The system runs on one machine with Docker Compose (proposal Section 10): an API container
 and a web client container, with the SQLite database file in a Docker volume. How to run it
@@ -21,8 +21,8 @@ the deployments.
 Configuration:
 
 - Database: `SPRING_DATASOURCE_URL=jdbc:sqlite:/data/app.db` (set in the API image). All other
-  settings come from `lms-back/src/main/resources/application.properties` (pool size 5,
-  `IMMEDIATE` transactions, AD-07).
+  settings come from `lms-back/src/main/resources/application.properties` (pool size 1 since
+  KAN-73, `IMMEDIATE` transactions, AD-07).
 - Seed data: on the first start with an empty volume, `PlaceSeedLoader` and `UserSeedLoader`
   add the 324 places and the 22 test accounts; later starts add nothing.
 - Data is deleted only by `docker compose down -v` (removes the volume).
@@ -179,7 +179,7 @@ Rules:
 
 Limitation: for an unexpected error, the web server (Tomcat) writes its own ERROR line after
 ours, with the error message and the stack trace. Seen in Docker on 2026-12-19 with defect D-17
-(`POST /api/bookings` with `{}`): the message was `The given id must not be null`, with no
+(`POST /api/bookings` with `{}`; fixed in KAN-73, the request now answers 400 `MISSING_PLACE`): the message was `The given id must not be null`, with no
 personal data; the whole API log held no email address, password or `JSESSIONID`. A future error
 message that contains personal data would appear in that line.
 
@@ -352,3 +352,4 @@ Problems and fixes:
 | 0.7 | 2026-12-19 | §4.4: release `v0.1.0` recorded; §4.5: controlled exercise `v0.0.1-exercise.1` recorded | KAN-55 |
 | 0.8 | 2026-12-21 | §1: the sentence "there is no endpoint that lists bookings" replaced (the staff list exists since KAN-47; the restart check still reads the bookings through the free place search) | KAN-64 |
 | 0.9 | 2026-12-22 | Section 9: upgrade `v0.1.0` → `v0.9.0` and rollback rehearsed with the published images; §4.3: note on Apple Silicon; §6 and §7: the backup scripts with the published images and an older version on a newer schema were tried; Section 10: independent setup of `v0.9.0` by Hasan (Windows) recorded, README note on Virtual Machine Platform and WSL. (0.8 is used by KAN-64.) | KAN-60 |
+| 0.10 | 2026-12-23 | §1: pool size 1 (KAN-73, D-18); §5: D-17 is fixed | KAN-73 |
