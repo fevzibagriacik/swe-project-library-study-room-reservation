@@ -25,6 +25,7 @@ Weekly flow metrics of the Kanban board. Fevzi records them after each project w
 | 1 | 2026-11-28 – 2026-12-04 | KAN-2, 8, 9, 10, 11, 13, 15, 18, 19 | 9 | 0.80 / 1.42 | none (KAN-13 reached 2.46 during the week) | 1 (Review, under 1 minute) | 6 of 9 items returned from Review |
 | 2 | 2026-12-05 – 2026-12-11 | KAN-17, 20, 22, 25, 26, 27, 28, 32 | 8 | 0.78 / 0.90 | KAN-33 (5.19 days) | 1 (Ready, about 2 minutes) | 2 of 8 items returned from Review; no item done after 12-08 |
 | 3 | 2026-12-12 – 2026-12-18 | KAN-24, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 47, 51, 53, 54, 55, 57 | 22 | 0.96 / 1.39 | KAN-42 (2.18 days) | 3 (In Progress, 25 minutes; Review, 40 minutes; Ready, 12 seconds) | 7 of 22 items returned from Review; 7 items done on 12-18 |
+| 4 | 2026-12-19 – 2026-12-25 | KAN-42, 46, 48, 49, 50, 52, 56, 58, 59, 60, 61, 62, 63, 64, 66, 70, 72, 73 | 18 | 0.87 / 1.13 | KAN-65 (3.14 days) | 5 (In Progress, 32 seconds, 54 and 52 minutes; Ready, 6 seconds; Review, 28 minutes) | Partial: data until 12-24 17:38. 7 of 18 items returned from Review; KAN-55 (done in week 3) was reopened and done again |
 
 ## 3. Week 1 (2026-11-28 – 2026-12-04)
 
@@ -203,3 +204,58 @@ took 2.62 days on average, items without a return 0.81 days.
 |---|--------------------|--------|-------|--------|-------|--------|
 | 1 | Rework after review (§3.3) | PR template with self-review checklist | Merge of KAN-17 | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8 items returned from Review; average cycle time 0.90 days. Week 3: 7 of 22 items; 1.39 days | Better than week 1 in both weeks for the share of returns; the average cycle time was clearly lower only in week 2 (week 3: 1.39 against 1.42 days) |
 | 2 | Long cycle times of large items (§5.3) | Large items split into smaller items before they start: KAN-47 → KAN-47 and KAN-57, KAN-48 → KAN-48 and KAN-58 | 2026-12-16 23:32 | Week 3 items done until 12-15 20:26: average cycle time 2.08 days (median 1.50); 2 of 10 items took more than 2 days (KAN-24 4.21, KAN-33 8.14) | Measured on 2026-12-19 (data until 18:36), items started after 2026-12-16 23:32 and done: average cycle time 0.28 days (median 0.08); 0 of 14 items took more than 2 days. Items, and the open items that are not included: §5.3 | Both measures improved. The short period and the small number of split items (4 of 14) limit what we can attribute to splitting (§5.3). |
+
+## 7. Week 4 (2026-12-19 – 2026-12-25)
+
+**Partial:** data until 2026-12-24 17:38. The section is completed after the end of the week.
+
+### 7.1 Items done
+
+| Item | First In Progress | Done | Cycle time (days) | Returns from Review |
+|------|-------------------|------|------------------:|--------------------:|
+| KAN-42 | 12-16 19:36 | 12-19 01:53 | 2.26 | 3 |
+| KAN-46 | 12-18 22:01 | 12-19 20:45 | 0.95 | 0 |
+| KAN-48 | 12-19 00:37 | 12-19 12:20 | 0.49 | 0 |
+| KAN-49 | 12-19 03:04 | 12-19 17:20 | 0.60 | 0 |
+| KAN-50 | 12-19 14:28 | 12-19 15:16 | 0.03 | 0 |
+| KAN-52 | 12-19 12:20 | 12-19 14:18 | 0.08 | 0 |
+| KAN-56 | 12-18 23:43 | 12-19 00:22 | 0.03 | 1 |
+| KAN-58 | 12-19 00:37 | 12-19 18:22 | 0.74 | 1 |
+| KAN-59 | 12-19 14:46 | 12-19 21:56 | 0.30 | 0 |
+| KAN-60 | 12-19 17:30 | 12-23 14:20 | 3.87 | 0 |
+| KAN-61 | 12-21 13:23 | 12-22 11:58 | 0.94 | 1 |
+| KAN-62 | 12-19 17:42 | 12-21 13:28 | 1.82 | 3 |
+| KAN-63 | 12-19 22:55 | 12-21 13:22 | 1.60 | 0 |
+| KAN-64 | 12-21 13:22 | 12-22 22:02 | 1.36 | 0 |
+| KAN-66 | 12-19 15:21 | 12-19 17:06 | 0.07 | 0 |
+| KAN-70 | 12-19 00:37 | 12-21 10:24 | 2.41 | 1 |
+| KAN-72 | 12-22 23:20 | 12-23 18:44 | 0.81 | 0 |
+| KAN-73 | 12-22 11:59 | 12-24 12:29 | 2.02 | 1 |
+
+KAN-70 was moved from Done back to Review three seconds after it was done (12-19 21:56) and was
+done again on 12-21; the table uses the second Done. KAN-55 was done in week 3 (§5.1), moved from
+Done back to Review on 12-21 05:05 and done again at 10:24; it is counted in week 3 only.
+KAN-48, KAN-58 and KAN-70 were moved back to Ready on 12-19, for a few seconds up to about 12 hours; their cycle
+time is counted from the first start.
+
+### 7.2 WIP
+
+| Column | Limit | Highest count in week 4 | Notes |
+|--------|------:|------------------------:|-------|
+| Ready | 5 | 6 (12-19 01:25) | KAN-48 was moved back to a full Ready column; the breach ended after 6 seconds, when KAN-58 was started again |
+| In Progress | 4 | 5 (12-19 00:37, 17:42 and 19:10) | KAN-70 was started as the fifth item (32 seconds, until it moved to Review); KAN-62 was started as the fifth item at 17:42 (54 minutes, until it moved to Review) and came back from Review at 19:10 (52 minutes, until KAN-46 moved to Review) |
+| Review | 2 | 3 (12-21 09:56) | KAN-70 entered Review while the reopened KAN-55 was there; the breach ended at 10:24, when KAN-55 was done |
+
+Started but not done on 2026-12-24 17:38: KAN-65 (3.14 days) and KAN-67 (started at 17:35).
+KAN-68 and KAN-69 are in Ready.
+
+### 7.3 Bottleneck
+
+**Observation:** In Progress. The 18 done items spent 74% of their total cycle time in In
+Progress, 20% in Review and 6% back in Ready. Four items took more than 2 days: KAN-42 (2.26),
+KAN-60 (3.87), KAN-70 (2.41) and KAN-73 (2.02). The median cycle time is 0.87 days, against
+0.96 in week 3; the average is 1.13 days, against 1.39.
+
+**Returns from Review:** 7 of 18 items (KAN-42, 56, 58, 61, 62, 70 and 73), 11 returns in total.
+The share is 39%, against 32% in week 3 (7 of 22), 25% in week 2 (2 of 8) and 67% in week 1
+(6 of 9). Items with a return took 1.46 days on average, items without a return 0.92 days.
