@@ -194,6 +194,7 @@ In development, requests to `/api` are forwarded to the backend by the Vite prox
 | `docs/10-ui-design.md` | UI design and wireframes (`docs/ui/`) | available |
 | `docs/11-progress-report.md` | Integrated progress report | draft |
 | `docs/12-deployment.md` | Docker Compose deployment, releases and deployment records | available |
+| `docs/15-demo-plan.md` | Demonstration plan and preparation for the individual defense | draft |
 | `docs/meetings/` | Meeting notes | available |
 | `docs/uml/` | Source and export of the use case diagram | available |
 
