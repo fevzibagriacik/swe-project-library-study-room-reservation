@@ -216,4 +216,4 @@ final deadline of 2027-01-01.
 
 AI assistants were used to draft parts of this proposal and the project plan.
 The team reviewed, edited and agreed on the final content. AI use during the
-project is recorded in `docs/09-ai-usage-log.md`.
+project is recorded in the [AI usage log](09-ai-usage-log.md).
