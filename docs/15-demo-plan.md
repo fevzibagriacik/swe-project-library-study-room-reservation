@@ -1,6 +1,6 @@
 # Demonstration Plan
 
-Jira: KAN-69 · Status: **draft** · Last updated: 2026-12-24
+Jira: KAN-69 · Status: **draft** · Last updated: 2026-12-26
 
 Plan for a team demonstration of about fifteen minutes (course guide Section 11): what is shown,
 by whom, with which link and for how long. It also prepares the individual defense, in which the
@@ -11,7 +11,7 @@ Cells marked **OPEN** are not done yet.
 
 ## 1. Scope of this item
 
-**Source:** team decision in the team chat, **OPEN**: date.
+**Source:** team decision in the team chat.
 
 No team presentation takes place, so this item delivers the plan only. The acceptance criteria
 change as follows:
@@ -89,3 +89,4 @@ No defect is open: D-17, D-18 and D-20 are fixed in KAN-73.
 | Version | Date | Change | Jira |
 |---------|------|--------|------|
 | 0.1 | 2026-12-24 | First draft: scope (no rehearsal, team decision), nine steps with proposed speakers, times and links, demo environment, one own change per member, limitations | KAN-69 |
+| 0.2 | 2026-12-26 | Renamed to docs/15-demo-plan.md; no presentation date, because no team presentation takes place | KAN-69 |
