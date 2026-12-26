@@ -1,6 +1,6 @@
 # Quick-Start Guide
 
-Jira: KAN-67 · Version: 0.2 (draft) · Describes `main` of 2026-12-24, planned as `v1.0.0`
+Jira: KAN-67 · Version: 1.0 · Describes `main` of 2026-12-26 (`47ae6f6`), planned as `v1.0.0`
 
 For library members and library staff who use the system for the first time.
 

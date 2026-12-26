@@ -1,6 +1,6 @@
 # Final Report
 
-Jira: KAN-67 · Version: 0.3 (draft) · Data as of: 2026-12-24 (`main` at `421b957`; last release `v0.9.0`), process metrics until 2026-12-25
+Jira: KAN-67 · Version: 1.0 · Data as of: 2026-12-26 (`main` at `47ae6f6`; last release `v0.9.0`), process metrics until 2026-12-26 16:50
 
 This report explains the result of the project and the decisions behind it (course guide
 Section 10). Details and evidence stay in the linked documents; the
@@ -10,8 +10,6 @@ Section 10). Details and evidence stay in the linked documents; the
 > **The client of this project is simulated.** The Library Manager is role-played by Serhat, a
 > team member ([client profile](04-client-reviews.md#1-simulated-client-profile)). Client
 > decisions named in this report are decisions of this role.
-
-Parts marked **OPEN** are not final yet; they are listed in Section 9.
 
 ## 1. Summary
 
@@ -194,7 +192,7 @@ it does not prove that the README alone is enough.
 
 ## 6. Unresolved Limitations
 
-State of `main` on 2026-12-24, with KAN-72 and KAN-73. No defect is open
+State of `main` on 2026-12-26, with KAN-72 and KAN-73. No defect is open
 ([defect log](06-tdd-defect-log.md#open-defects)).
 
 | Limitation | Practical effect | Workaround |
@@ -229,7 +227,11 @@ State of `main` on 2026-12-24, with KAN-72 and KAN-73. No defect is open
 | 2 | 8 | 0.90 | 2 of 8 |
 | 3 | 22 | 1.39 | 7 of 22 |
 | 4 | 18 | 1.13 | 7 of 18 |
-| 5 | **OPEN** | **OPEN** | **OPEN** |
+| 5 (until 2026-12-26 16:50) | 2 | 3.41 | 1 of 2 |
+
+Week 5 was recorded before its end. It has only two items, both documents, so it cannot be compared
+with the other weeks. This report (KAN-67) and the release `v1.0.0` (KAN-68) were not done at that
+time.
 
 Source: [process metrics](05-process-metrics.md#2-weekly-summary).
 
@@ -237,8 +239,8 @@ Source: [process metrics](05-process-metrics.md#2-weekly-summary).
 
 | Improvement | Before | After | What we can say |
 |-------------|--------|-------|-----------------|
-| 1. Pull request template with a self-review list | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8, 0.90 days. Week 3: 7 of 22, 1.39 days. Week 4: 7 of 18, 1.13 days | The share of returns stayed below week 1 (67 %), but it has risen since week 2: 25 %, 32 %, 39 %. The cycle time was lower in weeks 2 and 4 and about the same in week 3 |
-| 2. Large items are split before they start | 2 of 10 items took more than 2 days; average 2.08 days | First measurement (2026-12-19): 0 of 14 items, average 0.28 days. End of week 4: 4 of 24 items, average 0.94 days | The average is still lower, but the share of items over 2 days hardly changed (20 % before, 17 % after). The first measurement covered a short period and looked too good. Only 4 of the 24 items came from a split, so we cannot credit the splitting alone |
+| 1. Pull request template with a self-review list | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8, 0.90 days. Week 3: 7 of 22, 1.39 days. Week 4: 7 of 18, 1.13 days. Week 5: 1 of 2, 3.41 days | In weeks 2 to 4 the share of returns stayed below week 1 (67 %), but it rose from week 2 on: 25 %, 32 %, 39 %. The cycle time was lower in weeks 2 and 4 and about the same in week 3. Week 5 has too few items to compare |
+| 2. Large items are split before they start | 2 of 10 items took more than 2 days; average 2.08 days | First measurement (2026-12-19): 0 of 14 items, average 0.28 days. End of week 4: 4 of 24 items, average 0.94 days. 2026-12-26: 5 of 26 items, average 1.13 days | The average is still lower, but the share of items over 2 days hardly changed (20 % before, 19 % after). The first measurement covered a short period and looked too good. Only 4 of the 26 items came from a split, so we cannot credit the splitting alone |
 
 Source: [process improvements](05-process-metrics.md#6-process-improvements).
 
@@ -277,17 +279,11 @@ plan is reliable only after someone has tried it: only then did we see that the 
 need an extra setting on my Mac. A review also found a time zone error that my tests could not show,
 because my laptop was already set to Istanbul time."
 
-## 9. Open Before the Merge
-
-This section is removed when the list is empty.
-
-- [ ] Section 8.1: metrics of week 5, first in `docs/05-process-metrics.md`
-- [ ] Header and Sections 1, 5 and 6: check again if `v1.0.0` brings new results
-
-## 10. Change History
+## 9. Change History
 
 | Version | Date | Change | Jira |
 |---------|------|--------|------|
 | 0.1 | 2026-12-24 | First draft with the data of 2026-12-23 | KAN-67 |
 | 0.2 | 2026-12-24 | Floor plans (KAN-72) and the fixes of D-17, D-18 and D-20 (KAN-73) included | KAN-67 |
 | 0.3 | 2026-12-26 | Process metrics of week 4; both process improvements measured again (Section 8) | KAN-67 |
+| 1.0 | 2026-12-26 | Process metrics of week 5 (until 2026-12-26 16:50); third measurement of process improvement 2; list of open points removed | KAN-67 |
