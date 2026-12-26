@@ -216,6 +216,7 @@ State of `main` on 2026-12-26, with KAN-72 and KAN-73. No defect is open
 | A risk review at every checkpoint | Weeks 2 and 3 not held; the review of week 5 was held early, on 2026-12-20 ([risk reviews](08-change-and-risk-log.md#21-risk-reviews-at-checkpoints)) | Between the reviews of 2026-12-05 and 2026-12-20 only R-01 and R-04 were updated, each in its own work item |
 | Change challenge (1) or (2) of the proposal | The client chose (1), CR-11 | An early draft named (2) and a client session that did not take place. The review of pull request #34 found the error and the text was corrected |
 | Floor plans as part of the search | Not in `v0.9.0`; built in KAN-72 on 2026-12-23 for `v1.0.0` | The team proposed to leave the plans out; the client did not accept this on 2026-12-20 ([feedback](04-client-reviews.md#5-weekly-client-feedback)). They were built after the usability tests, so they were not part of them |
+| A team demonstration of about fifteen minutes at the final delivery (course guide Section 11) | No team presentation takes place | Team decision, recorded in the [demonstration plan](15-demo-plan.md#1-scope-of-this-item). The plan with its nine steps is delivered, but it was not rehearsed |
 
 ## 8. Process Learning
 
@@ -286,4 +287,4 @@ because my laptop was already set to Istanbul time."
 | 0.1 | 2026-12-24 | First draft with the data of 2026-12-23 | KAN-67 |
 | 0.2 | 2026-12-24 | Floor plans (KAN-72) and the fixes of D-17, D-18 and D-20 (KAN-73) included | KAN-67 |
 | 0.3 | 2026-12-26 | Process metrics of week 4; both process improvements measured again (Section 8) | KAN-67 |
-| 1.0 | 2026-12-26 | Process metrics of week 5 (until 2026-12-26 16:50); third measurement of process improvement 2; list of open points removed | KAN-67 |
+| 1.0 | 2026-12-26 | Process metrics of week 5 (until 2026-12-26 16:50); third measurement of process improvement 2; no team presentation (Section 7); list of open points removed | KAN-67 |
