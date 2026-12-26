@@ -39,7 +39,7 @@ tags so far are [`v0.1.0`](https://github.com/fevzibagriacik/swe-project-library
 | Process metrics and improvements | [05-process-metrics.md](05-process-metrics.md), [Section 6 Process improvements](05-process-metrics.md#6-process-improvements) (both improvements with before and after values) |
 | Progress report | [11-progress-report.md](11-progress-report.md) |
 | Contribution records | Section 3 below, [merged pull requests](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pulls?q=is%3Apr+is%3Amerged), [contributors graph](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/graphs/contributors) |
-| AI tool use | [Proposal Section 16](01-proposal.md#16-use-of-ai-tools); usage log `docs/09-ai-usage-log.md`: **OPEN** (KAN-65) |
+| AI tool use | [Proposal Section 16](01-proposal.md#16-use-of-ai-tools) and [AI usage log](09-ai-usage-log.md) (KAN-65) |
 | Acceptance scenarios, final checks and final report | **OPEN** (KAN-59 … KAN-64, KAN-67) |
 
 ## 2. TDD cycles: one per member
