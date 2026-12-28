@@ -1,6 +1,6 @@
 # Demonstration Plan
 
-Jira: KAN-69 · Status: **draft** · Last updated: 2026-12-26
+Jira: KAN-69 · Status: **draft** · Last updated: 2026-12-28
 
 Plan for a team demonstration of about fifteen minutes (course guide Section 11): what is shown,
 by whom, with which link and for how long. It also prepares the individual defense, in which the
@@ -11,18 +11,9 @@ Cells marked **OPEN** are not done yet.
 
 ## 1. Scope of this item
 
-**Source:** team decision in the team chat.
-
-No team presentation takes place, so this item delivers the plan only. The acceptance criteria
-change as follows:
-
-| Acceptance criterion of KAN-69 | In this item |
-|--------------------------------|--------------|
-| The plan covers the nine required steps | Kept: Section 2 |
-| One rehearsal with `v1.0.0` took about fifteen minutes; its findings are fixed | **Removed**: no presentation (source above) |
-| Every member presents one part and can explain one own change from requirement to release | Changed: no part is presented; Section 4 lists one own change per member for the individual defense |
-| The demo data can be reset; the demo works without an internet connection | Kept: Section 3 |
-| Unfinished features shown in the demo are labelled as unfinished | Kept: Section 5 |
+This item delivers the demonstration plan: the nine required steps (Section 2), the demo
+environment and the reset of the demo data (Section 3), one own change per member (Section 4) and
+the limitations (Section 5). The plan was not rehearsed.
 
 ## 2. Steps
 
@@ -90,3 +81,4 @@ No defect is open: D-17, D-18 and D-20 are fixed in KAN-73.
 |---------|------|--------|------|
 | 0.1 | 2026-12-24 | First draft: scope (no rehearsal, team decision), nine steps with proposed speakers, times and links, demo environment, one own change per member, limitations | KAN-69 |
 | 0.2 | 2026-12-26 | Renamed to docs/15-demo-plan.md; no presentation date, because no team presentation takes place | KAN-69 |
+| 0.3 | 2026-12-28 | Section 1 shortened to what this item delivers | KAN-67 |
