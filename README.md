@@ -8,7 +8,7 @@ manage places, closures and member blocks. The client is a simulated Library Man
 ## Current state
 
 State on 2026-12-22: feature freeze `v0.9.0` (tag on commit `7d0bfd3`; the release workflow
-published its images and started them on a clean runner). The final release `v1.0.0` follows before the delivery on 2027-01-01.
+published its images and started them on a clean runner). The final release is `v1.0.0`; its tag, commit and release run are recorded in `docs/07-evidence-index.md`.
 
 - **Implemented:** every function of the SRS (`docs/02-srs.md`, Section 12): free place search,
   bookings with all 13 checks, group bookings, cancellation, the daily limits (3 hours and 2
