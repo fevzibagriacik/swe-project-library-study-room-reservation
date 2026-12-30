@@ -1,6 +1,6 @@
 # Quick-Start Guide
 
-Jira: KAN-67 · Version: 1.0 · Describes `main` of 2026-12-26 (`47ae6f6`), planned as `v1.0.0`
+Jira: KAN-67, KAN-74 · Version: 1.1 · Describes the release [`v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0)
 
 For library members and library staff who use the system for the first time.
 

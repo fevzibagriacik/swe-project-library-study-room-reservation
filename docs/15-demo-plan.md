@@ -1,13 +1,11 @@
 # Demonstration Plan
 
-Jira: KAN-69 · Status: **draft** · Last updated: 2026-12-28
+Jira: KAN-69, KAN-74 · Status: **draft** · Last updated: 2026-12-30
 
 Plan for a team demonstration of about fifteen minutes (course guide Section 11): what is shown,
 by whom, with which link and for how long. It also prepares the individual defense, in which the
 instructor may pick a requirement and ask for its source, current statement, code change, tests
 and release.
-
-Cells marked **OPEN** are not done yet.
 
 ## 1. Scope of this item
 
@@ -27,14 +25,14 @@ The speakers are a first proposal; the team may swap them. Every member has at l
 | 4 | One TDD cycle | Taşkın | 2 min | Red, Green and Refactor commits of one rule, with the failing test output of Red | [Evidence index, Section 2](07-evidence-index.md#2-tdd-cycles-one-per-member) (one cycle per member), [TDD log](06-tdd-defect-log.md) |
 | 5 | Requirement-to-test trace | Hasan | 2 min | One row from source to release, e.g. REQ-U-03 (group room booking): source BR-09 / Q-11 → criterion → tests → code → items → status | [SRS Section 12](02-srs.md#12-traceability) |
 | 6 | CI run | Fevzi | 1 min | The three jobs (backend, frontend, docker) of a pull request; a failed run and its fix | [Failed run](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50171335958), [fix `144404e`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/144404ed39142a0c5ebbd4b6d198228e6f403742), [green run](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50172419537) |
-| 7 | Delivered package | Hasan | 1.5 min | The release, its images and the start with `docker-compose.release.yml` | **OPEN**: release `v1.0.0` (KAN-68); [releases](12-deployment.md#4-releases), [start a published version](12-deployment.md#43-start-a-published-version) |
+| 7 | Delivered package | Hasan | 1.5 min | The release, its images and the start with `docker-compose.release.yml` | [Release `v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0); [releases](12-deployment.md#4-releases), [start a published version](12-deployment.md#43-start-a-published-version) |
 | 8 | One requirement change | Serhat | 1.5 min | CR-11 (at most 2 counted bookings per day): client decision, impact analysis, tests and code; in the web client a third booking of the day is rejected | [CR-11 in the change log](08-change-and-risk-log.md#13-changes), [impact analysis](08-change-and-risk-log.md#15-cr-11-impact-analysis-at-most-2-bookings-per-day); test `AcceptanceScenariosIntegrationTest#S01_CR11_thirdBookingOfTheDayIsRejected` |
 | 9 | One process improvement | Taşkın | 1 min | Improvement 2 (large items split before they start), with the values before and after | [Process improvements](05-process-metrics.md#6-process-improvements) |
 | | **Total** | | **15 min** | | |
 
 ## 3. Demo environment
 
-- **Version:** the published images of `v1.0.0` (**OPEN**, KAN-68), started as in
+- **Version:** the published images of [`v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0), started as in
   [Section 4.3 of the deployment document](12-deployment.md#43-start-a-published-version).
 - **Without an internet connection:** pull the images before the demo
   (`docker compose -f docker-compose.release.yml pull`), then start them with `up -d`. Open the
@@ -64,8 +62,8 @@ the pull request; every change is also in `v1.0.0`.
 ## 5. Limitations and unfinished features
 
 No feature in the demo is unfinished. If one of the following comes up in the demo or the defense,
-it is named as a limitation or as not in this version (state on 2026-12-24; check again for
-`v1.0.0`):
+it is named as a limitation or as not in this version (state on 2026-12-24, checked again for
+`v1.0.0` on 2026-12-30: unchanged):
 
 | Topic | Practical effect | Source |
 |-------|------------------|--------|
@@ -82,3 +80,4 @@ No defect is open: D-17, D-18 and D-20 are fixed in KAN-73.
 | 0.1 | 2026-12-24 | First draft: scope (no rehearsal, team decision), nine steps with proposed speakers, times and links, demo environment, one own change per member, limitations | KAN-69 |
 | 0.2 | 2026-12-26 | Renamed to docs/15-demo-plan.md; no presentation date, because no team presentation takes place | KAN-69 |
 | 0.3 | 2026-12-28 | Section 1 shortened to what this item delivers | KAN-67 |
+| 0.4 | 2026-12-30 | Release `v1.0.0` linked in step 7 and Section 3; limitations checked again for `v1.0.0` | KAN-74 |

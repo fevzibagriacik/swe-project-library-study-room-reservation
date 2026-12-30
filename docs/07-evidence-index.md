@@ -1,13 +1,16 @@
 # Evidence Index
 
-Jira: KAN-66 · Status: **draft** · Last updated: 2026-12-19 (complete by 2026-12-30)
+Jira: KAN-66, KAN-74 · Status: **draft** · Last updated: 2026-12-30
 
 One page that leads to all evidence of the project (course guide Sections 6, 10 and 15).
-The repository is private: the links open only for accounts with access (Section 6).
+The repository is public since 2026-12-30; the Jira board opens only for invited accounts
+(Section 4).
 Cells marked **OPEN** are not done yet.
 
-**Release used for the final assessment:** `v1.0.0` (**OPEN**: not tagged yet, KAN-68). The
-tags so far are [`v0.1.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.1.0)
+**Release used for the final assessment:** [`v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0), tagged on `main` after the
+merge of KAN-74. The release page names the commit and the release run, and holds the archive
+(Section 5). Earlier tags: [`v0.9.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.9.0) (feature freeze, commit `7d0bfd3`,
+[release run](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50749823034)), [`v0.1.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.1.0)
 (first release, [release run](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50514765989)),
 [`v0.1.0-rc.1`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.1.0-rc.1)
 (release candidate) and [`v0.0.1-exercise.1`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/tree/v0.0.1-exercise.1)
@@ -24,13 +27,13 @@ tags so far are [`v0.1.0`](https://github.com/fevzibagriacik/swe-project-library
 | Requirements (SRS) and traceability | [02-srs.md](02-srs.md), [Section 12 Traceability](02-srs.md#12-traceability) |
 | Diagrams | [03-uml.md](03-uml.md) (use case, class, state, two sequence diagrams, architecture) |
 | Screen designs and UI review | [10-ui-design.md](10-ui-design.md), [Section 9 UI review](10-ui-design.md#9-ui-review-after-implementation) |
-| Decisions | [Architecture decisions](03-uml.md#72-decisions-and-trade-offs), meetings [11-28](meetings/2026-11-28.md), [12-01](meetings/2026-12-01.md), [12-04](meetings/2026-12-04.md) |
+| Decisions | [Architecture decisions](03-uml.md#72-decisions-and-trade-offs), meetings [11-28](meetings/2026-11-28.md), [12-01](meetings/2026-12-01.md), [12-04](meetings/2026-12-04.md), [12-18 with the client](meetings/2026-12-18.md) |
 | Client interview, scenarios, independent review | [04-client-reviews.md](04-client-reviews.md) (the client is simulated) |
 | Client feedback | [Weekly client feedback](04-client-reviews.md#5-weekly-client-feedback) |
 | Requirement changes | [Change log](08-change-and-risk-log.md#1-requirement-change-log), [CR-11 impact analysis](08-change-and-risk-log.md#15-cr-11-impact-analysis-at-most-2-bookings-per-day) |
 | Risks | [Risk register](08-change-and-risk-log.md#2-risk-register) |
 | TDD cycles | [06-tdd-defect-log.md](06-tdd-defect-log.md), Section 2 below |
-| Defects and root cause analysis | [06-tdd-defect-log.md](06-tdd-defect-log.md) (D-01 … D-17, per item), [root cause analysis of D-12](06-tdd-defect-log.md#root-cause-analysis-d-12) |
+| Defects and root cause analysis | [06-tdd-defect-log.md](06-tdd-defect-log.md) (D-01 … D-20, per item), [root cause analysis of D-12](06-tdd-defect-log.md#root-cause-analysis-d-12) |
 | Test reports | Artifacts `junit-reports`, `jacoco-report` and `nfr-results` of the [CI runs](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/workflows/ci.yml); they expire (archive: Section 5) |
 | CI history | [All workflow runs](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions) |
 | A failed CI run and its fix | [Failed run](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50171335958) (job `docker`, step "Health and NFR-06 restart check", commit [`bc244ac`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/bc244ac49cfd70bd7cd8211739b84f849a1f393f)), [fix `144404e`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/144404ed39142a0c5ebbd4b6d198228e6f403742) (the check logs in with the session), [green run](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50172419537) |
@@ -40,7 +43,16 @@ tags so far are [`v0.1.0`](https://github.com/fevzibagriacik/swe-project-library
 | Progress report | [11-progress-report.md](11-progress-report.md) |
 | Contribution records | Section 3 below, [merged pull requests](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pulls?q=is%3Apr+is%3Amerged), [contributors graph](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/graphs/contributors) |
 | AI tool use | [Proposal Section 16](01-proposal.md#16-use-of-ai-tools) and [AI usage log](09-ai-usage-log.md) (KAN-65) |
-| Acceptance scenarios, final checks and final report | **OPEN** (KAN-59 … KAN-64, KAN-67) |
+| Acceptance tests (KAN-59) | [`AcceptanceScenariosIntegrationTest`](../lms-back/src/test/java/net/softwareengineering/lms_back/acceptance/AcceptanceScenariosIntegrationTest.java), described in [SRS Section 12](02-srs.md#12-traceability) |
+| Deployment, recovery and rollback rehearsals (KAN-60) | [Backup and restore](12-deployment.md#61-rehearsal), [failed deployment exercise](12-deployment.md#8-failed-deployment-exercise-controlled), [upgrade and rollback](12-deployment.md#9-upgrade-and-rollback-rehearsal), [independent setup](12-deployment.md#10-independent-setup-of-v090) |
+| Final NFR and usability checks (KAN-61) | [SRS Section 7](02-srs.md#7-non-functional-requirements) (results per NFR), [usability checks on `v0.9.0`](10-ui-design.md#91-usability-checks-on-v090-kan-61) |
+| Client acceptance review (KAN-62) | [Plan and record of the session](meetings/acceptance-review-plan.md) (2026-12-23: accepted without corrections), [client feedback](04-client-reviews.md#5-weekly-client-feedback) |
+| Defect analysis, risk reviews and deferrals (KAN-63) | [Defect summary and analysis](06-tdd-defect-log.md#kan-63-defect-summary-and-analysis-ömer), [risk reviews](08-change-and-risk-log.md#21-risk-reviews-at-checkpoints), [deferred features](08-change-and-risk-log.md#3-deferred-features) |
+| SRS, UML and README aligned with the product (KAN-64) | [SRS Section 12](02-srs.md#12-traceability) (check of 2026-12-21 and the trace from source to release) |
+| Final report and quick-start guide (KAN-67) | [13-final-report.md](13-final-report.md), [14-quick-start.md](14-quick-start.md) |
+| Demonstration plan (KAN-69) | [15-demo-plan.md](15-demo-plan.md) |
+| Effect of process improvement 2 (KAN-70) | [Process improvements](05-process-metrics.md#6-process-improvements), measurements in [§5.3](05-process-metrics.md#53-bottleneck), [§7.3](05-process-metrics.md#73-bottleneck) and [§8.3](05-process-metrics.md#83-bottleneck) |
+| Jira export (KAN-74) | [Items](evidence/jira/KAN-issues-2026-12-30.csv) and [status history](evidence/jira/KAN-status-history-2026-12-30.csv) (Section 5) |
 
 ## 2. TDD cycles: one per member
 
@@ -72,27 +84,33 @@ replaces a link if another one shows their work better.
 
 | Access | Given | Confirmed by the instructor |
 |--------|-------|-----------------------------|
-| GitHub repository and Actions (read) | **OPEN**: ask for the instructor's account name; the repository owner adds it | **OPEN** |
-| Packages (read) | **OPEN** | **OPEN** |
-| Jira board (read) | **OPEN**: the Jira administrator adds the instructor | **OPEN** |
+| GitHub repository and Actions (read) | Public since 2026-12-30; no account needed | **OPEN** |
+| Packages (read) | Not public. The same images are built from the public source with [Run with Docker Compose](../README.md#run-with-docker-compose-recommended-for-a-test-deployment); the release run shows that the published images start | – |
+| Jira board (read) | The instructor was invited with the role Viewer on 2026-12-30 (search, view and comment) | **OPEN** |
 
-A link that opens with a member's account is no proof: without access, a private repository
-answers 404. The instructor confirms that the links open, and the date is recorded here.
+Jira runs on the free plan, which cannot open a project to visitors without an account. The
+Jira export (Section 5) shows the items and their history without Jira access. The instructor
+confirms that the links open, and the date is recorded here.
 
 ## 5. Archive stored with the release
 
-The CI artifacts expire, so these files are attached to the release `v1.0.0`:
+The CI artifacts expire, so these files are attached to the [release `v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0). The
+Jira export is also in the repository.
 
-| File | Source | State |
+| File | Source | Where |
 |------|--------|-------|
-| Jira items (CSV) | Jira export of project KAN | **OPEN** |
-| CI run history | List of the workflow runs | **OPEN** |
-| Test reports | `junit-reports`, `jacoco-report`, `nfr-results` of the CI run of the release commit | **OPEN** |
+| Jira items (CSV) | Jira REST API, project KAN, 2026-12-30 17:35: 62 items with link, type, status, assignee, dates, description and comments | [`docs/evidence/jira/KAN-issues-2026-12-30.csv`](evidence/jira/KAN-issues-2026-12-30.csv); release |
+| Jira status history (CSV) | Jira REST API, same time: every status change of the 62 items (450 rows) with time, member, from and to | [`docs/evidence/jira/KAN-status-history-2026-12-30.csv`](evidence/jira/KAN-status-history-2026-12-30.csv); release |
+| CI run history | List of the workflow runs | Release |
+| Test reports | `junit-reports`, `jacoco-report`, `nfr-results` of the CI run of the release commit | Release |
+
+The keys run from KAN-1 to KAN-73. The 11 keys KAN-3 … KAN-7, KAN-12, KAN-14, KAN-16, KAN-21,
+KAN-23 and KAN-71 are not in Jira: they are deleted items, which the process metrics do not count.
 
 ## 6. Still open for this item
 
-- [ ] Every member has checked their row in Section 3
-- [ ] Instructor account added to GitHub, packages and Jira (Section 4)
+- [ ] Every member has checked their row in Section 3 (in the review of KAN-74)
+- [x] Repository public and instructor invited to Jira (Section 4)
 - [ ] Instructor has confirmed that the links open (Section 4)
-- [ ] Links of the results of KAN-59 … KAN-65, KAN-67 and KAN-70 added (Section 1)
-- [ ] Release `v1.0.0` tagged, its link added and the archive attached (Section 5)
+- [x] Links of the results of KAN-59 … KAN-65, KAN-67, KAN-69 and KAN-70 added (Section 1)
+- [ ] Release `v1.0.0` tagged and the archive attached (Section 5)

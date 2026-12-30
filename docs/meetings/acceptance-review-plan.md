@@ -1,6 +1,7 @@
-# Client acceptance review of `v0.9.0`: plan
+# Client acceptance review: plan and record
 
-Jira: KAN-62 · Status: **planned, the session has not been held**
+Jira: KAN-62, KAN-74 · Status: **held on 2026-12-23**; the record was written on 2026-12-30
+(Section "Record of the session")
 
 This is the script for the session. It records nothing: the results are written into
 `docs/04-client-reviews.md` Section 5 and `docs/10-ui-design.md` Section 9 only after the
@@ -44,10 +45,10 @@ The client's answer is asked for each one.
 
 | Feature | Source | Client's answer |
 |---------|--------|-----------------|
-| Integration with external calendars | `docs/01-proposal.md` Section 6 | |
-| Recurring bookings | `docs/01-proposal.md` Section 6 | |
-| Email or SMS notifications and reminders | `docs/01-proposal.md` Section 6 | |
-| Ending a closure early, removing a closed day | `UQ-07` | |
+| Integration with external calendars | `docs/01-proposal.md` Section 6 | Not discussed |
+| Recurring bookings | `docs/01-proposal.md` Section 6 | Not discussed |
+| Email or SMS notifications and reminders | `docs/01-proposal.md` Section 6 | Not discussed |
+| Ending a closure early, removing a closed day | `UQ-07` | Not discussed |
 
 The floor plan view is not in this table: the client answered on 2026-12-20 that it is **not**
 deferred. The deferred features and that answer are in `docs/08-change-and-risk-log.md`
@@ -59,5 +60,25 @@ Section 3 (KAN-63, pull request #56), which also lists automatic no-show detecti
 |---|---------|----------|-----------------|
 | 1 | Defect D-20: the cancel dialog in *My bookings* reads "All 1 booked hours still count" (found on 2026-12-19 before the session; Low, deferred in `docs/06-tdd-defect-log.md`, KAN-63) | Deferred by the team (KAN-63); fixed on 2026-12-23 (`b67db64`): a 1-hour booking reads "The 1 booked hour still counts"; the client is told in the session | KAN-73 |
 
-**Client's decision** (accepted, or accepted after corrections), date and reasons: **not taken
-yet**.
+**Client's decision** (accepted, or accepted after corrections), date and reasons: **accepted**,
+without corrections, on 2026-12-23 (Section "Record of the session").
+
+## Record of the session
+
+This record was written on 2026-12-30 from the members' account. No notes were taken during the
+session, so the steps are not recorded one by one and the columns *Seen* and *Client's comment*
+of the scenario stay empty.
+
+| Item | Record |
+|------|--------|
+| Date | 2026-12-23 |
+| Channel | Microsoft Teams |
+| Participants | Fevzi, Serhat (as the client: Library Manager, simulated), Ömer, Hasan, Taşkın |
+| Version shown | The web client of the newest `main` of that day, not the published images of `v0.9.0`; the exact commit was not noted |
+| Scenario | All ten steps of the scenario above were shown |
+| Findings | None; the client asked for no correction |
+| Deferred features | Not discussed |
+| Client's decision | **Accepted**, without corrections. No further reasons were noted |
+
+KAN-62 was moved to Done in Jira on 2026-12-21, two days before the session; the session itself
+and this record came later (KAN-74).

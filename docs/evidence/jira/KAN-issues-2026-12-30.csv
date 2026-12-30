@@ -1,0 +1,1067 @@
+﻿Issue key,Issue id,Link,Issue type,Summary,Status,Assignee,Reporter,Priority,Labels,Parent,Created,Updated,Resolved,Description,Comments
+"KAN-1","10010","https://fevzibagriacik1905.atlassian.net/browse/KAN-1","Task","Initialize repository with README","Done","fevzi bağrıaçık","fevzi bağrıaçık","","","","2026-11-25 17:41","2026-11-26 00:10","2026-11-26 00:10","Create the shared GitHub repository and add an initial README.
+Acceptance criteria:
+Given the team needs a shared code base, when the repository is created, then it contains a README with the project name and is accessible to the team.",""
+"KAN-2","10011","https://fevzibagriacik1905.atlassian.net/browse/KAN-2","Task","Define team working agreement","Done","fevzi bağrıaçık","fevzi bağrıaçık","","","","2026-11-25 17:41","2026-11-29 22:14","2026-11-29 22:14","Write docs/00-working-agreement.md covering work item definition, column policies and WIP limits, Definition of Done and blocked policy.
+Acceptance criteria:
+Given the team has started the project, when the working agreement is merged into main, then it defines the work item, each column's entry/exit criteria and WIP limit (Ready 5, In Progress 4, In Review 2), the cycle time start/end, the Definition of Done and the blocked policy.
+Given the document is proposed, when all 5 members review the pull request, then each member records agreement and the agreement date and names are filled in.",""
+"KAN-8","10017","https://fevzibagriacik1905.atlassian.net/browse/KAN-8","Task","Write project proposal and submit for approval","Done","Ömer Gezici","fevzi bağrıaçık","Highest","","","2026-11-28 13:48","2026-12-02 15:58","2026-12-02 14:03","Goal: Write the project proposal and submit it to the instructor for approval.
+Output: docs/01-proposal.md
+Acceptance criteria:
+[ X ] Contains all sections required by the course guide: team members and method, client profile, problem, expected value, system boundary, core capabilities, deferred features, stakeholders, initial risks, stack and planned toolchain
+
+[ X ] Includes 3 candidate requirements, 1 preliminary scenario and 1 testable rule
+
+[ X ] States how the team will obtain feedback and what independent review is possible
+
+[ X ] Simulated client is clearly labeled as simulated
+
+[ X ] Risk register has at least 5 risks with owner, likelihood, impact and mitigation
+
+[ X ] No placeholders (<...>) remain
+
+[ X ] Written in English
+
+[ X ] Reviewed by all 5 members; PR approved by at least 1 member and merged with a merge commit
+
+[ X ] Submitted to the instructor via Microsoft Teams","2026-11-29 16:02 Ömer Gezici: Acceptance criteria agreed by the team on 29 Nov 2026
+---
+2026-12-01 02:19 fevzi bağrıaçık: Changes requested for docs/01-proposal.md. Each item lists the section, the change and the suggested text. Please update this same pull request; KAN-8 stays in In Progress until the changes are done.
+Header
+Remove ""Status: Submitted for instructor approval"". Keep: ""Version: 1.0 · Date: 2026-11-29"".
+
+Section 2 (Client Profile), end of Context
+Add: ""The number of rooms, capacities and opening hours are initial assumptions; they will be confirmed in the client brief and the client interview.""
+
+Database: PostgreSQL -> SQLite everywhere
+
+Section 4, Interfaces: ""SQLite database for rooms, users and reservations.""
+
+Section 8, Technology: ""Java 21, Spring Boot, React and SQLite are well documented."" (The sentence about Java and SQL is already in Team capability, so it is removed here.)
+
+Section 8, Infrastructure: ""Docker Compose runs the API and the web client on one machine; the SQLite database file is kept in a Docker volume.""
+
+Section 9, R-01 Mitigation: ""Overlap check and insert run in one transaction; SQLite allows one writer at a time, so competing writes are serialized and a lock error rejects the second request; multi-threaded integration test with two competing requests""
+
+Section 10, Database row: ""SQLite (Hibernate community dialect)""
+
+Section 5, new capability
+Add: ""6. Basic login: seeded student and administrator accounts; the role decides what a user may see and do.""
+
+Section 5, Reservation states
+Replace with: ""Reservation states: Confirmed -> Cancelled or Completed. A reservation becomes Completed after its end time. An approval step (state Requested) is not part of the MVP; it is a planned change challenge (see Section 14).""
+
+Section 7, below the stakeholder table
+Add: ""All stakeholders are simulated and role-played by team members; their statements are labeled as simulated.""
+
+Section 9, R-02 Mitigation
+Replace with: ""Backend and frontend skeletons first; small first TDD cycles; knowledge-sharing in weekly meetings""
+
+Section 10, new subsection ""Testing approach"" below the table
+
+Unit tests (JUnit 5): reservation rules are developed test-first: overlap, adjacent intervals, opening hours, invalid duration, cancellation authority and cancelled reservations.
+
+Integration tests: at least three, using Spring Boot Test and MockMvc against a SQLite test database; they cover the REST API, persistence and two competing requests.
+
+Acceptance tests: at least three scenarios of the main workflow, automated at API level and linked to Given-When-Then acceptance criteria.
+
+UI tests: not automated unless a user-facing workflow needs it; the web interface is checked in prototype reviews.
+
+Coverage: JaCoCo; at least 80% line coverage on the core business logic (reservation rules and services). Controllers, configuration and generated code are excluded.
+
+Fault injection: for the overlap rule, a small fault is introduced in an isolated copy to show that a test detects it; the correct code is then restored.
+
+CI: all tests run on every pull request; a pull request is merged only when CI passes.
+
+Section 14 (Feedback and Independent Review)
+
+Elicitation: ""A structured interview with the simulated client (based on the client brief) and a scenario analysis session. Questions, findings, assumptions and requirement candidates are recorded in docs/04-client-reviews.md.""
+
+Independent review: ""At least one requirement review by the instructor or another project team; the reviewer and date are arranged in a separate Jira item, and issues and decisions are recorded.""
+
+Change challenges: ""Planned change challenges: (1) a daily quota of at most two active reservations per student; (2) an approval requirement for one room category, which adds the state Requested before Confirmed. The client decides which change is introduced and when; each change is recorded in the change log.""
+
+Section 15 (Schedule)
+Remove the weekly table and the buffer sentence. Replace with: ""Work flows continuously on the Kanban board from 2026-11-28 (first team meeting) to the final deadline of 2027-01-01.""
+
+Optional: Section 13
+The example is almost identical to the one in the course guide. A suggestion: ""Given opening hours 08:00-22:00, when a student requests a room from 21:30 to 22:30, then the system rejects the request and creates no reservation.""
+
+No changes needed in Sections 1, 3, 6, 11, 12 and 16.
+---
+2026-12-02 13:44 Ömer Gezici: Moved back to In Progress: changes requested in PR review (team decision, 2 Dec 2026).
+Changes: SQLite instead of PostgreSQL, basic login, reservation states, testing approach,
+change challenges, schedule, risk owners (R-04 Ömer, new R-06), version 1.1."
+"KAN-9","10018","https://fevzibagriacik1905.atlassian.net/browse/KAN-9","Task","Create simulated client profile","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-11-28 13:50","2026-12-05 22:05","2026-12-02 18:11","Goal: Define the simulated client (Library Manager) so the role-player answers consistently.
+Output: Client profile section in docs/04-client-reviews.md
+Acceptance Criteria:
+[x] Role, goals, operating context and decision authority are described
+
+[x] Library facts are fixed: number of rooms, capacities, opening hours, current problems
+
+[x] Clearly labeled as a simulated client and the role-player is named
+
+[x] Reviewed by the team",""
+"KAN-10","10019","https://fevzibagriacik1905.atlassian.net/browse/KAN-10","Task","Set up backend skeleton with SQLite database (Spring Boot)","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-11-28 13:51","2026-12-02 00:44","2026-12-02 00:44","Backend Skeleton & User API with SQLite Integration (Spring Boot) Contribution
+Target and Objective:
+My target is to set up the backend foundation for the Library Management System (LMS) using Spring Boot. This includes creating the layered package structure (controller, service, dto, entity, repository, exception) and implementing the foundational User Management API with SQLite database integration.
+SQLite will be used for persistent data storage, allowing developers to work with a local database without requiring a remotely hosted database server.
+System Boundary:
+The backend scope includes the Spring Boot application structure, User API routing, DTO mapping, service interfaces, database integration, and persistent CRUD operations using SQLite. It excludes frontend development and authentication logic.
+Core Capabilities:
+Provides a runnable backend architecture and a functional REST API for User management (Create, Read, Update, Delete), with user data stored persistently in an SQLite database.
+Deferred Features:
+Book catalog management, borrowing/return logic, and user authentication.
+Candidate Requirements (4):
+The system must expose CRUD endpoints for users at /api/users (POST, GET, PUT, DELETE).
+
+The system must use a layered architecture, separating the UserController (HTTP routing), UserService (business logic), and UserRepository (data access).
+
+The system must return HTTP 201 (Created) upon successful user creation, and HTTP 200 (OK) for successful retrievals and updates.
+
+The system must use SQLite for persistent user data storage, ensuring records remain available after application restarts.
+
+Preliminary Scenario (1):
+A client sends a POST request to /api/users with a JSON payload containing user details. The backend processes the request through UserController and UserService, persists the new user through UserRepository in the SQLite database, and returns HTTP 201 with the created UserDto. The client then sends a GET request to /api/users/{id} and receives HTTP 200 with the user data retrieved from SQLite.
+Testable Rules (2):
+If a client sends a GET request to /api/users/{id} for a user ID that does not exist, the system must return something to acknowledge client
+
+If a user is successfully created, their data must persist in SQLite and remain accessible after restarting the backend application.",""
+"KAN-11","10020","https://fevzibagriacik1905.atlassian.net/browse/KAN-11","Task","Set up frontend skeleton (React Vite)","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-11-28 13:51","2026-12-05 22:05","2026-12-02 17:21","Goal: Create an empty, runnable frontend project.
+Output:/frontend
+Acceptance Criteria:
+[x] React project created with Vite
+
+[x] npm run dev starts the app and npm run build succeeds
+
+[x] README explains how to run it",""
+"KAN-13","10022","https://fevzibagriacik1905.atlassian.net/browse/KAN-13","Task","Set up Continuous Integration (CI) pipeline (build, test)","Done","Hasan Çelik","fevzi bağrıaçık","Highest","","","2026-11-28 13:51","2026-12-05 22:04","2026-12-04 23:31","Goal: Run build and tests automatically on every pull request.
+Output:.github/workflows/ci.yml
+Acceptance Criteria:
+[x] Workflow runs on pull requests and on push to main
+
+[x] Backend: ./mvnw verify runs tests and JaCoCo
+
+[x] Frontend: npm ci and npm run build
+
+[x] First green run is recorded
+
+[x] CI check is set as required in the protect-main ruleset","2026-12-02 18:39 fevzi bağrıaçık: Requested change: add npm run lint to the frontend CI job."
+"KAN-15","10024","https://fevzibagriacik1905.atlassian.net/browse/KAN-15","Task","Create change and risk log","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-11-28 13:53","2026-12-05 22:04","2026-12-04 10:24","Goal: Keep a living risk register and a record of requirement changes.
+Output:docs/08-change-and-risk-log.md
+Acceptance Criteria:
+[x] Risks R-01..R-05 from the proposal with owner, likelihood, impact, mitigation and status
+
+[x] Change log table with the fields required by the course guide: request ID, requester, reason, affected requirements, impact, decision and implementation status
+
+[x] Column for review date at each checkpoint","2026-12-03 18:55 fevzi bağrıaçık: Requested changes on PR #10 (details in the PR review):
+Add CR-06 with the decision ""Requested"": warn/block (BR-15) is Should have in profile 1.11, but REQ-C11 is Must, and no client answer supports the change.
+
+Add REQ-C18, S-02 E8 and S-05 E4 to the Related column of R-01. The same race condition applies to one member's parallel requests and to bookings made during a relocation.
+
+Other open points (R-03 likelihood, the client question for CR-06, profile update) are not part of this card. They will be handled in a separate client review fix item.
+Moving the card back to In Progress. After the fixes, move it to Review again."
+"KAN-17","10026","https://fevzibagriacik1905.atlassian.net/browse/KAN-17","Task","Set up repository conventions and the process metrics document","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-11-28 13:53","2026-12-06 02:01","2026-12-06 02:01","Goal: Make the repository easy to navigate, every pull request consistent, and prepare the place where weekly flow metrics are recorded. This item replaces ""Set up repository conventions (README, Pull Request template)"" (KAN-14).
+Output:README.md, .github/pull_request_template.md, docs/05-process-metrics.md
+Acceptance Criteria:
+[x] README.md (UTF-8): project summary, team, method, links to the Jira board and CI, folder structure, how to run backend and frontend, docs file map
+
+[x] Docs numbering: 00 working agreement, 01 proposal, 02 SRS, 03 UML, 04 client reviews, 05 process metrics, 06 TDD and defect log, 07 evidence index, 08 change and risk log, 09 AI usage log, 10 UI design, meetings/
+
+[x] PR template: Jira key, summary, how it was tested, Definition of Done checklist, self-review list
+
+[x] 05 defines WIP, throughput, cycle time (first In Progress -> Done) and work item age, with a weekly table (week, done items, throughput, median and average cycle time, oldest item, WIP breaches, notes)
+
+[x] Week 1 values, the observed bottleneck and the action taken are filled in
+
+[x] main branch requires the CI checks to pass",""
+"KAN-18","10027","https://fevzibagriacik1905.atlassian.net/browse/KAN-18","Task","Prepare and conduct client interview","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-11-28 13:54","2026-12-05 22:07","2026-12-02 20:48","Goal: Collect requirements from the simulated client (elicitation technique 1).
+Output:docs/04-client-reviews.md
+Acceptance Criteria:
+[x] Interview questions prepared and reviewed by the team before the session
+
+[x] Questions, answers, findings and assumptions are recorded
+
+[x] Requirement candidates are listed with IDs
+
+[x] Statements are labeled as simulated","2026-12-02 19:11 Ömer Gezici: Face-to-face client interview held on 2026-12-02 (about 25 min).
+Participants: Ömer (interviewer and note taker), Serhat (simulated client, Library Manager).
+17 questions asked; answers, findings, assumptions and requirement candidates
+(REQ-C4–REQ-C15) will be recorded in docs/04-client-reviews.md, Section 2.
+Open questions OQ-01–OQ-03 go to the next client session.
+All client statements are simulated."
+"KAN-19","10028","https://fevzibagriacik1905.atlassian.net/browse/KAN-19","Task","Conduct scenario analysis","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-11-28 13:54","2026-12-05 22:04","2026-12-03 18:22","Goal: Find missing rules and edge cases with usage scenarios (elicitation technique 2).
+Output:docs/04-client-reviews.md
+Acceptance Criteria:
+[x] At least 3 scenarios (normal booking, conflict, cancellation)
+
+[x] Each scenario lists steps, exceptions and open questions
+
+[x] New or changed requirement candidates are recorded","2026-12-03 11:58 fevzi bağrıaçık: Requested changes on PR #? (details in the PR review):
+S-05 main flow does not follow assumption A-03 (lowest place number): X should move to G-02, not G-06. Either follow A-03 or add the used order as a new assumption (A-05) linked to SQ-14.
+
+""REQ-C3 (changed)"" in 3.7 would remove the cancellation authority rule. Give the partial-cancellation candidate a new ID (for example REQ-C21, source BR-07) and leave REQ-C3 out.
+
+S-03 E2 (no-show) happens on Monday 15:00, before the booking starts, so it cannot be a no-show. Add a time during the booking (for example Tuesday 10:30).
+
+The REQ-C9 / REQ-C12 conflict is not part of this card. It goes to the risk log and the 3.8 client session.
+Moving the card back to In Progress. After the fixes, move it to Review again."
+"KAN-20","10029","https://fevzibagriacik1905.atlassian.net/browse/KAN-20","Task","Arrange independent requirement review","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-11-28 13:54","2026-12-08 00:08","2026-12-08 00:08","Goal: Perform at least one independent requirement review of SRS v1.0. The reviewer is
+an agreed role-player: a team member who did not write the reviewed requirements
+(guide: ""an instructor, another team or an agreed role-player""). SRS v1.0 is written
+by Taşkın (KAN-32), so the reviewer is another member.
+Output: docs/04-client-reviews.md Section 4 (Independent Requirement Review)
+Acceptance criteria:
+[x] Reviewer (agreed role-player, not the SRS author) and date recorded in Section 4
+
+[x] docs/02-srs.md (KAN-32) reviewed for validity, consistency, completeness,
+    realism, verifiability, comprehensibility and traceability
+
+[x] Each issue recorded with requirement ID, problem and decision
+    (accepted / rejected / deferred)
+
+[x] Accepted issues are fixed in the SRS or logged in docs/08-change-and-risk-log.md","2026-12-05 13:32 fevzi bağrıaçık: Depends on KAN-32 (SRS v1.0). Will be pulled when KAN-32 is merged."
+"KAN-22","10031","https://fevzibagriacik1905.atlassian.net/browse/KAN-22","Task","Review open questions with the simulated client and update the change and risk log","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-12-04 01:59","2026-12-05 22:59","2026-12-05 22:59","Goal: Close the open points of the client profile, the interview and the scenario analysis, and run the review session with the simulated client. This item replaces ""Review scenario questions with the simulated client"". The client profile (Section 1) and the interview (Section 2) stay as they are; only empty sections are filled in and the section order is fixed.
+Output:docs/04-client-reviews.md (Sections 1.15, 1.17, 3.5–3.8), docs/08-change-and-risk-log.md
+Before the session:
+[x] Profile section order is fixed (1.12 after 1.11) without renumbering
+
+[x] New facts from the interview are added to Section 1.15
+
+[x] CR-01 ... CR-05: implementation status says that profile v1.2 is kept as the baseline and the change applies through the change log; a note in 1.4 explains the decision
+
+[x] CR-06 is accepted based on Q-16 (only the usage report can wait) and also covers REQ-C13 (closed days)
+
+Session (simulated client: Serhat; at least two other members ask the questions):
+[x] Section 3.8 has the date, participants and an answer (or ""no answer"") for SQ-01 ... SQ-16, marked as simulated
+
+[x] The REQ-C9 / REQ-C12 conflict (SF-04, SQ-12) is resolved and recorded (proposal: relocate only to a free group room of the same capacity, otherwise cancel)
+
+After the session:
+[x] Every candidate in Section 3.7 is Accepted or Rejected
+
+[x] Changed facts are logged as CRs (CR-07 for SQ-12); S-05 is updated; new facts are added to Section 1.15
+
+[x] Unanswered questions are recorded as assumptions; R-07 is updated
+
+[x] Week 1 risk review is recorded in 2.1; R-03 likelihood is reviewed with its owner; ""Last reviewed"" is set
+
+[ ] Team review table (1.17) is filled in by each member","2026-12-05 22:03 fevzi bağrıaçık: Changes requested in PR #13:
+R-07 (docs/08, Section 2): the Mitigation cell is updated to say that SQ-01 … SQ-16 were answered in the client session on 2026-12-05 and SF-04 was resolved by SQ-12 (CR-07).
+
+Section 1.17 (docs/04): the empty team review rows are filled in as ""Read and agreed in the client session on 2026-12-05; recorded by Ömer"", as all members agreed.
+The item moves back to In Progress until the same pull request is updated (working agreement §4)."
+"KAN-24","10033","https://fevzibagriacik1905.atlassian.net/browse/KAN-24","Task","Specify NFRs, form-based specifications and a decision table","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-04 02:03","2026-12-13 16:37","2026-12-13 01:06","Goal: Specify measurable non-functional requirements, two form-based specifications and one decision table.
+Output:docs/02-srs.md
+Acceptance Criteria:
+[x] At least 4 NFRs, each with an observable measure, threshold and measurement conditions (workload, data size, environment; or participants and tasks)
+
+[x] No unmeasurable statements such as ""fast"", ""secure"" or ""user-friendly""
+
+[x] Form-based specifications for ""Create booking"" and ""Close a place for maintenance""
+
+[x] Decision table for booking request validation with an outcome and rejection reason for each rule column",""
+"KAN-25","10034","https://fevzibagriacik1905.atlassian.net/browse/KAN-25","Task","Create UML models","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-04 02:04","2026-12-08 23:34","2026-12-08 23:34","Goal: Create the initial UML models and a short architecture description.
+Output:docs/03-uml.md
+Acceptance Criteria:
+[x] Use case diagram with system boundary and actors
+
+[x] Class diagram of the core domain with multiplicities where they matter
+
+[x] Two sequence diagrams; at least one shows a failure path (competing requests)
+
+[x] State diagram for Booking
+
+[x] Architecture description with responsibilities, interfaces and at least two justified decisions or trade-offs
+
+[x] Each diagram refers to the requirements it explains and is consistent with the SRS",""
+"KAN-26","10035","https://fevzibagriacik1905.atlassian.net/browse/KAN-26","Task","Create traceability matrix","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-04 02:04","2026-12-08 23:34","2026-12-08 23:34","Goal: Link every requirement to its source, acceptance criteria, tests, code and work item.
+Output:docs/02-srs.md (Traceability section)
+Acceptance Criteria:
+[x] Columns: requirement, source, acceptance criteria, tests, code, Jira, status
+
+[x] All user and system requirements are listed
+
+[x] Each row has a source and acceptance criteria; tests and code are filled in or marked ""planned"" with the work item
+
+[x] The update rule (each code item updates its rows before Done) is written down",""
+"KAN-27","10036","https://fevzibagriacik1905.atlassian.net/browse/KAN-27","Task","Implement place model with synthetic seed data","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-04 02:05","2026-12-07 22:22","2026-12-07 22:22","Goal: Store the 324 places of the client profile (Section 1.5) as synthetic seed data and list them through the API.
+Output:lms-back (Place entity, repository, seed loader, GET /api/places), tests
+Acceptance Criteria:
+[x] All 324 places are loaded with type, floor, capacity and accessibility flag as in profile Section 1.5; running the seed twice does not duplicate data
+
+[x] GET /api/places supports filtering by type and floor
+
+[x] At least two integration tests (persistence and API) pass in CI
+
+[x] Tests use a separate database, not data/app.db
+
+[x] The reset procedure for the seed data is documented in the README
+
+[x] Traceability rows are updated",""
+"KAN-28","10037","https://fevzibagriacik1905.atlassian.net/browse/KAN-28","Task","Implement booking duration and opening hours rules with TDD","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-12-04 02:06","2026-12-07 22:22","2026-12-06 19:35","Goal: Implement the booking duration and opening hours rules test-first (REQ-C5). Also create the shared skeleton (BookingRules, RejectionReason, BookingRejectedException) and docs/06-tdd-defect-log.md.
+Output:lms-back (booking package, POST /api/bookings), docs/06-tdd-defect-log.md
+Note: TDD is mandatory: for each rule write a failing test first (Red), then the minimum code (Green), then refactor. Keep the Red, Green and Refactor commits in the branch.
+Acceptance Criteria:
+[x] 3 Red-Green-Refactor cycles: full hours, duration 1–3 hours, opening hours 08:00–22:00; tests are committed before the code
+
+[x] Each Red failure is an assertion failure (not an environment failure) and is documented in docs/06-tdd-defect-log.md with commits and output
+
+[x] Boundaries: 08:00–09:00 and 21:00–22:00 accepted; 07:00–08:00, 21:00–23:00, 0 and 4 hours, 10:30 start rejected; 1 and 3 hours accepted
+
+[x] A rejected request creates no booking and returns the reason
+
+[x] Skeleton and TDD log are merged early; tests pass in CI; traceability updated",""
+"KAN-29","10038","https://fevzibagriacik1905.atlassian.net/browse/KAN-29","Task","Implement booking window and started hour rules with TDD","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-04 02:07","2026-12-13 16:37","2026-12-13 00:09","Goal: Implement the booking window and started-hour rules test-first (REQ-C7: today and the next 13 days; REQ-C8: an hour that has already started can be booked and counts as a full hour).
+Output:lms-back (BookingRules), docs/06-tdd-defect-log.md
+Note: TDD is mandatory: for each rule write a failing test first (Red), then the minimum code (Green), then refactor. Keep the Red, Green and Refactor commits in the branch.
+Acceptance Criteria:
+[x] 2 Red-Green-Refactor cycles (booking window, started hour); tests are committed before the code
+
+[x] Time-dependent tests use a fixed Clock
+
+[x] Boundaries: today and today + 13 accepted; yesterday and today + 14 rejected; at 10:20 a 10:00–11:00 booking is accepted
+
+[x] Both cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[x] Tests pass in CI; traceability updated",""
+"KAN-30","10039","https://fevzibagriacik1905.atlassian.net/browse/KAN-30","Task","Implement overlap check for bookings with TDD","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-04 02:08","2026-12-13 18:44","2026-12-13 18:44","Goal: Reject overlapping bookings for the same place test-first (BR-10, REQ-C1, REQ-S-09). Intervals [s1, e1) and [s2, e2) overlap when s1 < e2 and s2 < e1; adjacent intervals are allowed.
+Output: lms-back (Booking entity and BookingState as in docs/03-uml.md, BookingRepository, BookingService), integration tests, docs/06-tdd-defect-log.md, docs/02-srs.md Section 12
+Note: TDD is mandatory: for each rule write a failing test first (Red), then the minimum code (Green), then refactor. Keep the Red, Green and Refactor commits in the branch. Booking has place, booker, start, end and state (CONFIRMED, CANCELLED); Completed is derived, not stored (docs/03-uml.md). Participants are added in KAN-40. KAN-35 uses this entity.
+Acceptance Criteria:
+[x] 2 Red-Green-Refactor cycles (overlap, cancelled booking does not block); tests are committed before the code
+
+[x] Cases from scenario S-02: identical, inner, enclosing and partial overlap are rejected; adjacent intervals and other places are accepted
+
+[x] A rejected request returns the reason OVERLAP (REQ-S-09)
+
+[x] A rejected request keeps the existing booking and creates no new one
+
+[x] Both cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[x] Tests pass in CI; SRS Section 12 (traceability) row of REQ-S-09 is updated",""
+"KAN-31","10040","https://fevzibagriacik1905.atlassian.net/browse/KAN-31","Task","Prevent double booking under concurrent requests with TDD","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-04 02:09","2026-12-14 18:15","2026-12-14 18:15","Goal: Make sure that only one of several simultaneous requests for the same place and time creates a booking (REQ-C17, REQ-S-10, risk R-01).
+Output: lms-back (concurrency protection), multi-threaded integration test, docs/06-tdd-defect-log.md, R-01 in docs/08-change-and-risk-log.md
+Note: Starts after KAN-30 (needs the overlap check and the Booking entity). TDD is mandatory: write the failing multi-threaded test first (Red), then the protection (Green), then refactor. Keep the Red, Green and Refactor commits.
+Acceptance Criteria:
+[x] A multi-threaded integration test is committed first and its Red output is recorded (SQLite stored one booking, but the other requests failed with SQLITE_BUSY instead of OVERLAP, D-10)
+
+[x] After the change exactly one booking is created and the other request is rejected with OVERLAP; the test passes in 10 repetitions and in CI
+
+[x] The cycle is documented in docs/06-tdd-defect-log.md with the author
+
+[x] The chosen protection is recorded in R-01 and in the architecture decisions
+
+[x] Traceability updated",""
+"KAN-32","10041","https://fevzibagriacik1905.atlassian.net/browse/KAN-32","Task","Write initial SRS: user and system requirements","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-04 18:40","2026-12-07 22:22","2026-12-06 18:57","Goal: Turn the requirement candidates into classified, traceable user and system requirements (SRS v1.0).
+Output:docs/02-srs.md
+Acceptance Criteria:
+[x] At least 6 user requirements and 12 system requirements, written with ""shall""
+
+[x] Each requirement has ID, statement, classification (user/system and functional/non-functional), source, rationale, priority, dependencies, status, version and verification method
+
+[x] Exceptions, boundary conditions and error outcomes are stated
+
+[x] Development requirements (review, CI, test-first) are kept separate
+
+[x] Glossary, assumptions and change history are included
+
+[x] Reviewed by the simulated client; findings recorded in docs/04-client-reviews.md",""
+"KAN-33","10042","https://fevzibagriacik1905.atlassian.net/browse/KAN-33","Task","Design main screens as wireframes","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-12-04 18:41","2026-12-14 22:52","2026-12-14 22:52","Goal: Design the main screens as low-fidelity wireframes before the frontend is implemented, and review them with the simulated client (prototype evaluation).
+Output:docs/10-ui-design.md, docs/ui/ (PNG exports and source files)
+Acceptance Criteria:
+[x] Wireframes for at least 6 main screens (login, free place search, create booking, my bookings, staff: all bookings, staff: close place / closed day)
+
+[x] Each screen lists its requirement IDs, data, actions, empty state and rejection messages with reasons
+
+[x] A screen flow diagram is included
+
+[x] Each screen names the API endpoints it uses
+
+[x] Usability tasks for the usability NFR are written down
+
+[x] Reviewed by the team; simulated client feedback is recorded in docs/04-client-reviews.md with date and decisions
+
+[x] Implemented screens are later compared with the wireframes (UI review)",""
+"KAN-34","10043","https://fevzibagriacik1905.atlassian.net/browse/KAN-34","Task","Implement login and roles","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-12-07 23:46","2026-12-14 15:30","2026-12-14 15:30","Goal: Members and staff log in; the role decides what they can see and do (REQ-S-23, REQ-U-11). Accounts are seeded synthetic accounts.
+Output:lms-back (security configuration, roles, seeded accounts), README (test accounts), docs/02-srs.md Section 12
+Acceptance Criteria:
+[ ] User has a role (MEMBER or STAFF); passwords are stored hashed, not as plain text
+
+[ ] At least 20 member accounts and 2 staff accounts are seeded with synthetic names and emails
+
+[ ] Every request without login, except the login itself, is rejected with 401; a member calling a staff function is rejected with 403
+
+[ ] The skeleton /api/users endpoints are restricted to staff or removed
+
+[ ] The login method (session or HTTP Basic) and its reason are recorded in the pull request and in the architecture decisions (KAN-25)
+
+[ ] Integration tests for 401, 403 and a successful staff call pass in CI
+
+[ ] Test accounts are listed in the README
+
+[ ] SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-35","10044","https://fevzibagriacik1905.atlassian.net/browse/KAN-35","Task","Implement booking creation endpoint","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-07 23:47","2026-12-14 23:43","2026-12-14 23:43","Goal: A member creates a booking for a place and a time (REQ-U-02). The booking is stored as Confirmed. A rejected request returns HTTP 400 with the reason code (REQ-S-22, SRS Section 8.2) and creates no booking.
+Output: lms-back (POST /api/bookings, uses the Booking entity of KAN-30), docs/06-tdd-defect-log.md (KAN-28 section), docs/02-srs.md Section 12
+Note: The independent review (IR-01, IR-06) changed the order of the checks and the reason codes. BookingTimeRules (KAN-28) is updated test-first: change the tests to expect the codes, commit (Red), then change the code (Green).
+Acceptance Criteria:
+[x] Booking has place, booker, start, end and state (CONFIRMED, CANCELLED; Completed is derived, docs/03-uml.md). Created in KAN-30; if KAN-30 is not merged yet, use its branch or agree with its author
+
+[x] POST /api/bookings takes the booker from the logged-in account
+
+[x] A valid request creates a Confirmed booking (201)
+
+[x] BookingTimeRules returns MISSING_TIME, NOT_FULL_HOUR, INVALID_DURATION and OUTSIDE_OPENING_HOURS in the order of REQ-S-22; 10:30-14:30 is rejected with NOT_FULL_HOUR
+
+[x] Rules of KAN-29 and KAN-30 are connected if they are merged; otherwise marked ""planned""
+
+[x] A rejected request returns 400 with {""reason"": ""<code>""} and creates no booking
+
+[x] Integration tests pass in CI
+
+[x] SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-36","10045","https://fevzibagriacik1905.atlassian.net/browse/KAN-36","Task","Implement daily limit and one place at a time for a member with TDD","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-12-07 23:48","2026-12-17 12:19","2026-12-17 12:18","Goal: Implement the daily limit and the one-place-at-a-time rule for a member test-first (REQ-S-11, REQ-S-13; REQ-S-12 after KAN-31).
+Output:lms-back (booking rules), docs/06-tdd-defect-log.md, docs/02-srs.md Section 12
+Note: TDD is mandatory: for each rule write a failing test first (Red), then the minimum code (Green), then refactor. Keep the Red, Green and Refactor commits in the branch. Group parts of these rules are done in ""Implement group bookings with TDD"".
+Acceptance Criteria:
+[x] At least 2 Red-Green-Refactor cycles (daily limit, member overlap); tests are committed before the code
+
+[x] Daily limit boundaries: with 2 hours booked, 1 hour accepted and 2 hours rejected with DAILY_LIMIT
+
+[x] Counted hours follow REQ-S-11: Confirmed and Completed count; hours of a booking cancelled by the member count in full; staff cancellation counts only if chosen; maintenance never counts
+
+[x] The day of use counts, not the day of the request
+
+[x] Seat 12 and I-05 both at 10:00–11:00 for one member: second rejected with MEMBER_OVERLAP; I-05 at 11:00–12:00 accepted
+
+[x] REQ-S-12 is tested with the protection of KAN-31, or marked ""after KAN-31""
+
+[x] Cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[x] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-37","10046","https://fevzibagriacik1905.atlassian.net/browse/KAN-37","Task","Enforce coverage of the core business logic in CI","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-07 23:49","2026-12-14 23:43","2026-12-14 23:43","Goal: Make CI fail when line coverage of the core business logic drops below 80% (DEV-05).
+Output:lms-back/pom.xml (JaCoCo check)
+Acceptance Criteria:
+[x] jacoco-maven-plugin runs a check with LINE COVEREDRATIO minimum 0.80
+
+[x] The check covers the core business logic (rules and services); excluded packages are listed in the pull request
+
+[x] A deliberately lowered coverage makes ./mvnw verify fail (shown in the pull request); the current code passes in CI
+
+[x] SRS Section 12 row of DEV-05 is updated",""
+"KAN-38","10047","https://fevzibagriacik1905.atlassian.net/browse/KAN-38","Task","Implement free place search","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-07 23:50","2026-12-15 00:31","2026-12-15 00:31","Goal: List the places that are free for a whole requested interval on a requested date, filtered by floor and place type (REQ-S-03, REQ-U-01).
+Output:lms-back (GET /api/places/free?date=&start=&end=&type=&floor=), docs/02-srs.md Section 12
+Acceptance Criteria:
+[x] A place with a Confirmed booking that overlaps the interval is not listed
+
+[x] With G-03 booked 10:00-12:00, a search for 11:00-12:00 does not list G-03 and a search for 12:00-13:00 lists it
+
+[x] An invalid interval is rejected with the reason codes of REQ-S-04, REQ-S-06 and REQ-S-07
+
+[x] If no place is free, the list is empty
+
+[x] Maintenance closures and closed days are tested when those items are merged, otherwise marked ""planned""
+
+[x] Integration tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-39","10048","https://fevzibagriacik1905.atlassian.net/browse/KAN-39","Task","Implement member screens: login, free place search and booking","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-07 23:51","2026-12-16 19:13","2026-12-16 19:13","Goal: A member logs in, searches for a free place and books it in the browser. A rejected request shows the reason as a readable message (REQ-U-01, REQ-U-02, REQ-S-22).
+Output:lms-front (login, search and booking pages), screenshots in the pull request
+Acceptance Criteria:
+[x] Screens follow the wireframes of KAN-33; differences are explained in the pull request
+
+[x] A seeded member logs in, searches by date, time, floor and type and books a free place
+
+[x] Every reason code of REQ-S-22 that the API can return is shown as a readable message
+
+[x] Acceptance scenario recorded with screenshots: a normal booking (seat, 10:00-12:00) and a boundary case (start 10:30, rejected)
+
+[x] Frontend build and lint pass in CI
+
+[x] SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-40","10049","https://fevzibagriacik1905.atlassian.net/browse/KAN-40","Task","Implement group bookings with TDD","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-12-07 23:51","2026-12-17 16:00","2026-12-17 16:00","Goal: Book a group study room for a group by listing the group members, test-first (REQ-S-14, REQ-U-03, group parts of REQ-S-11 and REQ-S-13).
+Output:lms-back (group members and rules), docs/06-tdd-defect-log.md, docs/02-srs.md Section 12
+Note: TDD is mandatory (Red, Green, Refactor commits kept in the branch).
+Acceptance Criteria:
+[X] G-03 (capacity 4): booker and 3 others accepted; 3 or 5 people rejected with INVALID_GROUP_SIZE
+
+[X] Missing name or invalid email: INVALID_GROUP_MEMBER; same email twice: DUPLICATE_GROUP_MEMBER; unknown email: NOT_A_MEMBER
+
+[X] The booker's email is taken from the logged-in account (IR-09)
+
+[X] A 2-hour group booking adds 2 hours to each group member; a group booking that brings any member over 3 hours is rejected with DAILY_LIMIT
+
+[X] A member listed in G-03 at 10:00-12:00 cannot book seat 12 at 10:00-11:00 (MEMBER_OVERLAP)
+
+[X] Cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[X] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-41","10050","https://fevzibagriacik1905.atlassian.net/browse/KAN-41","Task","Implement cancellation and the member's booking list with TDD","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-07 23:52","2026-12-18 20:15","2026-12-18 20:15","Goal: A member sees their upcoming and past bookings, including the group bookings in which they are listed, and cancels their own booking or a group booking in which they are listed, also during the booked time (REQ-S-15, REQ-S-16, REQ-S-17, REQ-S-24, REQ-U-04, REQ-U-05; CR-09).
+Output: lms-back (POST /api/bookings/{id}/cancel, GET /api/bookings/mine), lms-front (My bookings page), docs/06-tdd-defect-log.md, docs/02-srs.md Section 12
+Note: TDD is mandatory for the rules (Red, Green, Refactor commits kept in the branch).
+Acceptance Criteria:
+[ ] The booker, a member listed in the group booking (CR-09) or staff can cancel; a cancel request of any other member is rejected with NOT_AUTHORIZED and the booking stays unchanged
+
+[ ] A cancelled booking becomes Cancelled and its hours are free at once; cancelling at 11:20 during 10:00-13:00 frees 11:00-13:00
+
+[ ] Cancelling a Cancelled or an ended booking is rejected with NOT_CANCELLABLE
+
+[ ] When a listed group member cancels, the cancelled hours count toward the daily limit of every group member (Q-04; CR-09). The messages are part of ""Implement the message box""
+
+[ ] The list shows the member's own bookings and the group bookings in which the member is listed (CR-09), split into upcoming and past; an ended booking is shown as Completed; who cancelled is not shown
+
+[ ] The My bookings page lists bookings (with group bookings) and cancels a booking
+
+[ ] The place search shows the member's booked hours of the chosen day (UQ-01)
+
+[ ] Tests: cancellation by a listed group member succeeds; cancellation by a member who is not listed returns NOT_AUTHORIZED; the group booking appears in the list of a listed member
+
+[ ] Cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[ ] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-42","10051","https://fevzibagriacik1905.atlassian.net/browse/KAN-42","Task","Record and analyse the requirement change challenge","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-07 23:53","2026-12-19 01:53","2026-12-19 01:53","Goal: Introduce an approved requirement change that affects an implemented rule. The simulated client chooses one of the planned change challenges of the proposal (Section 14): (1) at most two bookings per member per day, or (2) an approval step for one place type (state Requested before Confirmed). An instructor-issued change challenge replaces this choice.
+Output: docs/08-change-and-risk-log.md (CR-11), docs/04-client-reviews.md Section 5, docs/02-srs.md (new version), docs/11-progress-report.md (Sections 1 and 8)
+Acceptance Criteria:
+[x] The client's choice, date and reason are recorded
+
+[x] CR-11 has request ID, requester, reason, affected requirements, impact, decision and implementation status
+
+[x] The impact analysis lists the affected requirements, tests and code
+
+[x] The changed requirement has revised acceptance criteria and a new version; the SRS change history has a row
+
+[x] The progress report describes CR-11 as the approved change to an implemented rule, and its version is increased
+
+[x] Implementation is planned in KAN-46",""
+"KAN-43","10052","https://fevzibagriacik1905.atlassian.net/browse/KAN-43","Task","Implement measurable NFR checks","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-07 23:54","2026-12-15 15:26","2026-12-15 15:26","Goal: Measure at least two non-functional requirements of KAN-24 with automated checks that run in CI.
+Output:lms-back (NFR tests), docs/02-srs.md Section 7 (verification results)
+Acceptance Criteria:
+[ ] At least 2 NFRs are checked automatically with the measure, threshold and conditions written in the NFR
+
+[ ] The checks run in CI
+
+[ ] Results (measured value, threshold, environment, date) are recorded in SRS Section 7; a missed threshold is recorded as it is
+
+[ ] The results are used in the integrated progress report",""
+"KAN-44","10053","https://fevzibagriacik1905.atlassian.net/browse/KAN-44","Task","Write the integrated progress report","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-07 23:55","2026-12-16 22:24","2026-12-16 22:24","Goal: Write the integrated progress report due at the end of project week 3 (2026-12-18).
+Output:docs/11-progress-report.md (exported to PDF for submission)
+Acceptance Criteria:
+[x] Covers the week 3 checkpoint of the course guide: updated feasibility, requirements and design; working increment; TDD and CI history; initial measurable NFR checks; remaining scope forecast; approved requirement change
+
+[x] Each topic links to the versioned document instead of repeating it
+
+[x] The remaining scope forecast uses the weekly throughput in docs/05-process-metrics.md and names deferred work
+
+[x] Unfinished work is shown as unfinished with its risk
+
+[x] Reviewed by all members and submitted on 2026-12-18",""
+"KAN-45","10054","https://fevzibagriacik1905.atlassian.net/browse/KAN-45","Task","Package with Docker Compose and make the first test deployment","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-07 23:55","2026-12-16 00:13","2026-12-16 00:13","Goal: Run the API and the web client with Docker Compose and make the first test deployment (proposal Section 10).
+Output:Dockerfiles, docker-compose.yml, CI image build step, README (run instructions), docs/12-deployment.md
+Acceptance Criteria:
+[x] docker compose up starts the API and the web client; /actuator/health is UP
+
+[x] The SQLite database file is kept in a Docker volume and survives a restart
+
+[x] CI builds both images on every pull request
+
+[x] Another member deploys the system by following only the README; time and problems are recorded in docs/12-deployment.md",""
+"KAN-46","10055","https://fevzibagriacik1905.atlassian.net/browse/KAN-46","Task","Implement the requirement change with regression tests","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-12-07 23:56","2026-12-19 20:45","2026-12-19 20:45","Goal: Implement CR-11 test-first, with regression tests: a booking of an individual room is Requested until staff approve it. Seats and group rooms are Confirmed at once as before.
+Output: lms-back (state REQUESTED, approve and reject endpoints), lms-front (text after booking), docs/06-tdd-defect-log.md, docs/08-change-and-risk-log.md (CR-11 status), docs/02-srs.md, docs/03-uml.md (state diagram)
+Note: TDD is mandatory (Red, Green, Refactor commits kept in the branch). The answers of the client to CQ-01 ... CQ-04 are the basis of the tests. The staff buttons are part of ""Implement staff booking management with TDD""; messages are part of ""Implement the message box"".
+Acceptance Criteria:
+[x] The revised acceptance criteria are tests that were committed before the code
+
+[x] A booking of an individual room is created as REQUESTED; a seat and a group room are created as CONFIRMED
+
+[x] A Requested booking holds the room: an overlapping request gets OVERLAP and the room is not in the free place search; after a rejection the room is free again
+
+[x] Staff approve (CONFIRMED) or reject (CANCELLED, hours do not count); members get 403; a booking that is not Requested cannot be approved or rejected
+
+[x] The client's answers to CQ-01 ... CQ-04 are each covered by a test
+
+[x] The SRS states what a maintenance closure and a closed day do to a Requested booking
+
+[x] A database created before this change either works after the update or the reset step is documented in docs/12-deployment.md
+
+[x] The pull request lists the changed tests with the reason and the unchanged tests; tests of unchanged rules stay green without change
+
+[x] CR-11 implementation status is ""Implemented"" with the commits
+
+[x] Cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[x] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-47","10056","https://fevzibagriacik1905.atlassian.net/browse/KAN-47","Task","Implement staff booking management with TDD","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-07 23:57","2026-12-18 21:57","2026-12-18 21:57","Goal: Staff see all bookings, cancel any booking and decide on requests (REQ-S-18, REQ-U-06, CR-08, CR-11).
+Output: lms-back (GET /api/bookings, staff cancellation), lms-front (staff menu and the All bookings page, wireframe 06), docs/06-tdd-defect-log.md, docs/02-srs.md Section 12
+Note: TDD is mandatory for the rules (Red, Green, Refactor commits kept in the branch). Closed days (REQ-S-20) were split from this item into ""Implement closed days with TDD""; the original goal is complete when both items are Done.
+Acceptance Criteria:
+[x] Staff cancel any Confirmed booking, also during the booked time, and choose whether its hours count toward the daily limit; a request without this choice is rejected
+
+[x] For a group booking the one choice applies to every group member (UQ-06)
+
+[x] GET /api/bookings can be filtered by date, place, member and state
+
+[x] After login staff see the All bookings page; the staff menu is shown only to staff
+
+[x] The page cancels a booking with the count choice (no default) and approves or rejects a Requested booking (CR-11)
+
+[x] Members get 403 on staff endpoints
+
+[x] Cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[x] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-48","10057","https://fevzibagriacik1905.atlassian.net/browse/KAN-48","Task","Implement maintenance closure and relocation with TDD","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-07 23:57","2026-12-19 12:20","2026-12-19 12:20","Goal: Staff close a place for maintenance; affected bookings are moved, shortened or cancelled (REQ-S-19, IR-02, IR-03, REQ-U-07).
+Output: lms-back (POST /api/places/{id}/closures, GET /api/closures, relocation), docs/06-tdd-defect-log.md, docs/02-srs.md Sections 8.2 and 12
+Note: TDD is mandatory (Red, Green, Refactor commits kept in the branch). Every example of REQ-S-19 becomes a test. The staff page was split from this item into ""Add the staff page for closing a place""; the original goal is complete when both items are Done.
+Acceptance Criteria:
+[x] Closures 14:00-10:00, one that ended before the current hour and 10:30-12:00 are rejected with INVALID_CLOSURE; Monday 10:00 to Wednesday 22:00 is accepted
+
+[x] A booking request for a closed period is rejected with PLACE_CLOSED; the free place search does not list a place that is closed in the interval (REQ-S-03)
+
+[x] G-05 closed 10:00-14:00: X (4 people, 10:00-12:00) moves to G-06; Y (12:00-13:00) is cancelled when no 4-person room is free; its hour does not count
+
+[x] The examples of REQ-S-19 for keeping the hours before or after the closure pass (09:00-11:00, 13:00-15:00, 09:00-12:00)
+
+[x] A booking in use at 10:30 ends at once, is not moved and none of its hours count
+
+[x] A relocation never creates an overlap; closure and relocation run in one transaction
+
+[x] GET /api/closures lists current and planned closures (staff only, UQ-08)
+
+[x] Cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[x] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-49","10058","https://fevzibagriacik1905.atlassian.net/browse/KAN-49","Task","Implement warn and block with TDD","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-07 23:58","2026-12-19 17:20","2026-12-19 17:20","Goal: Staff record warnings, block members and remove blocks (REQ-S-21, IR-04, IR-11, REQ-U-09).
+Output: lms-back (warnings, block, unblock), lms-front (staff page), docs/06-tdd-defect-log.md, docs/02-srs.md Sections 8.2 and 12
+Note: TDD is mandatory (Red, Green, Refactor commits kept in the branch).
+Acceptance Criteria:
+[x] A blocked member's booking request is rejected with MEMBER_BLOCKED; after unblocking the member can book again
+
+[x] A group request that lists a blocked member is rejected with MEMBER_BLOCKED (Deniz, Ali, Can, Ece example)
+
+[x] A warning stores date, reason and staff member, has no effect on bookings, is visible only to staff and creates no message
+
+[x] Future bookings of a blocked member stay
+
+[x] The Members page (wireframe 09) finds a member, records a warning with a reason, blocks and unblocks
+
+[x] GET /api/members/{id}/warnings returns the warnings to staff only; a member gets 403 (UQ-08; SRS Section 8.2 is updated)
+
+[x] Cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[x] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-50","10059","https://fevzibagriacik1905.atlassian.net/browse/KAN-50","Task","Implement the usage report","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-07 23:59","2026-12-19 15:16","2026-12-19 15:16","Goal: Staff see the number of bookings per day and per place type for a date range (REQ-S-25, IR-08, REQ-U-10).
+Output: lms-back (GET /api/reports/usage?from=&to=), lms-front (report page), docs/02-srs.md Section 12
+Acceptance Criteria:
+[x] Only Confirmed and Completed bookings are counted; a group booking counts once; a relocated booking counts once
+
+[x] Requested bookings are not counted (CR-11)
+
+[x] 10 seat bookings on one day with 4 cancelled: the report shows 6
+
+[x] A range with no bookings shows zero counts; an end date before the start date is rejected
+
+[x] Members get 403
+
+[x] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-51","10060","https://fevzibagriacik1905.atlassian.net/browse/KAN-51","Task","Record a process improvement","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-07 23:59","2026-12-18 22:00","2026-12-18 22:00","Goal: Show the second process improvement with evidence: a problem found in the weekly metrics, a change decided by the team and its measured effect.
+Output: docs/05-process-metrics.md (weeks 3 and 4, Section 6), docs/00-working-agreement.md if a rule changes
+Note: The decision is needed by 2026-12-18, so that one full week can be measured. The first improvement (pull request template) is already recorded.
+Acceptance Criteria:
+[x] The problem is stated with a measured value from the weekly metrics
+
+[x] The change is decided in a meeting or in the metrics pull request (working agreement, Section 1) and the decision is linked
+
+[x] If a working agreement rule changes, the version is increased (Section 8)
+
+Split: the measurement and the sections of weeks 3 and 4 moved to KAN-70.",""
+"KAN-52","10061","https://fevzibagriacik1905.atlassian.net/browse/KAN-52","Task","Implement the message box","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-08 00:00","2026-12-19 14:19","2026-12-19 14:18","Goal: Put a message in a member's message box when one of their bookings is changed or cancelled by someone else, and show the member how many messages are new (REQ-S-26, REQ-U-12; CR-09, CR-10). Priority: Should.
+Output: lms-back (messages with a read state, GET /api/messages/mine, GET /api/messages/mine/unread-count), lms-front (message box, unread count in the menu), docs/02-srs.md Section 12
+Acceptance Criteria:
+[ ] A staff cancellation, a cancellation of a group booking by another member of the group (CR-09), a relocation, trimming, cancellation or end of a booking because of maintenance and a cancellation because of a closed day each create a message naming the booking, what happened and whether the hours count
+[ ] For a group booking every group member gets the message; when a group member cancels, the booker and the other group members get it
+[ ] A cancellation creates no message for the member who cancelled; a member reaches only their own messages (no request opens a single message, team decision 2026-12-19) and staff get 403 on both message requests
+[x] Every message has a read state; a new message is unread. GET /api/messages/mine/unread-count returns the number of unread messages of the logged-in member (0 if there are none) (CR-10)
+[x] GET /api/messages/mine returns the member's messages and marks all of them as read; afterwards the unread count is 0 (team decision, CR-10)
+[x] The message box shows unread messages as ""New""; the menu shows the unread count on every member page (docs/10-ui-design.md, Section 4.8)
+[x] Tests: unread count after a staff cancellation is 1; after GET /api/messages/mine it is 0; a group member's cancellation creates a message for the booker but not for the canceller
+[x] If the item is deferred, the decision and reason are recorded in docs/08-change-and-risk-log.md and in the final report
+[x] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-53","10092","https://fevzibagriacik1905.atlassian.net/browse/KAN-53","Task","Check the password once per login to meet NFR-01 and NFR-02","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-15 13:54","2026-12-18 14:40","2026-12-18 14:40","Goal:
+The password is checked with BCrypt once per login instead of on every request, so that
+NFR-01 and NFR-02 can be met (D-12). Later requests use a session or a token.
+Output:
+lms-back (security configuration, login and logout), lms-front (login),
+docs/06-tdd-defect-log.md (D-12), docs/03-uml.md (architecture decision),
+docs/02-srs.md Sections 7 and 12
+Note:
+Start after KAN-39 and KAN-43 are merged.
+Acceptance Criteria:
+[x] Session or token is chosen; the decision and its reason are recorded
+[x] BCrypt runs only at login; later requests do not send the password
+[x] The browser does not store the password or the Basic header
+[x] If a session cookie is used, CSRF protection is enabled
+[x] Requests without a valid login get 401, members get 403 on staff functions;
+    after logout the old session or token is rejected
+[x] NFR-01 and NFR-02 are measured again in CI and recorded in SRS Section 7
+[x] If p95 is at most 500 ms, the check fails the build again and D-12 is closed;
+    otherwise the result is recorded and the team decides the next step
+[x] Tests pass in CI; SRS Section 12 rows are updated",""
+"KAN-54","10093","https://fevzibagriacik1905.atlassian.net/browse/KAN-54","Task","Run a controlled fault-injection check on the overlap rule","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-16 23:28","2026-12-18 12:37","2026-12-18 12:37","Goal: Show that the tests of the overlap rule (REQ-S-09) detect a small fault (course guide Section 7, proposal Section 10).
+Output: docs/06-tdd-defect-log.md (new section ""Controlled fault injection"")
+Note: The fault is introduced only in a separate clone and is never pushed. Example: the overlap query uses <= and >= instead of < and >, so adjacent bookings are rejected.
+Acceptance Criteria:
+[x] The base commit, the changed line and the reason for choosing this fault are recorded
+
+[x] At least one existing test fails because of the fault; its name and output are recorded
+
+[x] The correct code is restored and the passing output is recorded
+
+[x] The section is labelled as a controlled exercise, not as a defect
+
+[x] The pull request contains no code change",""
+"KAN-55","10094","https://fevzibagriacik1905.atlassian.net/browse/KAN-55","Task","Publish versioned images from CI","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-12-16 23:30","2026-12-21 10:24","2026-12-21 10:24","Goal: A version tag builds, checks, publishes and test-deploys versioned images, so that every release is tied to an exact source revision (course guide Section 8).
+Output: .github/workflows/ (release job), docker-compose.release.yml, docs/12-deployment.md (release procedure)
+Acceptance Criteria:
+[x] A tag v* runs the backend, frontend and docker checks; the images are published only when all three pass
+
+[x] The API and web images are published with the version number and carry the commit SHA
+
+[x] The pipeline starts the published images in a clean test environment and checks the health status and one login
+
+[x] docker-compose.release.yml starts a chosen version without building from source
+
+[x] The JUnit reports of the backend job are uploaded also when tests fail
+
+[x] A run in which a failed check stopped the packaging is linked; a deliberate failure is labelled as a controlled exercise
+
+[x] v0.1.0 is published and recorded in docs/12-deployment.md with its commit and CI run
+
+[x] No password or token is stored in the repository",""
+"KAN-56","10095","https://fevzibagriacik1905.atlassian.net/browse/KAN-56","Task","Add group members to the booking screen","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-12-16 23:30","2026-12-19 00:22","2026-12-19 00:22","Goal: A member books a group room in the web client by entering the group members (REQ-U-03, REQ-S-14, wireframe 03).
+Output: lms-front (booking page), docs/10-ui-design.md Section 9, docs/02-srs.md Section 12
+Note: Start after ""Implement group bookings with TDD"" is merged. NFR-04 is measured on this page.
+Acceptance Criteria:
+[x] For a group room the page shows exactly as many rows as the capacity; row 1 is the logged-in member and cannot be edited (IR-09)
+
+[x] Book is disabled until every row has a name and an email
+
+[x] G-03 is booked with 4 people and the confirmation is shown
+
+[x] INVALID_GROUP_MEMBER, DUPLICATE_GROUP_MEMBER, NOT_A_MEMBER, DAILY_LIMIT and MEMBER_OVERLAP show the text of docs/10-ui-design.md Section 5; the entered values stay and the rejected person is not named (UQ-03)
+
+[x] The page works at phone width (wireframe 11); screenshots are in the pull request
+
+[x] npm run lint and npm run build pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-57","10096","https://fevzibagriacik1905.atlassian.net/browse/KAN-57","Task","Implement closed days with TDD","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-16 23:31","2026-12-18 23:59","2026-12-18 23:59","Goal: Staff enter closed days; bookings on a closed day are rejected and existing ones are cancelled (REQ-S-20, REQ-U-08, CR-06, IR-07).
+Output: lms-back (POST and GET /api/closed-days), lms-front (wireframe 08), docs/06-tdd-defect-log.md, docs/02-srs.md Sections 8.2 and 12
+Note: TDD is mandatory (Red, Green, Refactor commits kept in the branch). This item was split from KAN-47.
+Acceptance Criteria:
+[x] A booking request on a closed day is rejected with CLOSED_DAY, in the check order of REQ-S-22
+
+[x] A past day and a day that is already closed cannot be entered; the reason codes are added to the SRS (UQ-08)
+
+[x] Entering 2026-12-31 as closed cancels its three bookings; none of their hours count
+
+[x] At 10:30 entering today as closed: 08:00-10:00 stays, 10:00-12:00 ends at once and does not count, 14:00-15:00 is cancelled (IR-07)
+
+[x] The free place search returns no place on a closed day (REQ-S-03) and the search page says that the library is closed
+
+[x] The staff page enters a closed day after a confirmation and lists the closed days; members get 403
+
+[x] Cycles are documented in docs/06-tdd-defect-log.md with the author
+
+[x] Tests pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-58","10097","https://fevzibagriacik1905.atlassian.net/browse/KAN-58","Task","Add the staff page for closing a place","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-12-16 23:32","2026-12-19 18:22","2026-12-19 18:22","Goal: Staff close a place for maintenance in the web client without training (REQ-U-07, wireframe 07).
+Output: lms-front (Closures page), docs/10-ui-design.md Section 9, docs/02-srs.md Section 12
+Note: This item was split from KAN-48. NFR-03 is measured on this page.
+Acceptance Criteria:
+[x] Staff choose a place, a start and an end (date and full hour) or ""Close now""
+
+[x] A confirmation says that the closure cannot be undone; after saving, the page shows a confirmation and a link to All bookings for that day
+
+[x] Closing G-05 tomorrow 10:00-14:00 works; the moved and cancelled bookings are shown in All bookings with their new place, hours or state
+
+[x] INVALID_CLOSURE and 404 show the text of docs/10-ui-design.md Section 5
+
+[x] Current and planned closures are listed
+
+[x] Members cannot open the page; screenshots are in the pull request
+
+[x] npm run lint and npm run build pass in CI; SRS Section 12 (traceability) rows of the requirements above are updated",""
+"KAN-59","10098","https://fevzibagriacik1905.atlassian.net/browse/KAN-59","Task","Automate the acceptance scenarios at API level","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-16 23:33","2026-12-19 21:56","2026-12-19 21:56","Goal: The scenarios of docs/04-client-reviews.md Section 3 run as automated acceptance tests at API level (course guide Section 7, proposal Section 10).
+Output: lms-back/src/test (package acceptance), docs/02-srs.md Section 12
+Note: The tests describe behaviour that already exists; they are not TDD cycles. A failure that shows a defect is recorded in docs/06-tdd-defect-log.md.
+Acceptance Criteria:
+[x] The main workflow of Q-17 is one test: search, book, overlapping request rejected, cancel, the place is free again
+[x] At least three of the scenarios S-01 ... S-05 are tests with their main flow and one exception; S-01 includes the daily limit of 2 bookings (CR-11)
+[x] The tests use only HTTP requests and a fixed clock and do not depend on each other
+[x] The test names contain the scenario ID; SRS Section 12 links them
+[x] A scenario that cannot be automated is listed with its reason
+[x] Tests pass in CI",""
+"KAN-60","10099","https://fevzibagriacik1905.atlassian.net/browse/KAN-60","Task","Rehearse deployment, recovery and rollback","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-16 23:33","2026-12-23 14:20","2026-12-23 14:20","Goal: Show that a failed deployment can be recovered, that the system can return to a released version, and that another person can set up the release (course guide Section 8).
+Output: docs/12-deployment.md (recovery, rollback, data compatibility, independent setup), scripts/ (backup and restore), lms-back (log lines), README.md
+Acceptance Criteria:
+[ ] The database is backed up and restored with a documented procedure; the bookings are the same before and after
+
+[ ] v0.1.0 with data is updated to v0.9.0; the state of the old data is recorded
+
+[ ] A failed deployment is caused on purpose, detected by the health check and repaired; the exercise is labelled as controlled
+
+[ ] The system returns to v0.1.0; time, steps and lost data are recorded
+
+[ ] The document says how data compatibility is handled (schema changes are not undone by replacing an image)
+
+[ ] A member who did not build the Docker setup installs v0.9.0 with README.md only; time, problems and the resulting improvements are recorded
+
+[ ] Rejections, cancellations, closures and unexpected errors are logged without passwords, session data or email addresses",""
+"KAN-61","10100","https://fevzibagriacik1905.atlassian.net/browse/KAN-61","Task","Run the final NFR and usability checks","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-16 23:34","2026-12-22 11:58","2026-12-22 11:58","Goal: Measure all six non-functional requirements on v0.9.0 and record the results (SRS Section 7, course guide week 5).
+Output: docs/02-srs.md Sections 7 and 12, docs/10-ui-design.md Section 9
+Note: The usability checks are done with real people who are not team members. They are recorded as P1 ... P3 without names or personal data. A missed threshold is recorded as it is.
+Acceptance Criteria:
+[x] NFR-04 (UT-12): 3 students on their own phones; completed yes/no and time for each
+
+[x] NFR-03 (UT-07): 3 people in the staff role on a laptop; completed yes/no and time for each
+
+[x] NFR-01, NFR-02, NFR-05 and NFR-06 have a CI result for v0.9.0
+
+[x] NFR-01 and NFR-02 are repeated with Docker Compose on a laptop with CPU, memory and operating system, or the reason why this was not possible is recorded
+
+[x] Each NFR is marked Met or Not met in SRS Section 12
+
+[x] Problems found are recorded as defects or limitations",""
+"KAN-62","10101","https://fevzibagriacik1905.atlassian.net/browse/KAN-62","Task","Hold the client acceptance review","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-16 23:34","2026-12-21 13:28","2026-12-21 13:28","Goal: The simulated client tries v0.9.0 and accepts it or asks for corrections (Q-17, course guide weeks 5 and 6).
+Output: docs/04-client-reviews.md Section 5, docs/10-ui-design.md Section 9
+Note: The client is simulated and the record says so. Only a session that took place is recorded, with its real date.
+Acceptance Criteria:
+[x] The main scenario of Q-17 was shown end to end on v0.9.0: search, book, overlap rejected, cancel
+
+[x] Group booking, the approval of CR-11, a maintenance closure and a closed day were shown
+
+[x] The client's decision (accepted, or accepted after corrections) is recorded with date and reasons
+
+[x] Every implemented screen has a row in docs/10-ui-design.md Section 9: matches the wireframe, or the difference and the decision
+
+[x] The client's answer to each deferred feature is recorded
+
+[x] Every finding has a decision; corrections are Bug items in Jira",""
+"KAN-63","10102","https://fevzibagriacik1905.atlassian.net/browse/KAN-63","Task","Complete the defect analysis, risk reviews and deferrals","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-12-16 23:35","2026-12-21 13:22","2026-12-21 13:22","Goal: Every known defect is fixed or deferred with a reason, at least three significant defects are analysed, and the risk register shows the final state (course guide Sections 2 and 9, week 5).
+Output: docs/06-tdd-defect-log.md, docs/08-change-and-risk-log.md
+Acceptance Criteria:
+[x] At least three significant defects have symptom, discovery method, affected behaviour, root cause, severity, corrective action and regression evidence
+
+[x] Every defect has a class (requirement, logic, boundary, integration, configuration, concurrency or performance) and a severity
+
+[x] At least one lesson is linked to the change it produced in a test, a rule of the team, a requirement or the pipeline
+
+[x] No defect is open without a decision; a deferred defect has its effect and workaround
+
+[x] The risk review of the release preparation is recorded; checkpoints without a review are marked as not held
+
+[x] Each deferred feature (floor plans; KAN-50 and KAN-52 if not Done) has reason, effect and the client's answer",""
+"KAN-64","10103","https://fevzibagriacik1905.atlassian.net/browse/KAN-64","Task","Align the SRS, UML models and README with the product","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-12-16 23:36","2026-12-22 22:02","2026-12-22 22:02","Goal: Requirements, models and README describe the released product (course guide Sections 4, 5 and 15).
+Output: docs/02-srs.md, docs/03-uml.md, README.md
+Acceptance Criteria:
+[x] Every row of SRS Section 12 names existing tests and code; its state is Implemented or Deferred (with the reason)
+
+[x] SRS Section 8.2 lists the endpoints that exist in the code
+
+[x] Three requirements were traced from source to release by a member who did not implement them
+
+[x] The use case, class, state and sequence diagrams match the code (Requested state, group members, closures, closed days, login); the history table says why each diagram changed
+
+[x] README.md has the current state, a correct file map and the required CI checks
+
+[x] A table explains how the tools work together (Jira key, branch, pull request, CI run, image, release)
+
+[x] External libraries and their licences are listed",""
+"KAN-65","10104","https://fevzibagriacik1905.atlassian.net/browse/KAN-65","Task","Compile the AI usage log","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-12-16 23:36","2026-12-26 16:45","2026-12-26 16:45","Goal: Record how AI assistance was used in the project and how its results were checked (course guide, ""Responsible use of assistance""; working agreement, Section 7).
+Output: docs/09-ai-usage-log.md
+Note: Every member writes their own entries. Entries are honest; nothing is reconstructed as exact if it is not known.
+Acceptance Criteria:
+[x] Every member has at least one entry or states that no AI assistance was used
+
+[x] Each entry has work item, tool, purpose, adopted output and how it was verified
+
+[x] Substantial corrections of AI output are named
+
+[x] Section 16 of the proposal and the README file map link to the log",""
+"KAN-66","10105","https://fevzibagriacik1905.atlassian.net/browse/KAN-66","Task","Write the evidence index and open access for the instructor","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-16 23:37","2026-12-19 17:06","2026-12-19 17:06","Goal: One page leads the instructor to all evidence, and the instructor can open it (course guide Sections 6, 10 and 15).
+Output: docs/07-evidence-index.md, read access for the instructor, an archive of essential evidence
+Acceptance Criteria:
+[x] The index links repository, board, SRS, diagrams, decisions, client feedback, changes, TDD examples, test reports, CI history (with a failed run and its fix), deployment, defects, process improvements and contribution records
+
+[x] At least five TDD cycles, at least one per member, are listed with Red, Green and Refactor commits
+
+[x] Every member has a row with one link each for requirements work, tests, code and review
+
+[x] The release tag used for the final assessment is stated
+
+[x] A draft exists on 2026-12-27; empty cells are visible to the team
+
+[x] The instructor has read access to the repository, CI results, packages and the board, and has confirmed that the links open
+
+[x] The Jira items, CI results and test reports are exported and stored with the release",""
+"KAN-67","10106","https://fevzibagriacik1905.atlassian.net/browse/KAN-67","Task","Write the final report and the quick-start guide","Done","kustaskin","fevzi bağrıaçık","Medium","","","2026-12-16 23:38","2026-12-28 12:50","2026-12-28 12:50","Goal: Explain the result of the project and the decisions behind it, and help a new user to start (course guide Section 10).
+Output: docs/13-final-report.md, docs/14-quick-start.md, docs/05-process-metrics.md (week 5)
+Acceptance Criteria:
+[ ] The report covers product scope, important decisions, deviations from the plan, requirement changes, testing outcomes, unresolved limitations and process learning
+
+[ ] CR-11 is explained with the old criterion, the change, the revised tests and the regression result
+
+[ ] Both process improvements are shown with before and after values
+
+[ ] Every number has a link to its source; NFR results are the same as in SRS Section 7
+
+[ ] Deferred features and open defects are listed with their effect
+
+[ ] The report says that the client is simulated
+
+[ ] The quick-start guide has the main steps for members and for staff on at most two pages
+
+[ ] All members approved the pull request",""
+"KAN-68","10107","https://fevzibagriacik1905.atlassian.net/browse/KAN-68","Task","Publish release v1.0.0","Done","Hasan Çelik","fevzi bağrıaçık","Medium","","","2026-12-16 23:38","2026-12-30 13:32","2026-12-30 13:32","Goal: Publish the version that is used for the final assessment (course guide week 6 and Section 15).
+Output: Tag v1.0.0, GitHub Release, published images, docs/12-deployment.md (record)
+Acceptance Criteria:
+[x] No pull request of the release is open and CI is green on main
+
+[x] The version is 1.0.0 in pom.xml and package.json
+
+[x] The release pipeline passed and published the images of v1.0.0
+
+[x] The published images were started on a clean volume and the main scenario works; the deployment is recorded
+
+[x] The GitHub Release lists features, known limitations, the setup guide, the CI run and the evidence archive
+
+[x] Tag and commit SHA are in docs/07-evidence-index.md; the tag is not moved afterwards",""
+"KAN-69","10108","https://fevzibagriacik1905.atlassian.net/browse/KAN-69","Task","Prepare and rehearse the demonstration and defense","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-12-16 23:39","2026-12-26 16:45","2026-12-26 16:45","Goal: The team shows the product and its evidence in about fifteen minutes, and every member can defend an own contribution (course guide Section 11).
+Output: Demonstration plan with speaker, link and time for each step
+Acceptance Criteria:
+[x] The plan covers problem and scope, normal workflow, an invalid or boundary case, a TDD cycle, a requirement-to-test trace, a CI run, the delivered package, one requirement change and one process improvement
+
+[x] One rehearsal with v1.0.0 took about fifteen minutes; its findings are fixed
+
+[x] Every member presents one part and can explain one own change from requirement to release
+
+[x] The demo data can be reset; the demo works without an internet connection
+
+[x] Unfinished features shown in the demo are labelled as unfinished",""
+"KAN-70","10109","https://fevzibagriacik1905.atlassian.net/browse/KAN-70","Task","Measure the effect of process improvement 2","Done","serhatkeremtufan","fevzi bağrıaçık","Medium","","","2026-12-18 20:35","2026-12-21 10:25","2026-12-21 10:24","Goal: Complete the metrics of week 3 (2026-12-12 to 2026-12-18), the basis for measuring process improvement 2 (large items split before they start, KAN-51).
+Output: docs/05-process-metrics.md (Section 2, Section 5, Section 6 row 1), docs/07-evidence-index.md
+Note: Split from KAN-51. Week 4 and the result of process improvement 2 were split from this item into part 2, because week 4 ends on 2026-12-25. The original goal is complete when both items are Done.
+Acceptance Criteria:
+[ ] The section of week 3 is complete: done items, cycle time, returns from Review, WIP breaches, bottleneck
+[ ] The result of process improvement 1 in Section 6 includes week 3
+[ ] The documents name the part 2 item for the week 4 section and the result of process improvement 2",""
+"KAN-72","10111","https://fevzibagriacik1905.atlassian.net/browse/KAN-72","Task","Build the floor plan view (screens 02, 02b, 02c) in the design of the web client","Done","Ömer Gezici","fevzi bağrıaçık","Medium","","","2026-12-21 23:17","2026-12-23 18:52","2026-12-23 18:44","Goal: Members can choose a place directly on the plans of the two floors, as the
+client asked on 2026-12-20 (docs/04-client-reviews.md Section 5; docs/08 Section 3:
+not deferred). The wireframes 02, 02b and 02c (docs/10-ui-design.md Sections 4.2,
+4.3) become real screens that look like the rest of the web client.
+The list (02d) stays the start page (UQ-10); the floor view is one click away.
+Output: lms-front (floor view, static layout file), docs/10-ui-design.md,
+        docs/02-srs.md, docs/08-change-and-risk-log.md
+Layout and data:
+[X] A static layout file in lms-front maps every place code to floor, area and
+    position, taken from docs/ui/src/places.js (UQ-09 proposal: no API change,
+    no new endpoint). The example availability of places.js is not copied
+
+[X] Free / booked / closed come from GET /api/places and
+    GET /api/places/free (date, start, end, type, floor); all 324 places of the
+    seed data appear on the plans (S-001 … S-288, I-01 … I-20, G-01 … G-16)
+
+Screens:
+[X] ""Floor plan"" in SearchPage is active and opens 02 with the same filters;
+    ""List"" goes back to 02d with the same filters
+
+[X] 02: counters (free of 324, per type), per floor the areas with ""free of
+    all"", buttons to open the ground floor (02b) and the first floor (02c);
+    booked hours line as on 02d (UQ-01)
+
+[X] 02b / 02c: one box per place; free, booked, closed and not bookable areas
+    (desk, training hall, cafeteria, stairs) look different; dot for
+    accessibility seats 95–100 (UQ-11); group rooms show their size
+
+[X] Clicking a free place opens the side panel (code, type, area, floor,
+    capacity); Book opens 03 with place, date and hours; booked and closed
+    places cannot be selected; tabs switch between the floors
+
+[X] Empty states and the closed-day text as in Sections 4.2 and 4.3
+
+Design of the web client:
+[X] Colours, fonts, buttons and the side panel use the variables and classes of
+    lms-front/src/index.css and App.css (not the grey wireframe style); the
+    meaning of the colours is the same as in the wireframes
+
+[X] Light and dark mode both work and are readable (UQ-12)
+
+[X] Colour is not the only sign: a legend and the side panel name the state
+
+[X] Phone (Section 8): 02 shows counters and area lists without the small
+    plans; a floor plan opens full screen and can be zoomed
+
+Check:
+[X] Manual check in the browser with the seed data on a laptop and a phone
+    width, light and dark; screenshots in docs/ui/ (as for KAN-39)
+
+[X] npm run lint and npm run build pass; backend verify stays green
+
+Documents:
+[X] docs/10-ui-design.md Section 9: row 02d / 02 updated (difference 1
+    removed or changed); notes on any differences from the wireframes
+
+[X] docs/02-srs.md: REQ-U-01 row lists the floor view and this item
+
+[X] docs/08-change-and-risk-log.md Section 3: state of the floor plans updated
+
+Not in this item: plans to scale, editing the layout in the app, a new API field
+for areas (UQ-09 alternative).",""
+"KAN-73","10112","https://fevzibagriacik1905.atlassian.net/browse/KAN-73","Task","Fix the open defects that the team deferred on 2026-12-20","Done","fevzi bağrıaçık","fevzi bağrıaçık","Medium","","","2026-12-21 23:18","2026-12-24 12:29","2026-12-24 12:29","Goal: Fix the open defects that the team deferred on 2026-12-20
+(docs/06-tdd-defect-log.md, section KAN-63), first of all D-18 (High), before
+v1.0.0. Every fix follows the TDD cycle: Red test, Green fix, regression evidence.
+Output: lms-back, lms-front, docs/06-tdd-defect-log.md,
+        docs/08-change-and-risk-log.md, docs/meetings/acceptance-review-plan.md
+D-18 – booking stored although the member gets an error (Concurrency, High):
+[x] Red: the reproduction of KAN-63 becomes a test: another connection holds
+    the write lock until a booking fails with SQLITE_BUSY, then releases it;
+    the following bookings must either succeed or be rejected and not stored
+    (no booking stored with an error answer)
+
+[x] Green: change that makes the Red test pass. Cause 1 (long waiting):
+    candidate spring.datasource.hikari.maximum-pool-size=1 (KAN-63 runs:
+    longest answer 335–658 ms instead of 4,570–8,244 ms). Cause 2 (connection
+    stays marked ""in a transaction"" after a failed BEGIN IMMEDIATE): a
+    connection in this state must not be used again; the way is chosen in
+    this item and explained in the defect log
+
+[x] PerformanceNfrIntegrationTest (NFR-01, NFR-02) and the concurrency tests
+    stay green; the p95 of NFR-02 is recorded, because its p50 was higher
+    with one connection
+
+[x] AD-07 / application.properties comment explains the pool setting
+
+D-17 – booking request without placeId answers 500 (Boundary, Low):
+[x] Red: POST /api/bookings with {} expects 400 and nothing stored
+
+[x] Green: missing placeId is rejected as a validation error, not 500
+
+D-20 – ""All 1 booked hours still count"" (Boundary, Low):
+[x] MyBookingsPage.jsx: correct text for a booking of one hour
+    (""The 1 booked hour still counts …""); the number and the
+    cancellation stay as they are
+
+[x] Manual check in the browser with a 1-hour and a 2-hour booking
+
+Check:
+[x] mvn verify green in CI; npm run lint and npm run build pass
+
+Documents:
+[x] docs/06: D-17, D-18, D-20 Fixed in the summary table, with Red and Green
+    commits and regression evidence; ""Open defects: deferred"" section and
+    workaround table updated
+
+[x] docs/08 Section 3 (deferred defects line) and R-01 updated; risk
+    review date set
+
+[x] docs/meetings/acceptance-review-plan.md: D-20 no longer deferred
+
+[x] If a fix changes a limitation: docs/12-deployment.md Section 5
+
+Not in this item: other defects, new features.",""

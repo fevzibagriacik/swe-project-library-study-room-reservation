@@ -1,6 +1,6 @@
 # Deployment
 
-Jira: KAN-45, KAN-55, KAN-60, KAN-64, KAN-73 · Version: 0.10 · Date: 2026-12-23
+Jira: KAN-45, KAN-55, KAN-60, KAN-64, KAN-73, KAN-74 · Version: 0.11 · Date: 2026-12-30
 
 The system runs on one machine with Docker Compose (proposal Section 10): an API container
 and a web client container, with the SQLite database file in a Docker volume. How to run it
@@ -144,6 +144,10 @@ the emulation; it is not part of the release pipeline yet.
 | Version | Date | Commit | CI run | Result |
 |---------|------|--------|--------|--------|
 | `v0.1.0` | 2026-12-19 | `c626a89` (on `main`) | [50514765989](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50514765989) | All five jobs passed: `checks / backend`, `checks / frontend`, `checks / docker`, `publish` and `test-deploy`. The images `library-study-room-api` and `library-study-room-web` were published as `0.1.0` and started in the pipeline |
+| `v0.9.0` | 2026-12-21 | `7d0bfd3` (on `main`) | [50749823034](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/actions/runs/50749823034) | All five jobs passed. The images were published as `0.9.0` and started in the pipeline (feature freeze) |
+
+The record of the final release `v1.0.0` (date, commit, release run and the attached archive) is on
+its [release page](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0).
 
 ### 4.5 A failed check stops the packaging
 
@@ -353,3 +357,4 @@ Problems and fixes:
 | 0.8 | 2026-12-21 | §1: the sentence "there is no endpoint that lists bookings" replaced (the staff list exists since KAN-47; the restart check still reads the bookings through the free place search) | KAN-64 |
 | 0.9 | 2026-12-22 | Section 9: upgrade `v0.1.0` → `v0.9.0` and rollback rehearsed with the published images; §4.3: note on Apple Silicon; §6 and §7: the backup scripts with the published images and an older version on a newer schema were tried; Section 10: independent setup of `v0.9.0` by Hasan (Windows) recorded, README note on Virtual Machine Platform and WSL. (0.8 is used by KAN-64.) | KAN-60 |
 | 0.10 | 2026-12-23 | §1: pool size 1 (KAN-73, D-18); §5: D-17 is fixed | KAN-73 |
+| 0.11 | 2026-12-30 | §4.4: release `v0.9.0` recorded; the record of `v1.0.0` is on its release page | KAN-74 |

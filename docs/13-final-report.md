@@ -1,6 +1,6 @@
 # Final Report
 
-Jira: KAN-67 · Version: 1.0 · Data as of: 2026-12-26 (`main` at `47ae6f6`; last release `v0.9.0`), process metrics until 2026-12-26 16:50
+Jira: KAN-67, KAN-74 · Version: 1.1 · Data as of: 2026-12-30 (product as on `main` at `d6107da`; final release [`v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0)), process metrics until 2026-12-30 17:35
 
 This report explains the result of the project and the decisions behind it (course guide
 Section 10). Details and evidence stay in the linked documents; the
@@ -22,10 +22,17 @@ Section 10). Details and evidence stay in the linked documents; the
   requirements are met. **NFR-04, group booking on a phone, is not met** (Section 5.3).
 - **Requirement changes:** 11 accepted changes; CR-11 changed a rule that was already
   implemented (Section 4).
+- **Client acceptance:** the simulated client accepted the product without corrections on
+  2026-12-23, after all ten steps of the acceptance scenario
+  ([record](meetings/acceptance-review-plan.md#record-of-the-session)).
 - **Delivery:** versioned images, a rehearsed upgrade and a rehearsed rollback (Section 5.5).
 - **Known defects:** none open. All 20 recorded defects are fixed (Section 5.4).
-- **After `v0.9.0`:** the floor plans (KAN-72) and the last three defect fixes (KAN-73) are on
-  `main` and come with `v1.0.0`. The final checks were made before them (Section 6).
+- **Final release:** [`v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0) contains the floor plans (KAN-72) and the last
+  three defect fixes (KAN-73), which came after `v0.9.0`. The final checks were made on `v0.9.0`,
+  before them (Section 6).
+- **Evidence:** all links are in the [evidence index](07-evidence-index.md). The repository is
+  public; the Jira items and their status history are also exported to
+  [`docs/evidence/jira/`](evidence/jira/).
 
 ## 2. Product Scope
 
@@ -192,7 +199,7 @@ it does not prove that the README alone is enough.
 
 ## 6. Unresolved Limitations
 
-State of `main` on 2026-12-26, with KAN-72 and KAN-73. No defect is open
+State of `v1.0.0`: the code of `main` on 2026-12-26, with KAN-72 and KAN-73. No defect is open
 ([defect log](06-tdd-defect-log.md#open-defects)).
 
 | Limitation | Practical effect | Workaround |
@@ -215,7 +222,7 @@ State of `main` on 2026-12-26, with KAN-72 and KAN-73. No defect is open
 | A team meeting every week | Three team meetings have [notes](meetings/), all in week 1; the rule was removed on 2026-12-15 ([working agreement 1.3](00-working-agreement.md#8-changing-this-agreement)) | Metrics, improvements and changes to the agreement may be decided in a pull request instead |
 | A risk review at every checkpoint | Weeks 2 and 3 not held; the review of week 5 was held early, on 2026-12-20 ([risk reviews](08-change-and-risk-log.md#21-risk-reviews-at-checkpoints)) | Between the reviews of 2026-12-05 and 2026-12-20 only R-01 and R-04 were updated, each in its own work item |
 | Change challenge (1) or (2) of the proposal | The client chose (1), CR-11 | An early draft named (2) and a client session that did not take place. The review of pull request #34 found the error and the text was corrected |
-| Floor plans as part of the search | Not in `v0.9.0`; built in KAN-72 on 2026-12-23 for `v1.0.0` | The team proposed to leave the plans out; the client did not accept this on 2026-12-20 ([feedback](04-client-reviews.md#5-weekly-client-feedback)). They were built after the usability tests, so they were not part of them |
+| Floor plans as part of the search | Not in `v0.9.0`; built in KAN-72 on 2026-12-23; in `v1.0.0` | The team proposed to leave the plans out; the client did not accept this on 2026-12-20 ([feedback](04-client-reviews.md#5-weekly-client-feedback)). They were built after the usability tests, so they were not part of them |
 
 ## 8. Process Learning
 
@@ -227,11 +234,11 @@ State of `main` on 2026-12-26, with KAN-72 and KAN-73. No defect is open
 | 2 | 8 | 0.90 | 2 of 8 |
 | 3 | 22 | 1.39 | 7 of 22 |
 | 4 | 18 | 1.13 | 7 of 18 |
-| 5 (until 2026-12-26 16:50) | 2 | 3.41 | 1 of 2 |
+| 5 (until 2026-12-30 17:35) | 4 | 2.88 | 2 of 4 |
 
-Week 5 was recorded before its end. It has only two items, both documents, so it cannot be compared
-with the other weeks. This report (KAN-67) and the release `v1.0.0` (KAN-68) were not done at that
-time.
+Week 5 was recorded before its end, with the data until 2026-12-30 17:35. It has only four items,
+three documents and the version change for the release, so it cannot be compared with the other
+weeks. KAN-74 (this update, the tag and the release `v1.0.0`) started after that time.
 
 Source: [process metrics](05-process-metrics.md#2-weekly-summary).
 
@@ -239,8 +246,8 @@ Source: [process metrics](05-process-metrics.md#2-weekly-summary).
 
 | Improvement | Before | After | What we can say |
 |-------------|--------|-------|-----------------|
-| 1. Pull request template with a self-review list | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8, 0.90 days. Week 3: 7 of 22, 1.39 days. Week 4: 7 of 18, 1.13 days. Week 5: 1 of 2, 3.41 days | In weeks 2 to 4 the share of returns stayed below week 1 (67 %), but it rose from week 2 on: 25 %, 32 %, 39 %. The cycle time was lower in weeks 2 and 4 and about the same in week 3. Week 5 has too few items to compare |
-| 2. Large items are split before they start | 2 of 10 items took more than 2 days; average 2.08 days | First measurement (2026-12-19): 0 of 14 items, average 0.28 days. End of week 4: 4 of 24 items, average 0.94 days. 2026-12-26: 5 of 26 items, average 1.13 days | The average is still lower, but the share of items over 2 days hardly changed (20 % before, 19 % after). The first measurement covered a short period and looked too good. Only 4 of the 26 items came from a split, so we cannot credit the splitting alone |
+| 1. Pull request template with a self-review list | Week 1: 6 of 9 items returned from Review; average cycle time 1.42 days | Week 2: 2 of 8, 0.90 days. Week 3: 7 of 22, 1.39 days. Week 4: 7 of 18, 1.13 days. Week 5: 2 of 4, 2.88 days | In weeks 2 to 4 the share of returns stayed below week 1 (67 %), but it rose from week 2 on: 25 %, 32 %, 39 %. The cycle time was lower in weeks 2 and 4 and about the same in week 3. Week 5 has too few items to compare |
+| 2. Large items are split before they start | 2 of 10 items took more than 2 days; average 2.08 days | First measurement (2026-12-19): 0 of 14 items, average 0.28 days. End of week 4: 4 of 24 items, average 0.94 days. 2026-12-26: 5 of 26 items, average 1.13 days. 2026-12-30: 6 of 28 items, average 1.22 days | The average is still lower, but the share of items over 2 days did not fall (20 % before, 21 % on 2026-12-30). The first measurement covered a short period and looked too good. Only 4 of the 28 items came from a split, so we cannot credit the splitting alone |
 
 Source: [process improvements](05-process-metrics.md#6-process-improvements).
 
@@ -287,3 +294,4 @@ because my laptop was already set to Istanbul time."
 | 0.2 | 2026-12-24 | Floor plans (KAN-72) and the fixes of D-17, D-18 and D-20 (KAN-73) included | KAN-67 |
 | 0.3 | 2026-12-26 | Process metrics of week 4; both process improvements measured again (Section 8) | KAN-67 |
 | 1.0 | 2026-12-26 | Process metrics of week 5 (until 2026-12-26 16:50); third measurement of process improvement 2; list of open points removed | KAN-67 |
+| 1.1 | 2026-12-30 | Final release `v1.0.0`; week 5 with all items until 2026-12-30 17:35; fourth measurement of process improvement 2; Jira export, public repository and client acceptance of 2026-12-23 (Section 1) | KAN-74 |
