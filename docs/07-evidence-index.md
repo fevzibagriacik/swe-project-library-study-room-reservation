@@ -1,6 +1,6 @@
 # Evidence Index
 
-Jira: KAN-66, KAN-74 · Status: **draft** · Last updated: 2026-12-30
+Jira: KAN-66, KAN-74 · Status: **final** · Last updated: 2026-12-30
 
 One page that leads to all evidence of the project (course guide Sections 6, 10 and 15).
 The repository is public since 2026-12-30; the Jira board opens only for invited accounts
@@ -69,16 +69,15 @@ in [06-tdd-defect-log.md](06-tdd-defect-log.md).
 
 ## 3. Contribution of each member
 
-One link each. The links are a proposal of the draft: **each member checks their own row** and
-replaces a link if another one shows their work better.
+One link each. The team agreed on the links together.
 
-| Member (GitHub) | Requirements work | Tests | Code | Review | Row checked by the member |
-|-----------------|-------------------|-------|------|--------|---------------------------|
-| Fevzi (@fevzibagriacik) | [Independent requirement review, PR #17](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/17) | [KAN-30 Red `31cf288`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/31cf28813c483d1f4c4f1d9641115395645610e4) | [Concurrent requests, PR #26](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/26) | [Review of PR #30](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/30#pullrequestreview-6353392302) | **OPEN** |
-| Hasan (@Cehang17) | [Requirement change analysis, PR #34](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/34) | [KAN-48 Red `255e751`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/255e75136631a50078f0043b9cda4dd3820c3efc) | [Maintenance closure, PR #45](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/45) | [Review of PR #46](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/46#pullrequestreview-6423172520) | **OPEN** |
-| Serhat (@SlainST) | [Simulated client profile, PR #6](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/6) | [KAN-36 Red `ac99d03`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/ac99d03bda486a70ed66801192dd70f287f17c2f) | [Group members screen, PR #44](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/44) | [Review of PR #36](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/36#pullrequestreview-6390371974) | **OPEN** |
-| Ömer (@Omergezici) | [Client interview 1, PR #8](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/8) | [KAN-40 Red `75becff`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/75becffc3714ac1137ca09559ef010709dc0685c) | [Group bookings, PR #37](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/37) | [Review of PR #23](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/23#pullrequestreview-6320191991) | **OPEN** |
-| Taşkın (@taskinkus27) | [Initial SRS, PR #14](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/14) | [KAN-41 Red `cd508ee`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/cd508ee3142a0385ddf2f971d270754ea8d818af) | [Cancellation and booking list, PR #39](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/39) | [Review of PR #40](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/40#pullrequestreview-6416122057) | **OPEN** |
+| Member (GitHub) | Requirements work | Tests | Code | Review |
+|-----------------|-------------------|-------|------|--------|
+| Fevzi (@fevzibagriacik) | [Independent requirement review, PR #17](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/17) | [KAN-30 Red `31cf288`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/31cf28813c483d1f4c4f1d9641115395645610e4) | [Concurrent requests, PR #26](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/26) | [Review of PR #30](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/30#pullrequestreview-6353392302) |
+| Hasan (@Cehang17) | [Requirement change analysis, PR #34](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/34) | [KAN-48 Red `255e751`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/255e75136631a50078f0043b9cda4dd3820c3efc) | [Maintenance closure, PR #45](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/45) | [Review of PR #46](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/46#pullrequestreview-6423172520) |
+| Serhat (@SlainST) | [Simulated client profile, PR #6](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/6) | [KAN-36 Red `ac99d03`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/ac99d03bda486a70ed66801192dd70f287f17c2f) | [Group members screen, PR #44](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/44) | [Review of PR #36](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/36#pullrequestreview-6390371974) |
+| Ömer (@Omergezici) | [Client interview 1, PR #8](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/8) | [KAN-40 Red `75becff`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/75becffc3714ac1137ca09559ef010709dc0685c) | [Group bookings, PR #37](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/37) | [Review of PR #23](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/23#pullrequestreview-6320191991) |
+| Taşkın (@taskinkus27) | [Initial SRS, PR #14](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/14) | [KAN-41 Red `cd508ee`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/commit/cd508ee3142a0385ddf2f971d270754ea8d818af) | [Cancellation and booking list, PR #39](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/39) | [Review of PR #40](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/pull/40#pullrequestreview-6416122057) |
 
 ## 4. Access for the instructor
 
@@ -109,7 +108,6 @@ KAN-23 and KAN-71 are not in Jira: they are deleted items, which the process met
 
 ## 6. Still open for this item
 
-- [ ] Every member has checked their row in Section 3 (in the review of KAN-74)
 - [x] Repository public and instructor invited to Jira (Section 4)
 - [ ] Instructor has confirmed that the links open (Section 4)
 - [x] Links of the results of KAN-59 … KAN-65, KAN-67, KAN-69 and KAN-70 added (Section 1)

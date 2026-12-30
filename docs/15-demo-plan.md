@@ -45,10 +45,9 @@ The speakers are a first proposal; the team may swap them. Every member has at l
 
 ## 4. One own change per member (individual defense)
 
-Each member can explain one change from the requirement to the release. The changes are a first
-proposal taken from the [evidence index](07-evidence-index.md#2-tdd-cycles-one-per-member) and the
-[traceability table](02-srs.md#12-traceability); **each member checks their own row** and replaces
-the change if another one fits better. "First release" is the first tag that contains the merge of
+Each member can explain one change from the requirement to the release. The changes are taken
+from the [evidence index](07-evidence-index.md#2-tdd-cycles-one-per-member) and the
+[traceability table](02-srs.md#12-traceability); the team agreed on them together. "First release" is the first tag that contains the merge of
 the pull request; every change is also in `v1.0.0`.
 
 | Member | Change | Requirement | Tests | Code | First release |
