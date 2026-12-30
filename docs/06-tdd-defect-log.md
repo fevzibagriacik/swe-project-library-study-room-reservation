@@ -266,7 +266,7 @@ All runs are local runs of `./mvnw -B verify` (all backend tests); cycles 1–4 
 **Base commit:** `26b75e1` (`main`)
 **Changed lines:** the overlap query in `repository/BookingRepository.java` and its call in `ensureNoOverlap` (`service/impl/BookingServiceImpl.java`)
 
-| | Method name | Condition |
+| Version | Method name | Condition |
 |---|-------------|-----------|
 | Correct | `existsByPlaceIdAndStateAndStartBeforeAndEndAfter` | `start < :end and end > :start` |
 | Faulty | `existsByPlaceIdAndStateAndStartLessThanEqualAndEndGreaterThanEqual` | `start <= :end and end >= :start` |

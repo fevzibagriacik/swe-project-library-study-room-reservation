@@ -58,6 +58,7 @@ assigned Jira cards himself and ran the Git commands.
 | KAN-54 · Check whether tests detect a faulty overlap rule | Claude | Claude proposed the fault and the steps, tried them once in a temporary copy and drafted the record in the TDD log. Fevzi ran the recorded experiment in a separate clone, ran the tests and restored the code. | The [fault-injection record](06-tdd-defect-log.md) shows that the adjacent-booking test detected the boundary error. The deliberate fault stayed in a separate clone. |
 | KAN-59, KAN-61 · Check acceptance scenarios and document NFR results | Claude | Draft API acceptance tests and wording for measured NFR results. | Fevzi checked drafts against the SRS and client decisions. Taşkın independently reviewed KAN-59. The [SRS](02-srs.md) records the usability results, including the missed NFR-04 target. Fevzi ran the usability tests with real participants; the measured values come from actual runs, not from AI. |
 | KAN-73 · Resolve deferred defects | Claude | Fixes for a missing place ID, bookings saved after lock timeouts and the singular cancellation message. | [D-17, D-18 and D-20](06-tdd-defect-log.md) record the fixes. The lock-timeout regression test found five stored bookings after five error responses before the fix and none afterwards. |
+| KAN-74 · Final release evidence and final report 1.1 | Claude | Export of the Jira items and their status history through the Jira API; the record of the client acceptance of 2026-12-23, written from the members' account; the evidence index; the metrics of week 5; figures (charts from the Jira and CI data, screenshots of the running application with the seeded synthetic accounts); the extended final report and its PDF. Claude also sent the Jira invitation to the instructor and made the two packages public after Fevzi decided it. | The numbers were calculated again from the Jira export and compared with the [process metrics](05-process-metrics.md); all relative links were checked automatically; the screenshots come from the application built from `main`. Fevzi ran the Git commands. |
 
 **Corrections.** Fevzi reported correcting incomplete and inaccurate drafts.
 One documented implementation correction was KAN-52, where loading the inbox
@@ -98,13 +99,13 @@ the transaction. The existing concurrency test sometimes stored two or three boo
 for the same slot. The old method was removed and callers passed the group list
 directly. The faulty draft was discarded before commit ([D-14](06-tdd-defect-log.md)).
 
-## Work in progress
+## Items of the last week
 
-The following items were planned and initial work began with Claude. The table
-records intended outputs and checks. No completed result is claimed.
+These items were begun with Claude and merged after review. The table records the
+intended output, the check named when the work started, and the result.
 
-| Member and work item | Tool | Purpose and intended output | Verification still due |
-|---|---|---|---|
-| Taşkın Kuş · KAN-67 | Claude | Draft the final report and quick-start guide. | Check claims against the evidence index and follow the guide on a clean setup. |
-| Hasan Çelik · KAN-68 | Claude | Prepare the v1.0.0 release and release notes. | Match the tag, images and release notes to the tested version. |
-| Ömer Gezici · KAN-69 | Claude | Plan the demonstration and individual defense. | Rehearse the scenarios and check each explanation against the running product. |
+| Member and work item | Tool | Purpose and intended output | Check named at the start | Result |
+|---|---|---|---|---|
+| Taşkın Kuş · KAN-67 | Claude | Draft the final report and quick-start guide. | Check claims against the evidence index and follow the guide on a clean setup. | Merged after review in pull request #65 on 2026-12-28; the report was extended in KAN-74 |
+| Hasan Çelik · KAN-68 | Claude | Prepare the v1.0.0 release and release notes. | Match the tag, images and release notes to the tested version. | Version 1.0.0 set in pull request #66, merged on 2026-12-30; the tag and the release are part of KAN-74 |
+| Ömer Gezici · KAN-69 | Claude | Plan the demonstration and individual defense. | Rehearse the scenarios and check each explanation against the running product. | Demonstration plan merged after review in pull request #64 on 2026-12-26 |
