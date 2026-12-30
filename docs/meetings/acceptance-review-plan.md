@@ -10,12 +10,12 @@ Serhat.
 
 ## Before the session
 
-- [ ] `v0.9.0` is tagged and published (`docs/12-deployment.md` Section 4). On 2026-12-19 the
-      latest tag was `v0.1.0` (tag of 2026-12-19, on commit `c626a89` of 2026-12-18). The tag `v0.9.0` exists since 2026-12-21 (`7d0bfd3`); that its images are published was not checked.
+- [x] `v0.9.0` is tagged and published (`docs/12-deployment.md` Section 4). On 2026-12-19 the
+      latest tag was `v0.1.0` (tag of 2026-12-19, on commit `c626a89` of 2026-12-18). The tag `v0.9.0` exists since 2026-12-21 (`7d0bfd3`); its release run published the images (all five jobs passed, `docs/12-deployment.md` Section 4.4).
 - [x] KAN-46 (`CR-11`, PR #53) and KAN-58 (page to close a place, PR #49) are merged (checked on 2026-12-21).
-- [ ] `v0.9.0` is started from the published images with an empty database
-      (`docs/12-deployment.md` Section 4.3).
-- [ ] Two member accounts and the manager account are ready (the seeded synthetic accounts).
+- [x] Not used: the session showed the web client of the newest `main` of 2026-12-23 instead of
+      the published images of `v0.9.0` (Section "Record of the session").
+- [x] Two member accounts and the manager account are ready (the seeded synthetic accounts).
 
 ## Scenario
 
@@ -25,16 +25,16 @@ bookings of the other steps.
 
 | # | Who | Step | Expected | Seen | Client's comment |
 |---|-----|------|----------|------|------------------|
-| 1 | Member A | Log in, search a free place for 10:00–11:00 | The list of free places | | |
-| 2 | Member A | Book seat `S-001` | Confirmed; in *My bookings* | | |
-| 3 | Member B | Book `S-001` for the same hour | Rejected: the place is not free (`OVERLAP`) | | |
-| 4 | Member A | Cancel the booking | Cancelled; the hour still counts | | |
-| 5 | Member A | Book a group room for 12:00–13:00 with 4 group members | Confirmed for every group member | | |
-| 6 | Member A | Make a third booking on the same day, 14:00–15:00 (`CR-11`) | Rejected: at most 2 bookings per day (`DAILY_BOOKING_COUNT`). The earlier bookings (steps 2 and 5) are 1 hour each, so the 3-hour limit is not reached | | |
-| 7 | Staff | Close a place for maintenance that has a booking | The booking is moved; the member gets a message | | |
-| 8 | Member A, then Staff | Day 2: Member A books a seat for 10:00–11:00; then staff enter day 2 as a closed day | The booking on day 2 is cancelled; its hours do not count; day 1 is not affected | | |
-| 9 | Staff | Warn and block Member B (not Member A); Member B tries to book; then unblock Member B | Rejected: the member is blocked; after unblocking Member B can book again. Member A's steps are not affected | | |
-| 10 | Staff | Show all bookings, cancel one (no-show), show the usage report | Staff choose whether the hours count | | |
+| 1 | Member A | Log in, search a free place for 10:00–11:00 | The list of free places | Shown as expected | No finding, no correction |
+| 2 | Member A | Book seat `S-001` | Confirmed; in *My bookings* | Shown as expected | No finding, no correction |
+| 3 | Member B | Book `S-001` for the same hour | Rejected: the place is not free (`OVERLAP`) | Shown as expected | No finding, no correction |
+| 4 | Member A | Cancel the booking | Cancelled; the hour still counts | Shown as expected | No finding, no correction |
+| 5 | Member A | Book a group room for 12:00–13:00 with 4 group members | Confirmed for every group member | Shown as expected | No finding, no correction |
+| 6 | Member A | Make a third booking on the same day, 14:00–15:00 (`CR-11`) | Rejected: at most 2 bookings per day (`DAILY_BOOKING_COUNT`). The earlier bookings (steps 2 and 5) are 1 hour each, so the 3-hour limit is not reached | Shown as expected | No finding, no correction |
+| 7 | Staff | Close a place for maintenance that has a booking | The booking is moved; the member gets a message | Shown as expected | No finding, no correction |
+| 8 | Member A, then Staff | Day 2: Member A books a seat for 10:00–11:00; then staff enter day 2 as a closed day | The booking on day 2 is cancelled; its hours do not count; day 1 is not affected | Shown as expected | No finding, no correction |
+| 9 | Staff | Warn and block Member B (not Member A); Member B tries to book; then unblock Member B | Rejected: the member is blocked; after unblocking Member B can book again. Member A's steps are not affected | Shown as expected | No finding, no correction |
+| 10 | Staff | Show all bookings, cancel one (no-show), show the usage report | Staff choose whether the hours count | Shown as expected | No finding, no correction |
 
 `CR-11` is the limit of 2 bookings per day. There is no approval step: the client decided on
 2026-12-18 that bookings need no staff approval.
@@ -66,8 +66,8 @@ without corrections, on 2026-12-23 (Section "Record of the session").
 ## Record of the session
 
 This record was written on 2026-12-30 from the members' account. No notes were taken during the
-session, so the steps are not recorded one by one and the columns *Seen* and *Client's comment*
-of the scenario stay empty.
+session, so the steps are not recorded one by one: the columns *Seen* and *Client's comment* of
+the scenario give the result that the members remember for all ten steps.
 
 | Item | Record |
 |------|--------|

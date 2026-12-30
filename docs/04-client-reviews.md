@@ -160,9 +160,9 @@ Also on the ground floor, not bookable: loan and information desk, training hall
 |-----------|-------------|---------|
 | See free places by date, hour, floor and type | Usage report (BR-16) | Calendar integration |
 | Book a place following BR-01 … BR-11 | Staff warn and block members (BR-15) | Recurring bookings |
-| Cancel a booking | | Email or SMS reminders |
-| Member's own booking list | | Automatic no-show detection |
-| Staff: see all bookings, cancel any booking, close places for maintenance | | |
+| Cancel a booking | – | Email or SMS reminders |
+| Member's own booking list | – | Automatic no-show detection |
+| Staff: see all bookings, cancel any booking, close places for maintenance | – | – |
 
 ### 1.12 Usage report
 
@@ -180,18 +180,21 @@ contents, to be confirmed by the client in KAN-18:
 
 Presentation: summary numbers first, then tables or simple charts; selectable date range.
 
+The client did not confirm these contents: in the interview of 2026-12-02 the report was reduced to
+the number of bookings per day and place type (CR-05, Q-15, Q-16; SRS REQ-S-25).
+
 ### 1.13 Open topics (to settle in KAN-18 / KAN-19)
 
-| ID | Topic | Current state |
-|----|-------|---------------|
-| OT-01 | No-shows | Decided 2026-12-02 → BR-14, BR-15 |
-| OT-02 | Emergency maintenance when no free place of the same type exists | Not decided |
-| OT-03 | Group bookings and BR-05: do the hours count for every group member or only for the booker | Not decided |
-| OT-04 | Minimum number of people for a group study room | Not decided |
-| OT-05 | Must group members be registered library members | Not decided |
-| OT-06 | Usage report | Decided 2026-12-02 → BR-16; contents in Section 1.12 to be confirmed |
-| OT-07 | Booking rate in BR-06: whole library or the same place type | Not decided |
-| OT-08 | Block duration and whether a block ends automatically | Not decided |
+| ID | Topic | State in the profile | Final decision |
+|----|-------|----------------------|----------------|
+| OT-01 | No-shows | Decided 2026-12-02 → BR-14, BR-15 | 2026-12-02: staff cancel the booking of a member who does not come (BR-14, BR-15) |
+| OT-02 | Emergency maintenance when no free place of the same type exists | Not decided | 2026-12-02: the booking is cancelled (Q-07, Q-08; CR-04) |
+| OT-03 | Group bookings and BR-05: do the hours count for every group member or only for the booker | Not decided | 2026-12-05: they count for every group member (SQ-15) |
+| OT-04 | Minimum number of people for a group study room | Not decided | 2026-12-02: equal to the room capacity (Q-11; CR-03) |
+| OT-05 | Must group members be registered library members | Not decided | 2026-12-05: yes (SQ-16) |
+| OT-06 | Usage report | Decided 2026-12-02 → BR-16; contents in Section 1.12 | 2026-12-02: bookings per day and place type (Q-15, Q-16; CR-05) |
+| OT-07 | Booking rate in BR-06: whole library or the same place type | Not decided | Not needed: BR-06 is not in the first version (Q-14; CR-02) |
+| OT-08 | Block duration and whether a block ends automatically | Not decided | 2026-12-02: no automatic end; staff remove a block (Q-10) |
 
 ### 1.14 Answer guide for the role-player
 
@@ -322,7 +325,8 @@ in the requirements.
 | OT-08 | Block duration and automatic end | Decided 2026-12-02: no automatic end; staff remove a block (Q-10) |
 | OT-09 | What happens to the future bookings of a blocked member | New; not decided |
 
-OT-03, OT-05, OT-09 and assumptions A-02–A-04 go to the next client session.
+OT-03, OT-05, OT-09 and assumptions A-02–A-04 go to the next client session. The client decided
+them on 2026-12-05 (SQ-15, SQ-16, SQ-03; Section 1.15).
 
 ### 2.6 Requirement Candidates
 

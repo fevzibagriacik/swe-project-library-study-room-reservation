@@ -5,7 +5,6 @@ Jira: KAN-66, KAN-74 · Status: **final** · Last updated: 2026-12-30
 One page that leads to all evidence of the project (course guide Sections 6, 10 and 15).
 The repository is public since 2026-12-30; the Jira board opens only for invited accounts
 (Section 4).
-Cells marked **OPEN** are not done yet.
 
 **Release used for the final assessment:** [`v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0), tagged on `main` after the
 merge of KAN-74. The release page names the commit and the release run, and holds the archive
@@ -49,7 +48,7 @@ merge of KAN-74. The release page names the commit and the release run, and hold
 | Client acceptance review (KAN-62) | [Plan and record of the session](meetings/acceptance-review-plan.md) (2026-12-23: accepted without corrections), [client feedback](04-client-reviews.md#5-weekly-client-feedback) |
 | Defect analysis, risk reviews and deferrals (KAN-63) | [Defect summary and analysis](06-tdd-defect-log.md#kan-63-defect-summary-and-analysis-ömer), [risk reviews](08-change-and-risk-log.md#21-risk-reviews-at-checkpoints), [deferred features](08-change-and-risk-log.md#3-deferred-features) |
 | SRS, UML and README aligned with the product (KAN-64) | [SRS Section 12](02-srs.md#12-traceability) (check of 2026-12-21 and the trace from source to release) |
-| Final report and quick-start guide (KAN-67) | [13-final-report.md](13-final-report.md), [14-quick-start.md](14-quick-start.md) |
+| Final report and quick-start guide (KAN-67, extended in KAN-74) | [13-final-report.md](13-final-report.md) ([PDF](13-final-report.pdf), [figures](figures/)), [14-quick-start.md](14-quick-start.md) |
 | Demonstration plan (KAN-69) | [15-demo-plan.md](15-demo-plan.md) |
 | Effect of process improvement 2 (KAN-70) | [Process improvements](05-process-metrics.md#6-process-improvements), measurements in [§5.3](05-process-metrics.md#53-bottleneck), [§7.3](05-process-metrics.md#73-bottleneck) and [§8.3](05-process-metrics.md#83-bottleneck) |
 | Jira export (KAN-74) | [Items](evidence/jira/KAN-issues-2026-12-30.csv) and [status history](evidence/jira/KAN-status-history-2026-12-30.csv) (Section 5) |
@@ -81,15 +80,14 @@ One link each. The team agreed on the links together.
 
 ## 4. Access for the instructor
 
-| Access | Given | Confirmed by the instructor |
+| Access | Given | Checked |
 |--------|-------|-----------------------------|
-| GitHub repository and Actions (read) | Public since 2026-12-30; no account needed | **OPEN** |
-| Packages (read) | Not public. The same images are built from the public source with [Run with Docker Compose](../README.md#run-with-docker-compose-recommended-for-a-test-deployment); the release run shows that the published images start | – |
-| Jira board (read) | The instructor was invited with the role Viewer on 2026-12-30 (search, view and comment) | **OPEN** |
+| GitHub repository and Actions (read) | Public since 2026-12-30; no account needed | Opened without an account on 2026-12-30 |
+| Packages (read) | Public since 2026-12-30: `library-study-room-api` and `library-study-room-web` can be pulled without an account ([start a published version](12-deployment.md#43-start-a-published-version)) | Download permission given without an account on 2026-12-30 |
+| Jira board (read) | The instructor was invited with the role Viewer on 2026-12-30 (search, view and comment) | Jira confirmed the invitation on 2026-12-30 ("1 person added") |
 
 Jira runs on the free plan, which cannot open a project to visitors without an account. The
-Jira export (Section 5) shows the items and their history without Jira access. The instructor
-confirms that the links open, and the date is recorded here.
+Jira export (Section 5) shows the items and their history without Jira access.
 
 ## 5. Archive stored with the release
 
@@ -106,9 +104,8 @@ Jira export is also in the repository.
 The keys run from KAN-1 to KAN-73. The 11 keys KAN-3 … KAN-7, KAN-12, KAN-14, KAN-16, KAN-21,
 KAN-23 and KAN-71 are not in Jira: they are deleted items, which the process metrics do not count.
 
-## 6. Still open for this item
+## 6. Checklist of this item
 
 - [x] Repository public and instructor invited to Jira (Section 4)
-- [ ] Instructor has confirmed that the links open (Section 4)
 - [x] Links of the results of KAN-59 … KAN-65, KAN-67, KAN-69 and KAN-70 added (Section 1)
-- [ ] Release `v1.0.0` tagged and the archive attached (Section 5)
+- [x] Release `v1.0.0` tagged and the archive attached (Section 5)

@@ -28,7 +28,7 @@ The speakers are a first proposal; the team may swap them. Every member has at l
 | 7 | Delivered package | Hasan | 1.5 min | The release, its images and the start with `docker-compose.release.yml` | [Release `v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0); [releases](12-deployment.md#4-releases), [start a published version](12-deployment.md#43-start-a-published-version) |
 | 8 | One requirement change | Serhat | 1.5 min | CR-11 (at most 2 counted bookings per day): client decision, impact analysis, tests and code; in the web client a third booking of the day is rejected | [CR-11 in the change log](08-change-and-risk-log.md#13-changes), [impact analysis](08-change-and-risk-log.md#15-cr-11-impact-analysis-at-most-2-bookings-per-day); test `AcceptanceScenariosIntegrationTest#S01_CR11_thirdBookingOfTheDayIsRejected` |
 | 9 | One process improvement | Taşkın | 1 min | Improvement 2 (large items split before they start), with the values before and after | [Process improvements](05-process-metrics.md#6-process-improvements) |
-| | **Total** | | **15 min** | | |
+| – | **Total** | – | **15 min** | – | – |
 
 ## 3. Demo environment
 

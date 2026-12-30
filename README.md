@@ -197,6 +197,8 @@ In development, requests to `/api` are forwarded to the backend by the Vite prox
 | `docs/11-progress-report.md` | Integrated progress report | draft |
 | `docs/12-deployment.md` | Docker Compose deployment, releases and deployment records | available |
 | `docs/13-final-report.md` | Final report | available, v1.1 |
+| `docs/13-final-report.pdf` | Final report as PDF, made from the same text | available, v1.1 |
+| `docs/figures/` | Figures of the final report: charts from the Jira and CI data, screenshots of the product (`screens/`) | available |
 | `docs/14-quick-start.md` | Quick-start guide for members and staff | available, v1.1 |
 | `docs/15-demo-plan.md` | Demonstration plan and preparation for the individual defense | draft |
 | `docs/evidence/jira/` | Jira export: items and status history (CSV) | available |

@@ -105,9 +105,9 @@ Rules:
 2. Create and push the tag: `git switch main`, `git pull`, `git tag -a v0.1.0 -m "Release v0.1.0"`,
    `git push origin v0.1.0`.
 3. Wait until all jobs of the "Release" run are green (GitHub → Actions → Release).
-4. Check who can download the images. The packages are private, like the repository: a download
-   needs `docker login ghcr.io` with an account that has read access (Section 4.3). Making them public
-   shows the images to everyone and cannot be undone, so the team decides it together before `v0.1.0`.
+4. Check who can download the images. Since 2026-12-30 both packages are public, like the
+   repository: anyone can pull them without an account (Section 4.3). A public package cannot be
+   made private again.
 5. Record the release in Section 4.4.
 
 ### 4.3 Start a published version
@@ -115,9 +115,9 @@ Rules:
 Needs Docker and `docker-compose.release.yml`; nothing is built. Stop the development setup first
 (`docker compose down`), because both use ports 8080 and 3000.
 
-While the packages are private, run `docker login ghcr.io` once: the user name is the GitHub
-account, the password is a personal access token (classic) with only the scope `read:packages`.
-The token stays on that machine and is never committed.
+The packages are public since 2026-12-30, so no `docker login` is needed. Until then they were
+private, and a download needed `docker login ghcr.io` with a personal access token (classic) with
+only the scope `read:packages`.
 
 ```
 # Windows PowerShell
@@ -269,9 +269,9 @@ services:
 | Date | Step | Command | Observed | Time |
 |------|------|---------|----------|------|
 | 2026-12-19 18:07:02 | Broken deployment | `docker compose -f docker-compose.yml -f compose.broken.yml up -d --wait --wait-timeout 120` | Exit code 1, `dependency failed to start: container kan60fail-api-1 is unhealthy`; the API restarts again and again (`restart: unless-stopped`); `GET /actuator/health` gets no answer; the web client container from the earlier deployment still serves the page (200) but `/api` answers 502 | Detected after 7 s |
-| | Cause in the log | `docker compose logs api` | `[SQLITE_CANTOPEN] Unable to open the database file` | – |
+| 2026-12-19 | Cause in the log | `docker compose logs api` | `[SQLITE_CANTOPEN] Unable to open the database file` | – |
 | 2026-12-19 18:07:14 | Repair | `docker compose up -d --wait` (the correct configuration) | Exit code 0, `api` healthy | 9 s |
-| | Data | Staff `GET /api/bookings?date=2026-12-22` before and after | The same 1 booking, all fields equal; no data lost (the broken API never opened the real file) | – |
+| 2026-12-19 | Data | Staff `GET /api/bookings?date=2026-12-22` before and after | The same 1 booking, all fields equal; no data lost (the broken API never opened the real file) | – |
 
 Lessons:
 

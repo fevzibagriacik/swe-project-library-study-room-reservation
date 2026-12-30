@@ -217,7 +217,7 @@ set "Last reviewed", and the review is recorded below with the meeting note.
 | Integrated progress review | 3 | Not held | None. The meeting with the client on 2026-12-18 was about CR-11, not about risks | None | None. Only R-01 (2026-12-14, KAN-31) was updated, in its own item |
 | Second increment and change review | 4 | Not held separately | See Release preparation | – | – |
 | Release preparation | 5 | 2026-12-20 (held early, in week 4) | None; values confirmed by the owners in the KAN-63 pull request | R-01 … R-06; highest: R-01, R-03 | R-01: D-18 added, values unchanged; R-02 likelihood Medium → Low, closed; R-03: floor plans and CR-11 added, values unchanged; R-04 likelihood Medium → Low, closed; R-05 likelihood High → Medium; R-06 likelihood Medium → Low; "Last reviewed" set for R-01 … R-06 |
-| Final delivery and defense | 6 | | | | |
+| Final delivery | 6 | Not held separately | None | – | None. The review of 2026-12-20 (Release preparation) is the last one; R-01 was updated on 2026-12-23 in KAN-73 |
 
 ---
 
