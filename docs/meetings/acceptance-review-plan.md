@@ -3,9 +3,8 @@
 Jira: KAN-62, KAN-74 · Status: **held on 2026-12-23**; the record was written on 2026-12-30
 (Section "Record of the session")
 
-This is the script for the session. It records nothing: the results are written into
-`docs/04-client-reviews.md` Section 5 and `docs/10-ui-design.md` Section 9 only after the
-session, with its real date. The client is simulated: the Library Manager is role-played by
+This is the script for the session and, since 2026-12-30, also its record (Section "Record of the
+session"). The client's decision is also in `docs/04-client-reviews.md` Section 5. The client is simulated: the Library Manager is role-played by
 Serhat.
 
 ## Before the session
@@ -58,7 +57,7 @@ Section 3 (KAN-63, pull request #56), which also lists automatic no-show detecti
 
 | # | Finding | Decision | Jira `Bug` item |
 |---|---------|----------|-----------------|
-| 1 | Defect D-20: the cancel dialog in *My bookings* reads "All 1 booked hours still count" (found on 2026-12-19 before the session; Low, deferred in `docs/06-tdd-defect-log.md`, KAN-63) | Deferred by the team (KAN-63); fixed on 2026-12-23 (`b67db64`): a 1-hour booking reads "The 1 booked hour still counts"; the client is told in the session | KAN-73 |
+| 1 | Defect D-20: the cancel dialog in *My bookings* reads "All 1 booked hours still count" (found on 2026-12-19 before the session; Low, deferred in `docs/06-tdd-defect-log.md`, KAN-63) | Deferred by the team (KAN-63); fixed in KAN-73 (`b67db64`), merged on 2026-12-24, after the session: a 1-hour booking reads "The 1 booked hour still counts" | KAN-73 |
 
 **Client's decision** (accepted, or accepted after corrections), date and reasons: **accepted**,
 without corrections, on 2026-12-23 (Section "Record of the session").
@@ -74,11 +73,16 @@ the scenario give the result that the members remember for all ten steps.
 | Date | 2026-12-23 |
 | Channel | Microsoft Teams |
 | Participants | Fevzi, Serhat (as the client: Library Manager, simulated), Ömer, Hasan, Taşkın |
-| Version shown | The web client of the newest `main` of that day, not the published images of `v0.9.0`; the exact commit was not noted |
+| Version shown | The web client of the newest `main` of that day, not the published images of `v0.9.0`; the exact commit was not noted. It did not include the fixes of KAN-73 (see below) |
 | Scenario | All ten steps of the scenario above were shown |
 | Findings | None; the client asked for no correction |
 | Deferred features | Not discussed |
 | Client's decision | **Accepted**, without corrections. No further reasons were noted |
+
+KAN-72 (floor plans) was merged on 2026-12-23 at 18:42 and KAN-73 (fixes of D-17, D-18 and D-20)
+on 2026-12-24 at 12:27. The version shown on 2026-12-23 therefore did not include the fixes of
+KAN-73; the time of the session was not noted, so it is not recorded whether it included the
+floor plans.
 
 KAN-62 was moved to Done in Jira on 2026-12-21, two days before the session; the session itself
 and this record came later (KAN-74).

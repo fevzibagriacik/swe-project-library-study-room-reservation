@@ -97,7 +97,7 @@ Jira export is also in the repository.
 | File | Source | Where |
 |------|--------|-------|
 | Jira items (CSV) | Jira REST API, project KAN, 2026-12-30 17:35: 62 items with link, type, status, assignee, dates, description and comments | [`docs/evidence/jira/KAN-issues-2026-12-30.csv`](evidence/jira/KAN-issues-2026-12-30.csv); release |
-| Jira status history (CSV) | Jira REST API, same time: every status change of the 62 items (450 rows) with time, member, from and to | [`docs/evidence/jira/KAN-status-history-2026-12-30.csv`](evidence/jira/KAN-status-history-2026-12-30.csv); release |
+| Jira status history (CSV) | Jira REST API, same time: every status change of the 62 items (450 rows: 62 rows "(created)" and 388 status changes) with time, member, from and to | [`docs/evidence/jira/KAN-status-history-2026-12-30.csv`](evidence/jira/KAN-status-history-2026-12-30.csv); release |
 | CI run history | List of the workflow runs | Release |
 | Test reports | `junit-reports`, `jacoco-report`, `nfr-results` of the CI run of the release commit | Release |
 

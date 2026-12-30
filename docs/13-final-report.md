@@ -43,7 +43,8 @@ Section 10). Details and evidence stay in the linked documents; the
   implemented (Section 6).
 - **Client acceptance:** the simulated client accepted the product without corrections on
   2026-12-23, after all ten steps of the acceptance scenario
-  ([record](meetings/acceptance-review-plan.md#record-of-the-session)).
+  ([record](meetings/acceptance-review-plan.md#record-of-the-session)). The version shown did
+  not include the fixes of KAN-73, merged on 2026-12-24.
 - **Delivery:** versioned images, a rehearsed upgrade and a rehearsed rollback (Section 8.4).
 - **Known defects:** none open. All 20 recorded defects are fixed (Section 7.5).
 - **Final release:** [`v1.0.0`](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0) contains the floor plans (KAN-72) and the last
@@ -58,7 +59,7 @@ Section 10). Details and evidence stay in the linked documents; the
 | Measure | Value | Source |
 |---------|------:|--------|
 | Jira work items, all Done | 62 | [Jira export](evidence/jira/KAN-issues-2026-12-30.csv) |
-| Status changes of these items | 450 | [Status history](evidence/jira/KAN-status-history-2026-12-30.csv) |
+| Status changes of these items (rows of the history file without the 62 "(created)" rows) | 388 | [Status history](evidence/jira/KAN-status-history-2026-12-30.csv) |
 | User / system / non-functional requirements | 12 / 26 / 6 | [SRS](02-srs.md) |
 | Accepted requirement changes | 11 | [Change log](08-change-and-risk-log.md#13-changes) |
 | TDD cycles (in 20 work items) | 74 | [TDD log](06-tdd-defect-log.md) |
@@ -158,9 +159,11 @@ Friday ([process metrics](05-process-metrics.md)).
 | 2026-12-19 | First release `v0.1.0` | [Deployment](12-deployment.md#44-release-records) |
 | 2026-12-20 | Risk review; the client keeps the floor plans; three defects deferred | [Change and risk log](08-change-and-risk-log.md) |
 | 2026-12-21 | Release `v0.9.0` (feature freeze) | [Deployment](12-deployment.md#44-release-records) |
-| 2026-12-23 | Floor plans (KAN-72); deferred defects fixed (KAN-73); client acceptance | [Acceptance record](meetings/acceptance-review-plan.md#record-of-the-session) |
+| 2026-12-23 | Floor plans (KAN-72) merged; client acceptance | [Acceptance record](meetings/acceptance-review-plan.md#record-of-the-session) |
+| 2026-12-24 | Deferred defects D-17, D-18 and D-20 fixed (KAN-73) | [Defect log](06-tdd-defect-log.md#kan-73-deferred-defects-d-17-d-18-and-d-20-fixed-fevzi) |
 | 2026-12-26 | AI usage log (KAN-65); demonstration plan (KAN-69); final report v1.0 (KAN-67) | [AI usage log](09-ai-usage-log.md) |
-| 2026-12-30 | Version 1.0.0 (KAN-68); repository and packages public; Jira export; release `v1.0.0` (KAN-74) | [Evidence index](07-evidence-index.md) |
+| 2026-12-30 | Version 1.0.0 (KAN-68); repository and packages public; Jira export (KAN-74) | [Evidence index](07-evidence-index.md) |
+| After the merge of KAN-74 | Release `v1.0.0`; its date and commit are on the [release page](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0) | [Release page](https://github.com/fevzibagriacik/swe-project-library-study-room-reservation/releases/tag/v1.0.0) |
 | 2027-01-01 | Final delivery | – |
 
 ## 3. Product Scope
@@ -292,7 +295,7 @@ the client's behalf.
 | Independent requirement review | 2026-12-07 | Fevzi, who did not write the SRS | 14 findings IR-01 … IR-14, all accepted by the client; SRS v1.2 | [Section 4](04-client-reviews.md#4-independent-requirement-review) |
 | Review of the wireframes | 2026-12-14 | Client | Questions UQ-01 … UQ-12; CR-09, CR-10 | [Section 5](04-client-reviews.md#5-weekly-client-feedback) |
 | Change challenge | 2026-12-18 | Client and all members, face to face | CR-11 and its details CD-01 … CD-08 | [Meeting note](meetings/2026-12-18.md) |
-| Acceptance review | 2026-12-23 | Client and all members, Teams | Accepted without corrections | [Record](meetings/acceptance-review-plan.md#record-of-the-session) |
+| Acceptance review | 2026-12-23 | Client and all members, Teams | Accepted without corrections; the fixes of KAN-73 came on 2026-12-24 | [Record](meetings/acceptance-review-plan.md#record-of-the-session) |
 
 The independent review checked SRS v1.0 against the criteria of the course guide: validity,
 consistency, completeness, realism, verifiability, comprehensibility and traceability. For
@@ -720,11 +723,11 @@ State of `v1.0.0`: the code of `main` on 2026-12-26, with KAN-72 and KAN-73. No 
 |------|---------------|-------------------|
 | 6 group study rooms ([proposal](01-proposal.md#2-client-profile)) | 324 places of three types, with relocation, closed days, warnings and a message box | The client interview showed a larger need. More staff functions than planned; scope growth (R-03) stayed one of the highest risks |
 | Six weeks in the course guide | Five weeks, 2026-11-28 to 2027-01-01 ([schedule](01-proposal.md#15-schedule)) | The progress report was given in the middle of the project, in week 3 |
-| A team meeting every week | Three team meetings have [notes](meetings/), all in week 1; the rule was removed on 2026-12-15 ([working agreement 1.3](00-working-agreement.md#8-changing-this-agreement)) | Metrics, improvements and changes to the agreement may be decided in a pull request instead |
+| A team meeting every week | Three team meetings of week 1 and the client meeting of 2026-12-18 in week 3 have [notes](meetings/); the rule was removed on 2026-12-15 ([working agreement 1.3](00-working-agreement.md#8-changing-this-agreement)) | Metrics, improvements and changes to the agreement may be decided in a pull request instead |
 | A risk review at every checkpoint | Weeks 2 and 3 not held; the review of week 5 was held early, on 2026-12-20 ([risk reviews](08-change-and-risk-log.md#21-risk-reviews-at-checkpoints)) | Between the reviews of 2026-12-05 and 2026-12-20 only R-01 and R-04 were updated, each in its own work item |
 | Change challenge (1) or (2) of the proposal | The client chose (1), CR-11 | An early draft named (2) and a client session that did not take place. The review of pull request #34 found the error and the text was corrected |
 | Floor plans as part of the search | Not in `v0.9.0`; built in KAN-72 on 2026-12-23; in `v1.0.0` | The team proposed to leave the plans out; the client did not accept this on 2026-12-20 ([feedback](04-client-reviews.md#5-weekly-client-feedback)). They were built after the usability tests, so they were not part of them |
-| Client acceptance on the published images of `v0.9.0` | The session on 2026-12-23 showed the newest `main` of that day | The exact commit was not noted ([record](meetings/acceptance-review-plan.md#record-of-the-session)) |
+| Client acceptance on the published images of `v0.9.0` | The session on 2026-12-23 showed the newest `main` of that day | The exact commit was not noted. KAN-73, with the fixes of D-17, D-18 and D-20, was merged on 2026-12-24, so the client did not see these fixes ([record](meetings/acceptance-review-plan.md#record-of-the-session)) |
 
 ## 11. Risks
 
@@ -780,8 +783,8 @@ weeks. KAN-74 (this update, the tag and the release `v1.0.0`) started after that
 *Figure 22. Cycle time of every item by the week in which it was done. Items above the 2-day
 line are named.*
 
-Most items took less than one day. Of the 13 items above 2 days, 8 are documents or records
-(KAN-2, KAN-8, KAN-20, KAN-24, KAN-42, KAN-65, KAN-67, KAN-70); the other 5 are the CI setup,
+Most items took less than one day. Of the 14 items above 2 days, 9 are documents or records
+(KAN-2, KAN-8, KAN-20, KAN-24, KAN-33 wireframes, KAN-42, KAN-65, KAN-67, KAN-70); the other 5 are the CI setup,
 two rules, the deferred defect fixes and the deployment rehearsal (KAN-13, KAN-36, KAN-40,
 KAN-73, KAN-60). The
 board shows no WIP limit that stayed broken: the 10 recorded breaches lasted between a few
@@ -811,8 +814,8 @@ same. Appendix A lists every item with its assignee.
 
 ### 12.4 Use of AI tools
 
-All five members used AI assistants, mainly Anthropic Claude (GPT once, for the release
-workflow), and recorded what the tool
+All five members used AI assistants, mainly Anthropic Claude; GPT was used in KAN-55, KAN-65 and KAN-70,
+and recorded what the tool
 produced and how the result was checked in the [AI usage log](09-ai-usage-log.md). The tools
 drafted texts, tests, code and analyses; the members decided the requirements, ran the tests
 and the Git commands, and checked the drafts against the SRS, the client decisions and the test
@@ -872,6 +875,10 @@ the state Done. *Week* is the week in which the item was done for the process me
 the cycle time in days; *Returns* counts the moves from Review back to work. KAN-1 was done on
 2026-11-26, before the first week. The keys KAN-3 … KAN-7, KAN-12, KAN-14, KAN-16, KAN-21,
 KAN-23 and KAN-71 belong to deleted items. KAN-74, this update, started after the export.
+*Resolved* is the date Jira gives, the last Done. KAN-55 was done on 2026-12-18 and reopened on
+2026-12-21; its cycle time and week use the first Done. KAN-70 was moved back to Review three
+seconds after its first Done on 2026-12-19; its cycle time uses the second Done, on 2026-12-21. Both
+follow the [process metrics](05-process-metrics.md#71-items-done).
 
 | Key | Summary | Assignee | Resolved | Week | Cycle | Returns |
 |-----|---------|----------|----------|-----:|------:|--------:|
